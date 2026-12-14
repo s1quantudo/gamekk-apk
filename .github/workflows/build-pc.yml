@@ -1,0 +1,216 @@
+name: Build GameKK PC
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-pc:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-PC-IL2CPP-Native-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-PC-IL2CPP-Native-
+
+      - name: Pre-Build Obfuscate (Build-Time Only)
+        shell: pwsh
+        run: |
+          python Tools/PreBuildObfuscate.py
+
+      - name: Install Native Unity 2022.3.62f3 + Windows IL2CPP Support
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $unityDir = "C:\Unity\2022.3.62f3"
+          $dlDir = "C:\UnityDl"
+          New-Item -ItemType Directory -Force -Path $unityDir, $dlDir | Out-Null
+
+          $editorExe = "$dlDir\UnitySetup64-2022.3.62f3.exe"
+          $il2cppExe = "$dlDir\UnitySetup-Windows-IL2CPP-Support-for-Editor-2022.3.62f3.exe"
+
+          Write-Host "Downloading Unity 2022.3.62f3 Editor..."
+          & curl.exe -fsSL --retry 3 -o $editorExe "https://download.unity3d.com/download_unity/96770f904ca7/Windows64EditorInstaller/UnitySetup64-2022.3.62f3.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download Unity Editor installer" }
+
+          Write-Host "Downloading Unity Windows IL2CPP Support module..."
+          & curl.exe -fsSL --retry 3 -o $il2cppExe "https://download.unity3d.com/download_unity/96770f904ca7/TargetSupportInstaller/UnitySetup-Windows-IL2CPP-Support-for-Editor-2022.3.62f3.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download Windows IL2CPP module" }
+
+          Write-Host "Installing Unity 2022.3.62f3 silently..."
+          $p1 = Start-Process -FilePath $editorExe -ArgumentList "/S", "/D=$unityDir" -Wait -PassThru
+          if ($p1.ExitCode -ne 0) { throw "Unity Editor install failed: $($p1.ExitCode)" }
+
+          Write-Host "Installing Windows IL2CPP Support module silently..."
+          $p2 = Start-Process -FilePath $il2cppExe -ArgumentList "/S", "/D=$unityDir" -Wait -PassThru
+          if ($p2.ExitCode -ne 0) { throw "IL2CPP module install failed: $($p2.ExitCode)" }
+
+          Remove-Item -Recurse -Force $dlDir
+
+          $unityBin = "$unityDir\Editor\Unity.exe"
+          if (-not (Test-Path $unityBin)) { throw "Unity.exe not found at $unityBin" }
+          $il2cppVar = "$unityDir\Editor\Data\PlaybackEngines\WindowsStandaloneSupport\Variations\win64_player_nondevelopment_il2cpp"
+          if (-not (Test-Path $il2cppVar)) { throw "Windows IL2CPP variation not found at $il2cppVar" }
+          Write-Host "[OK] Native Unity 2022.3.62f3 + Windows IL2CPP Support installed at $unityDir"
+          "UNITY_EXE=$unityBin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Activate Unity License
+        shell: pwsh
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $licDir = "C:\ProgramData\Unity"
+          New-Item -ItemType Directory -Force -Path $licDir | Out-Null
+          $ulfPath = "$licDir\Unity_lic.ulf"
+
+          $serial = ""
+          if (-not [string]::IsNullOrWhiteSpace($env:UNITY_LICENSE)) {
+            if ($env:UNITY_LICENSE -match '<DeveloperData\s+Value="([^"]+)"') {
+              try {
+                $raw = [Convert]::FromBase64String($Matches[1])
+                if ($raw.Length -gt 4) {
+                  $cand = [System.Text.Encoding]::ASCII.GetString($raw, 4, $raw.Length - 4).Trim([char]0, ' ', "`r", "`n")
+                  if ($cand -match '^[A-Z0-9]{2}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$') {
+                    $serial = $cand
+                  }
+                }
+              } catch {}
+            }
+          }
+
+          if (-not [string]::IsNullOrEmpty($serial) -and -not [string]::IsNullOrWhiteSpace($env:UNITY_EMAIL) -and -not [string]::IsNullOrWhiteSpace($env:UNITY_PASSWORD)) {
+            Remove-Item -Path $ulfPath -Force -ErrorAction SilentlyContinue
+            Write-Host "Activating Unity with serial + email/password..."
+            "UNITY_ACTIVATED_SERIAL=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            $p = Start-Process -FilePath $env:UNITY_EXE -ArgumentList "-batchmode", "-nographics", "-quit", "-logFile", "activate.log", "-username", $env:UNITY_EMAIL, "-password", $env:UNITY_PASSWORD, "-serial", $serial -Wait -PassThru
+            if (Test-Path "activate.log") { Get-Content "activate.log" | Select-Object -Last 40 }
+            if ($p.ExitCode -ne 0) { throw "Unity serial activation failed with exit code $($p.ExitCode)" }
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:UNITY_LICENSE)) {
+            [System.IO.File]::WriteAllText($ulfPath, $env:UNITY_LICENSE, (New-Object System.Text.UTF8Encoding($false)))
+            Write-Host "Using manual ULF license file at $ulfPath..."
+            $p = Start-Process -FilePath $env:UNITY_EXE -ArgumentList "-batchmode", "-nographics", "-quit", "-logFile", "activate.log", "-manualLicenseFile", $ulfPath -Wait -PassThru
+            if (Test-Path "activate.log") { Get-Content "activate.log" | Select-Object -Last 30 }
+          } else {
+            throw "No UNITY_LICENSE / credentials provided!"
+          }
+
+      - name: Build GameKK Windows PC (Native IL2CPP)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $proj = (Get-Location).Path
+          $logFile = Join-Path $proj "build_pc.log"
+          Write-Host "Launching native Unity IL2CPP build in $proj ..."
+          $p = Start-Process -FilePath $env:UNITY_EXE -ArgumentList `
+            "-batchmode", "-nographics", "-quit", `
+            "-projectPath", $proj, `
+            "-buildTarget", "Win64", `
+            "-executeMethod", "GameKKCIBuilder.BuildWindowsPC", `
+            "-logFile", $logFile `
+            -Wait -PassThru
+
+          if (Test-Path $logFile) {
+            Write-Host "=== Unity Build Summary / Errors ==="
+            Select-String -Path $logFile -Pattern 'GameKKCIBuilder|error CS|Exception:|Build failed|il2cpp|BuildPlayer|Tundra build|Exiting' | Select-Object -Last 80
+          }
+          if ($p.ExitCode -ne 0) {
+            if (Test-Path $logFile) {
+              Write-Host "=== Last 120 lines of build_pc.log ==="
+              Get-Content $logFile -Tail 120
+            }
+            throw "Unity IL2CPP build failed with exit code $($p.ExitCode)"
+          }
+
+      - name: Return Unity License
+        if: always()
+        shell: pwsh
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if ($env:UNITY_ACTIVATED_SERIAL -eq "true" -and (Test-Path $env:UNITY_EXE)) {
+            Write-Host "Returning Unity license..."
+            Start-Process -FilePath $env:UNITY_EXE -ArgumentList "-batchmode", "-nographics", "-quit", "-returnlicense", "-username", $env:UNITY_EMAIL, "-password", $env:UNITY_PASSWORD -Wait -NoNewWindow
+          }
+
+      - name: Harden, Verify IL2CPP Output & Prepare Release ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = "build/StandaloneWindows64"
+          Get-ChildItem $outDir | Select-Object Name, Length
+          if (-not (Test-Path "$outDir/GameKK.exe")) { throw "Missing GameKK.exe!" }
+
+          # Strip all debug folders, symbols, and crash handler
+          Get-ChildItem -Path $outDir -Directory | Where-Object {
+            $_.Name -like '*_BurstDebugInformation_DoNotShip' -or
+            $_.Name -like '*_BackUpThisFolder_ButDontShipItWithYourGame'
+          } | Remove-Item -Recurse -Force
+
+          Get-ChildItem -Path $outDir -Recurse -File -Include '*.pdb' | Remove-Item -Force
+          Remove-Item -Path "$outDir/UnityCrashHandler64.exe" -Force -ErrorAction SilentlyContinue
+          Remove-Item -Path "$outDir/UnityCrashHandler32.exe" -Force -ErrorAction SilentlyContinue
+
+          # Hard security verification gate
+          if (-not (Test-Path "$outDir/GameAssembly.dll")) {
+            throw "SECURITY FAIL: GameAssembly.dll (IL2CPP native) not found! Build did not compile IL2CPP."
+          }
+          $monoDlls = Get-ChildItem -Path $outDir -Recurse -File -Filter 'Assembly-CSharp.dll'
+          if ($monoDlls) {
+            throw "SECURITY FAIL: Assembly-CSharp.dll still present in PC release: $($monoDlls.FullName)"
+          }
+          $pdbFiles = Get-ChildItem -Path $outDir -Recurse -File -Filter '*.pdb'
+          if ($pdbFiles) {
+            throw "SECURITY FAIL: Debug .pdb files still present: $($pdbFiles.FullName)"
+          }
+
+          # Verify zero plaintext server IP in GameAssembly.dll & global-metadata.dat
+          $ipAscii = [System.Text.Encoding]::ASCII.GetBytes("160.30.21.229")
+          $checkTargets = @(
+            "$outDir/GameAssembly.dll",
+            "$outDir/GameKK_Data/il2cpp_data/Metadata/global-metadata.dat"
+          )
+          foreach ($f in $checkTargets) {
+            if (Test-Path $f) {
+              $bytes = [System.IO.File]::ReadAllBytes($f)
+              $found = $false
+              for ($i = 0; $i -le $bytes.Length - $ipAscii.Length; $i++) {
+                if ($bytes[$i] -eq $ipAscii[0]) {
+                  $match = $true
+                  for ($j = 1; $j -lt $ipAscii.Length; $j++) {
+                    if ($bytes[$i + $j] -ne $ipAscii[$j]) { $match = $false; break }
+                  }
+                  if ($match) { $found = $true; break }
+                }
+              }
+              if ($found) {
+                throw "SECURITY FAIL: Plaintext server IP found in $f!"
+              }
+            }
+          }
+          Write-Host "[OK] IL2CPP native GameAssembly.dll verified, 0 Assembly-CSharp.dll, 0 .pdb, 0 plaintext IP."
+
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "GameKK-PC", "GameKK-PC.zip"
+          Copy-Item -Path $outDir -Destination "GameKK-PC" -Recurse -Force
+          Compress-Archive -Path "GameKK-PC" -DestinationPath "GameKK-PC.zip" -CompressionLevel Optimal
+          Get-Item "GameKK-PC.zip" | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-build-${{ github.run_number }}
+          name: GameKK PC build ${{ github.run_number }}
+          files: GameKK-PC.zip
+          make_latest: false

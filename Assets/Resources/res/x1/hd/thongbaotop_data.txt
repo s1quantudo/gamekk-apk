@@ -1,0 +1,75 @@
+#
+# Sprite sheet data for Unity.
+#
+# To import these sprites into your Unity project, download "TexturePackerImporter":
+# https://www.codeandweb.com/texturepacker/unity
+#
+# $TexturePacker:SmartUpdate:3f1d500c8928fc27b899e7cbff4fec4f:338cece8d6ea7db1e257721ab04cf8c2:92a4acbcc9c396d629827ddcc335bcc3$
+#
+:format=40300
+:texture=thongbaotop.png
+:size=512x512
+:pivotpoints=enabled
+:borders=disabled
+:alphahandling=ClearTransparentPixels
+
+thongbaotop_0000_Layer-60;0;485;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0001_Layer-59;102;485;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0002_Layer-58;204;485;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0003_Layer-57;306;485;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0004_Layer-56;408;485;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0005_Layer-55;0;458;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0006_Layer-54;102;458;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0007_Layer-53;204;458;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0008_Layer-52;306;458;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0009_Layer-51;408;458;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0010_Layer-50;0;431;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0011_Layer-49;102;431;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0012_Layer-48;204;431;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0013_Layer-47;306;431;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0014_Layer-46;408;431;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0015_Layer-45;0;404;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0016_Layer-44;102;404;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0017_Layer-43;204;404;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0018_Layer-42;306;404;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0019_Layer-41;408;404;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0020_Layer-40;0;377;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0021_Layer-39;102;377;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0022_Layer-38;204;377;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0023_Layer-37;306;377;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0024_Layer-36;408;377;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0025_Layer-35;0;350;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0026_Layer-34;102;350;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0027_Layer-33;204;350;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0028_Layer-32;306;350;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0029_Layer-31;408;350;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0030_Layer-30;0;323;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0031_Layer-29;102;323;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0032_Layer-28;204;323;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0033_Layer-27;306;323;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0034_Layer-26;408;323;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0035_Layer-25;0;296;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0036_Layer-24;102;296;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0037_Layer-23;204;296;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0038_Layer-22;306;296;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0039_Layer-21;408;296;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0040_Layer-20;0;269;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0041_Layer-19;102;269;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0042_Layer-18;204;269;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0043_Layer-17;306;269;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0044_Layer-16;408;269;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0045_Layer-15;0;242;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0046_Layer-14;102;242;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0047_Layer-13;204;242;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0048_Layer-12;306;242;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0049_Layer-11;408;242;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0050_Layer-10;0;215;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0051_Layer-9;102;215;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0052_Layer-8;204;215;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0053_Layer-7;306;215;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0054_Layer-6;408;215;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0055_Layer-5;0;188;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0056_Layer-4;102;188;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0057_Layer-3;204;188;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0058_Layer-2;306;188;102;27; 0.5;0.5; 0;0;0;0
+thongbaotop_0059_Layer-1;408;188;102;27; 0.5;0.5; 0;0;0;0

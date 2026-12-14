@@ -1,0 +1,201 @@
+name: Build GameKK APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Preserve Android Build Tools
+        shell: bash
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT_DIR=$(ls -d "$SDK_DIR"/build-tools/* 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -n "$BT_DIR" ] && [ -d "$BT_DIR" ]; then
+            mkdir -p /tmp/saved-build-tools
+            cp -a "$BT_DIR" /tmp/saved-build-tools/
+            echo "Preserved $BT_DIR"
+          fi
+
+      - name: Free Disk Space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          tool-cache: false
+          swap-storage: false
+
+      - name: Restore Android Build Tools
+        shell: bash
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ -d /tmp/saved-build-tools ] && [ -n "$(ls -A /tmp/saved-build-tools 2>/dev/null)" ]; then
+            sudo mkdir -p "$SDK_DIR/build-tools"
+            sudo mv /tmp/saved-build-tools/* "$SDK_DIR/build-tools/"
+            rm -rf /tmp/saved-build-tools
+            ls -la "$SDK_DIR/build-tools/"
+          fi
+
+      - name: Set Swap Space
+        uses: pierotofy/set-swap-space@master
+        with:
+          swap-size-gb: 10
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-Android-
+
+      - name: Pre-Build Obfuscate (Build-Time Only)
+        shell: bash
+        run: |
+          python3 Tools/PreBuildObfuscate.py
+
+      - name: Build GameKK Android APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          unityVersion: 2022.3.62f3
+          containerRegistryImageVersion: '4'
+          buildName: GameKK
+          androidExportType: androidPackage
+          versioning: None
+          androidVersionCode: ${{ github.run_number }}
+          androidKeystoreName: gamekk-release.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+
+      - name: Fix Library Permissions
+        if: always()
+        shell: bash
+        run: |
+          if [ -d Library ]; then
+            sudo chown -R "$USER:$USER" Library
+          fi
+
+      - name: Strip Debug Symbols, Verify & Sign Release APK
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEYALIAS_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+        run: |
+          APK=$(find build/Android -name '*.apk' | head -n1)
+          test -n "$APK"
+
+          # Verify IL2CPP native library and remove any debug symbols/signatures before re-signing
+          CLEAN_APK=$(mktemp /tmp/gamekk-clean.XXXXXX.apk)
+          python3 - "$APK" "$CLEAN_APK" <<'PY'
+          import sys, zipfile
+          src, dst = sys.argv[1], sys.argv[2]
+          has_il2cpp = False
+          stripped = []
+          with zipfile.ZipFile(src, 'r') as zin, zipfile.ZipFile(dst, 'w') as zout:
+              for info in zin.infolist():
+                  name = info.filename
+                  if name.endswith('libil2cpp.so'):
+                      has_il2cpp = True
+                  # Drop old META-INF signatures and any stray debug/symbol artifacts
+                  if name.startswith('META-INF/') and (name.endswith('.SF') or name.endswith('.RSA') or name.endswith('.DSA') or name.endswith('.EC') or name == 'META-INF/MANIFEST.MF'):
+                      stripped.append(name)
+                      continue
+                  if name.endswith('.sym.so') or name.endswith('.pdb') or name.endswith('.dbg'):
+                      stripped.append(name)
+                      continue
+                  data = zin.read(name)
+                  if name.endswith('global-metadata.dat') or name.endswith('libil2cpp.so'):
+                      if b'160.30.21.229' in data:
+                          raise SystemExit(f"SECURITY FAIL: Plaintext IP leaked inside {name}")
+                  zout.writestr(info, data)
+          if not has_il2cpp:
+              raise SystemExit("SECURITY FAIL: libil2cpp.so not found in APK!")
+          print(f"APK verified IL2CPP native; stripped {len(stripped)} signature/debug entries")
+          PY
+
+          TMP_KS=$(mktemp /tmp/gamekk-ks.XXXXXX.keystore)
+          TMP_KSPASS=$(mktemp /tmp/gamekk-kspass.XXXXXX)
+          TMP_KEYPASS=$(mktemp /tmp/gamekk-keypass.XXXXXX)
+          TMP_ALIAS=$(mktemp /tmp/gamekk-alias.XXXXXX)
+          ALIGNED_APK=$(mktemp /tmp/gamekk-aligned.XXXXXX.apk)
+          chmod 600 "$TMP_KS" "$TMP_KSPASS" "$TMP_KEYPASS" "$TMP_ALIAS"
+          trap 'rm -f "$TMP_KS" "$TMP_KSPASS" "$TMP_KEYPASS" "$TMP_ALIAS" "$ALIGNED_APK" "$CLEAN_APK" gamekk-release.keystore' EXIT
+
+          python3 - "$TMP_KS" "$TMP_KSPASS" "$TMP_KEYPASS" "$TMP_ALIAS" <<'PY'
+          import os, re, base64, sys
+          s = re.sub(r'[^A-Za-z0-9+/=]', '', os.environ['ANDROID_KEYSTORE_BASE64'])
+          s += '=' * (-len(s) % 4)
+          data = base64.b64decode(s)
+          with open(sys.argv[1], 'wb') as f:
+              f.write(data)
+          def clean(name):
+              return os.environ[name].replace('\ufeff', '').strip()
+          with open(sys.argv[2], 'w', encoding='utf-8') as f:
+              f.write(clean('ANDROID_KEYSTORE_PASS'))
+          with open(sys.argv[3], 'w', encoding='utf-8') as f:
+              f.write(clean('ANDROID_KEYALIAS_PASS'))
+          with open(sys.argv[4], 'w', encoding='utf-8') as f:
+              f.write(clean('ANDROID_KEYALIAS_NAME'))
+          print(f"Decoded keystore: {len(data)} bytes")
+          PY
+          test -s "$TMP_KS"
+
+          if ! command -v java >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq default-jre-headless
+          fi
+
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          ZIPALIGN=$(ls "$SDK_DIR"/build-tools/*/zipalign 2>/dev/null | sort -V | tail -n1 || true)
+          APKSIGNER=$(ls "$SDK_DIR"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq zipalign apksigner
+            ZIPALIGN=$(command -v zipalign)
+            APKSIGNER=$(command -v apksigner)
+          fi
+
+          echo "Using zipalign: $ZIPALIGN"
+          echo "Using apksigner: $APKSIGNER"
+
+          "$ZIPALIGN" -p -f 4 "$CLEAN_APK" "$ALIGNED_APK"
+          "$APKSIGNER" sign \
+            --ks "$TMP_KS" \
+            --ks-key-alias "$(cat "$TMP_ALIAS")" \
+            --ks-pass "file:$TMP_KSPASS" \
+            --key-pass "file:$TMP_KEYPASS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out GameKK.apk \
+            "$ALIGNED_APK"
+
+          rm -f "$TMP_KS" "$TMP_KSPASS" "$TMP_KEYPASS" "$TMP_ALIAS" "$ALIGNED_APK" "$CLEAN_APK"
+          "$APKSIGNER" verify --verbose GameKK.apk
+          ls -lh GameKK.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: GameKK build ${{ github.run_number }}
+          files: GameKK.apk
+          make_latest: true

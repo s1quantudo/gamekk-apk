@@ -1,0 +1,15 @@
+Library/
+Temp/
+Obj/
+obj/
+Build/
+Builds/
+build/
+Logs/
+UserSettings/
+.vscode/
+*.csproj
+*.sln
+*.apk
+*.aab
+.vsconfig
