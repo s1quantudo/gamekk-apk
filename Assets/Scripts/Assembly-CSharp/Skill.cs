@@ -126,6 +126,16 @@ public class Skill
 
 	public void Paint(int type = 0)
 	{
+		PaintCore(type, false);
+	}
+
+	internal void PaintAfterQueuedAkAttack(int type = 0)
+	{
+		PaintCore(type, true);
+	}
+
+	private void PaintCore(int type, bool alreadyQueuedAkAttack)
+	{
 		Char myChar = Char.getMyChar();
 		lastTimeUseThisSkill = mSystem.currentTimeMillis();
 		paintCanNotUseSkill = true;
@@ -133,7 +143,7 @@ public class Skill
 		{
 			return;
 		}
-		myChar.setAutoSkillPaint(GameScr.sks[template.id], type);
+		myChar.setAutoSkillPaint(GameScr.sks[template.id], type, alreadyQueuedAkAttack);
 		if (myChar.skillPaint == null || GameScr.efs == null || myChar.skillPaint.effId <= 0 || myChar.skillPaint.effId - 1 >= GameScr.efs.Length)
 		{
 			return;

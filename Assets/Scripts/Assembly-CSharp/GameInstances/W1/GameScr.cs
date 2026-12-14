@@ -1,5 +1,5 @@
 using Functions;
-using Functions.Auto;
+using W1.AutoX6;
 using System;
 using System.Threading;
 using System.Text;
@@ -264,6 +264,65 @@ public class GameScr : mScreen, IChatable, IActionListener
 		return arr;
 	}
 
+
+    private static readonly TanSatLocal.Handle wFarm = new TanSatLocal.Handle();
+    internal void StopTabFarmFromAutoX6() { StopTabFarmNow(); }
+    internal void StartTabFarmFromAutoX6(int templateId, int mobId = -1)
+    {
+        StopTabFarmNow();
+        if (wFarm.Start(templateId, mobId))
+        {
+            auto = 0;
+            isTudanh = false;
+        }
+    }
+    internal static bool TabFarmOwnsPotions() => TabFarmActive();
+    private static int wFarmStopRequested;
+    internal static TanSatLocal.TanSat CaveJob() => TabFarmActive() ? wFarm.CaveJob() : null;
+
+    internal static void SignalTabFarmStop()
+    {
+        // A collector may notify before the next Unity tick. Only signal here.
+        global::System.Threading.Interlocked.Exchange(ref wFarmStopRequested, 1);
+    }
+
+    private static bool TabFarmActive()
+    {
+        return global::System.Threading.Volatile.Read(ref wFarmStopRequested) == 0 && wFarm.Active;
+    }
+
+    private static void StopTabFarmNow()
+    {
+        wFarm.Stop();
+        global::System.Threading.Interlocked.Exchange(ref wFarmStopRequested, 0);
+    }
+
+    internal static void TabFarmLeavingMap()
+    {
+        if (TabFarmActive()) wFarm.LeavingMap();
+    }
+
+    internal static void TabFarmLoadedMap()
+    {
+        if (TabFarmActive()) wFarm.LoadedMap();
+    }
+
+    internal static void CancelTabFarmZone()
+    {
+        if (TabFarmActive()) wFarm.CancelZone();
+    }
+
+    private static void TickTabFarm()
+    {
+        if (global::System.Threading.Interlocked.Exchange(ref wFarmStopRequested, 0) != 0)
+            wFarm.Stop();
+        if (wFarm.Active)
+        {
+            if (isTudanh) wFarm.Stop();
+            else wFarm.Tick();
+        }
+    }
+
 	public static bool IsRootTab()
 	{
 		return string.IsNullOrEmpty(typeof(GameScr).Namespace);
@@ -271,11 +330,11 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	public static bool IsAutoActiveState()
 	{
-		if (auto > 0 || isTudanh)
+		if (TabFarmActive() || auto > 0 || isTudanh)
 		{
 			return true;
 		}
-		if (IsRootTab() && Functions.Auto.Handle.T != null)
+		if (Handle.T != null || AutoLatHinh.bat)
 		{
 			return true;
 		}
@@ -329,23 +388,20 @@ public class GameScr : mScreen, IChatable, IActionListener
 		UnityEngine.Time.timeScale = isGameSpeed ? ((gameSpeedValue == 1) ? 1f : (1f + (float)gameSpeedValue / 10f)) : 1f;
 		GameMidlet.isPlaySound = Sound.isSound;
 		Sound.bMuzikDisable = !Sound.isSound;
-		if (IsRootTab())
-		{
-			Functions.Auto.Handle.SpNextMap = spNextMap;
-			Functions.Auto.Handle.isAutoSellItem = cfgAutoSellItem;
-			Functions.Auto.Handle.arrItemDell = cfgArrItemDell;
-			Functions.Auto.Auto.Actions.isDieMP = cfgDieMP;
-			Functions.Auto.Auto.Actions.reMap = cfgReMap;
-			Functions.Auto.Auto.Actions.ChuyenMapHetBoss = cfgChuyenMapHetBoss;
-			Functions.Auto.Auto.Actions.isDanhQuai = cfgDanhQuai;
-			Functions.Auto.Auto.Actions.isTinhAnh = cfgTinhAnh;
-			Functions.Auto.Auto.Actions.isThuLinh = cfgThuLinh;
-			Functions.Auto.Auto.Actions.PriorityBoss = cfgPriorityBoss;
-			Functions.Auto.Auto.Actions.DongBang = cfgDongBang;
-			Functions.Auto.Auto.Actions.PriorityPlayer = cfgPriorityPlayer;
-			Functions.Auto.Auto.Actions.HideSkill = cfgHideSkill;
-			Functions.Auto.Auto.Actions.SanBoss = false;
-		}
+		Handle.SpNextMap = spNextMap;
+        Handle.isAutoSellItem = cfgAutoSellItem;
+        Handle.arrItemDell = cfgArrItemDell;
+        Auto.Actions.isDieMP = cfgDieMP;
+        Auto.Actions.reMap = cfgReMap;
+        Auto.Actions.ChuyenMapHetBoss = cfgChuyenMapHetBoss;
+        Auto.Actions.isDanhQuai = cfgDanhQuai;
+        Auto.Actions.isTinhAnh = cfgTinhAnh;
+        Auto.Actions.isThuLinh = cfgThuLinh;
+        Auto.Actions.PriorityBoss = cfgPriorityBoss;
+        Auto.Actions.DongBang = cfgDongBang;
+        Auto.Actions.PriorityPlayer = cfgPriorityPlayer;
+        Auto.Actions.HideSkill = cfgHideSkill;
+        Auto.Actions.SanBoss = false;
 	}
 
 	private static void ResetDefaultAutoSettings()
@@ -747,10 +803,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			short[] expanded = CreateEmptyItemDellArray(cfgArrItemDell.Length + 10);
 			Array.Copy(cfgArrItemDell, 0, expanded, 0, cfgArrItemDell.Length);
 			cfgArrItemDell = expanded;
-			if (IsRootTab())
-			{
-				Functions.Auto.Handle.arrItemDell = cfgArrItemDell;
-			}
+			Handle.arrItemDell = cfgArrItemDell;
 		}
 		cfgArrItemDell[freeIdx] = id;
 		SaveAutoSettings();
@@ -3303,10 +3356,7 @@ public class GameScr : mScreen, IChatable, IActionListener
         Session_ME.isRelogin = false;
         Session_ME.huyLock();
 		base.switchToMe();
-		if (IsRootTab())
-		{
-			Handle.SwitchToMe();
-		}
+		Handle.SwitchToMe();
 	}
 
 	protected void doShowMap()
@@ -3319,7 +3369,6 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	public void openUIZone(Message message)
 	{
-		InfoDlg.hide();
 		try
 		{
 			sbyte b = message.reader().readByte();
@@ -3332,8 +3381,12 @@ public class GameScr : mScreen, IChatable, IActionListener
 					zones[i] = message.reader().readByte();
 					pts[i] = message.reader().readByte();
 				}
-				if (!Clock.isAutoZoneRequest)
+				bool manualZoneUi = TabFarmManualZoneUi();
+				if (manualZoneUi && TabFarmActive()) wFarm.ManualOverride();
+				if (manualZoneUi || global::System.Threading.Volatile.Read(ref wFarmStopRequested) != 0 || !wFarm.AcceptZones(zones))
 				{
+					// Only the native/manual result owns the native waiting overlay.
+					InfoDlg.hide();
 					isPaintZone = true;
 					indexSelect = TileMap.zoneID;
 					setPopupSize(FRAME_M_W, FRAME_M_H);
@@ -4214,7 +4267,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 		OfflineAutoScr.clear();
 		isDauGia = false;
 		DCTK.close();
-		if (isPaintLuckySpin && IsRootTab())
+		if (isPaintLuckySpin)
 		{
 			AutoLatHinh.Stop();
 		}
@@ -4423,7 +4476,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			doViewMessagebyTouch();
 			updateKeyTouchControl();
 		}
-		checkAuto();
+		if (!TabFarmActive()) checkAuto();
 		showCharList();
 		GameCanvas.debug("F2", 0);
 		if (ChatPopup.currentMultilineChatPopup != null)
@@ -5181,6 +5234,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	private void doFire(bool isFireByShortCut)
 	{
+		if (TabFarmActive()) wFarm.ManualOverride();
 		if (Char.getMyChar().statusMe == 14 || !isAttack())
 		{
 			return;
@@ -6194,31 +6248,17 @@ public class GameScr : mScreen, IChatable, IActionListener
 				mScreen.keyTouch = 20;
 				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
 				{
-					bool isAnyAutoActive = IsAutoActiveState();
-					if (isAnyAutoActive)
-					{
-						if (IsRootTab())
-						{
-							Handle.Abort();
-						}
-						auto = 0;
-						isTudanh = false;
-						ChatPopup.addChatPopupMultiLine("[NSO] Tắt Auto", 1000, Char.getMyChar());
-					}
+					bool turnOn = !TabFarmActive();
+					StopTabFarmNow();
+					auto = 0;
+					lockAutoMove = false;
+					isTudanh = false;
+					if (turnOn && wFarm.Start())
+						ChatPopup.addChatPopupMultiLine("[NSO] Bật Tàn Sát", 1000, Char.getMyChar());
+					else if (!turnOn)
+						ChatPopup.addChatPopupMultiLine("[NSO] Tắt Tàn Sát", 1000, Char.getMyChar());
 					else
-					{
-						if (IsRootTab())
-						{
-							Handle.TS(-1);
-							ChatPopup.addChatPopupMultiLine("[NSO] Bật Tàn Sát", 1000, Char.getMyChar());
-						}
-						else
-						{
-							auto = 1;
-							lockAutoMove = false;
-							ChatPopup.addChatPopupMultiLine("[NSO] Bật Auto", 1000, Char.getMyChar());
-						}
-					}
+						ChatPopup.addChatPopupMultiLine("[NSO] Chưa sẵn sàng Tàn Sát", 1000, Char.getMyChar());
 					Sound.play(Sound.MBClick, 0.5f);
 					GameCanvas.isPointerJustRelease = false;
 					GameCanvas.isPointerClick = false;
@@ -6433,35 +6473,207 @@ public class GameScr : mScreen, IChatable, IActionListener
 
     public static void TuDanhQuai()
     {
+        TryTuDanhQuai();
+    }
+
+    private static bool TryTuDanhQuai()
+    {
+        return TryTuDanhQuai(out _);
+    }
+
+    private static bool TryTuDanhQuai(out MyVector queuedMobTargets)
+    {
+        queuedMobTargets = null;
         try
         {
-            MyVector myVector = new MyVector();
-            myVector.addElement(Char.getMyChar().mobFocus);
-            Service.gI().sendPlayerAttack(myVector, new MyVector(), 1);
+            Char actor = Char.getMyChar();
+            Skill skill = actor.myskill;
+            Mob focus = actor.mobFocus;
+            MyVector mobs = vMob;
+            int map = TileMap.mapID;
+            int zone = TileMap.zoneID;
+            if (skill == null || skill.template == null || skill.maxFight <= 0 || skill.dx <= 0 || mobs == null ||
+                Char.ischangingMap || GameCanvas.isLoading)
+                return false;
+
+            bool IsCurrentLiveMob(Mob mob)
+            {
+                // +60 encodes unsigned byte slots; 127 resolves to the server's own summoned mob.
+                if (mob == null || mob.hp <= 0 || mob.status == 0 || mob.status == 1 ||
+                    mob.mobId < 0 || mob.mobId > byte.MaxValue || mob.mobId == 127 ||
+                    !global::System.Object.ReferenceEquals(Mob.get_Mob(mob.mobId), mob))
+                    return false;
+
+                int id = mob.templateId;
+                int faction = actor.cTypePk;
+                return !(faction == Char.PK_PHE1 && (id == 97 || id == 98 || id == 167 || id == 200) ||
+                    faction == Char.PK_PHE2 && (id == 96 || id == 99 || id == 166 || id == 199) ||
+                    faction == Char.PK_PHE3 && id == 198);
+            }
+
+            bool WithinPrimaryRange(Mob mob)
+            {
+                // Preserve the original AK primary-target range, rather than expanding it.
+                return IsCurrentLiveMob(mob) && global::System.Math.Abs((long)mob.x - actor.cx) < skill.dx * 1.5;
+            }
+
+            if (!WithinPrimaryRange(focus)) return false;
+
+            int maxTargets = global::System.Math.Min(skill.maxFight, (int)byte.MaxValue);
+            MyVector targets = new MyVector();
+            targets.addElement(focus);
+
+            if (maxTargets > 1)
+            {
+                int skillId = skill.template.id;
+                bool usesFullVerticalRange = (actor.nClass != null && actor.isUseLongRangeWeapon()) ||
+                    skillId == 24 || skillId == 40 || skillId == 42;
+
+                bool IsInExtraRange(Mob mob)
+                {
+                    // Native setAttack group around focus plus the existing native player/skill range.
+                    return global::System.Math.Abs((long)mob.x - focus.x) <= 100 &&
+                        global::System.Math.Abs((long)mob.y - focus.y) <= 50 &&
+                        global::System.Math.Abs((long)mob.x - actor.cx) <= skill.dx &&
+                        global::System.Math.Abs((long)mob.y - actor.cy) <= skill.dy &&
+                        (usesFullVerticalRange || (long)mob.y - actor.cy <= 10);
+                }
+
+                var usedSlots = new global::System.Collections.Generic.HashSet<short> { focus.mobId };
+                for (int i = 0; i < mobs.size() && targets.size() < maxTargets; i++)
+                {
+                    Mob candidate = mobs.elementAt(i) as Mob;
+                    if (candidate != null && !usedSlots.Contains(candidate.mobId) &&
+                        IsInExtraRange(candidate) && IsCurrentLiveMob(candidate) && usedSlots.Add(candidate.mobId))
+                        targets.addElement(candidate);
+                }
+                // Focus and other actors can move; an extra no longer eligible is not sent.
+                for (int i = targets.size() - 1; i > 0; i--)
+                {
+                    Mob candidate = targets.elementAt(i) as Mob;
+                    if (!IsCurrentLiveMob(candidate) || !IsInExtraRange(candidate))
+                        targets.removeElementAt(i);
+                }
+            }
+
+            if (map != TileMap.mapID || zone != TileMap.zoneID || Char.ischangingMap || GameCanvas.isLoading ||
+                !global::System.Object.ReferenceEquals(mobs, vMob) ||
+                !global::System.Object.ReferenceEquals(actor, Char.getMyChar()) ||
+                !global::System.Object.ReferenceEquals(skill, actor.myskill) ||
+                !global::System.Object.ReferenceEquals(focus, actor.mobFocus) || !WithinPrimaryRange(focus))
+                return false;
+
+            if (!Service.gI().TrySendPlayerAttack(targets, new MyVector(), 1)) return false;
+            queuedMobTargets = targets;
+            return true;
         }
         catch
         {
+            return false;
         }
     }
+
+    // AKCHATNPC: each generated GameScr namespace owns its own clock and flag.
+    private static long akLastAttackMs = -1;
+    private static long akLastDelayMs;
+    private static long akNextCheckMs;
+    private static Char akObservedActor;
+    private static int akObservedMap = -1;
+    private static int akObservedZone = -1;
+
+    private static long AkMonotonicMs()
+    {
+        return (long)(global::System.Diagnostics.Stopwatch.GetTimestamp() * (1000.0 / global::System.Diagnostics.Stopwatch.Frequency));
+    }
+
+    private static void UpdateAkSchedule()
+    {
+        if (!isTudanh || !Session_ME.connected || Char.ischangingMap || GameCanvas.isLoading)
+        {
+            // Invalidate the pending check, not the previous attack cooldown.
+            akObservedActor = null;
+            akNextCheckMs = 0;
+            return;
+        }
+        Char actor = Char.getMyChar();
+        if (actor == null) return;
+        if (!global::System.Object.ReferenceEquals(akObservedActor, actor)
+            || akObservedMap != TileMap.mapID || akObservedZone != TileMap.zoneID)
+        {
+            akObservedActor = actor;
+            akObservedMap = TileMap.mapID;
+            akObservedZone = TileMap.zoneID;
+            akNextCheckMs = 0;
+        }
+        long now = AkMonotonicMs();
+        if (now < akNextCheckMs) return;
+        akNextCheckMs = now + 50;
+        TuDanh();
+    }
+
+    private static void RememberAkAttack(long now, long delay)
+    {
+        akLastAttackMs = now;
+        akLastDelayMs = delay;
+        akNextCheckMs = now + delay;
+    }
+
+    private static bool IsLocalAkCommand(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        string trimmed = value.Trim();
+        int nameLength = 0;
+        while (nameLength < trimmed.Length)
+        {
+            char c = trimmed[nameLength];
+            if (c == ' ' || (c >= '0' && c <= '9')) break;
+            nameLength++;
+        }
+        // Same command-word boundary and culture used by Handle.ChatMod.
+        return nameLength == 2 && trimmed.Substring(0, nameLength).ToLower().Equals("ak");
+    }
+
+
     public static long TimeAk;
 
     //public static bool isTudanh;
     public static void TuDanh()
     {
         Char me = Char.getMyChar();
-        if (me == null || me.myskill == null)
+        if (!isTudanh || !Session_ME.connected || Char.ischangingMap || GameCanvas.isLoading
+            || me == null || me.myskill == null || me.cHP <= 0 || me.statusMe == 14 || me.statusMe == 5
+            || me.isLockAttack || Char.isLockKey || InfoDlg.isLock || me.isBlinking || me.skillPaint != null
+            || (instance != null && instance.isLockKey) || GameCanvas.currentDialog != null || GameCanvas.menu.showMenu)
         {
             return;
         }
         Skill myskill = me.myskill;
-        if (mSystem.currentTimeMillis() - TimeAk > myskill.coolDown + 100)
+        long now = AkMonotonicMs();
+        // Legacy elapsed > coolDown + 100, converted to an inclusive integer deadline.
+        long minimumDelay = global::System.Math.Max(0L, (long)myskill.coolDown) + 101L;
+        if (akLastAttackMs >= 0)
+        {
+            long eligibleAt = akLastAttackMs + global::System.Math.Max(akLastDelayMs, minimumDelay);
+            if (now < eligibleAt)
+            {
+                akNextCheckMs = eligibleAt;
+                return;
+            }
+        }
+        // Do not undercut a skill just used through manual input or another local path.
+        long lastSkillUse = myskill.lastTimeUseThisSkill;
+        long manualAge = mSystem.currentTimeMillis() - lastSkillUse;
+        if (lastSkillUse > 0 && manualAge >= 0 && manualAge < minimumDelay) return;
         {
             if (me.mobFocus != null && me.mobFocus.hp > 0 && me.mobFocus.status != 0 && me.mobFocus.status != 1 && (double)Math.abs(me.mobFocus.x - me.cx) < (double)myskill.dx * 1.5)
             {
-                TuDanhQuai();
-                if (!Auto.Actions.HideSkill)
+                RememberAkAttack(now, minimumDelay);
+                Mob localAkTarget = me.mobFocus;
+                bool attackQueued = TryTuDanhQuai(out MyVector queuedTargets);
+                if (!cfgHideSkill)
                 {
-                    myskill.Paint();
+                    if (attackQueued) myskill.PaintLocalAkMobs(queuedTargets);
+                    else myskill.PaintLocalAkMob(localAkTarget, false);
                 }
                 else
                 {
@@ -6472,6 +6684,7 @@ public class GameScr : mScreen, IChatable, IActionListener
             }
             else if (me.charFocus != null && me.isMeCanAttackOtherPlayer(me.charFocus) && (double)Math.abs(me.charFocus.cx - me.cx) < (double)myskill.dx * 1.5)
             {
+                RememberAkAttack(now, minimumDelay);
                 TuDanhNguoi();
                 if (!Auto.Actions.HideSkill)
                 {
@@ -6515,16 +6728,13 @@ public class GameScr : mScreen, IChatable, IActionListener
 	public override void update()
 	{   
 
-        if (isTudanh && GameCanvas.gameTick % 20 == 0)
+        TickTabFarm();
+        if (!TabFarmActive())
         {
-            TuDanh();
+            UpdateAkSchedule();
+            HutVP();
         }
-
-        HutVP();
-		if (IsRootTab())
-		{
-			AutoLatHinh.Update();
-		}
+		AutoLatHinh.Update();
 		updateLocalAutoUseAndSell();
 		updateTime();
 		VoiceChat.UpdateAutoPlay();
@@ -6625,6 +6835,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 		}
 		GameCanvas.debug("E5", 0);
 		Char.getMyChar().update();
+		TanSatLocal.CaveFarmPort.Local.AfterPhysics(CaveJob());
 		GameCanvas.debug("E5x", 0);
 		for (int i = 0; i < vMob.size(); i++)
 		{
@@ -8483,12 +8694,18 @@ public class GameScr : mScreen, IChatable, IActionListener
 			// Determine the label and animation state
 			string autoLabel = "Tắt";
 			bool isAutoActive = false;
-			if (IsRootTab() && Handle.T is GoAuto)
+			if (TabFarmActive())
+			{
+				autoLabel = "Treo";
+				isAutoActive = true;
+			}
+			else
+if (Handle.T is GoAuto)
 			{
 				autoLabel = "Go";
 				isAutoActive = true;
 			}
-			else if (IsRootTab() && Handle.T is TanSat)
+			else if (Handle.T is TanSat)
 			{
 				autoLabel = "Treo";
 				isAutoActive = true;
@@ -8503,7 +8720,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 				autoLabel = "AK";
 				isAutoActive = true;
 			}
-			else if (IsRootTab() && Handle.T != null)
+			else if (Handle.T != null)
 			{
 				autoLabel = "Auto";
 				isAutoActive = true;
@@ -9355,7 +9572,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	private void doAutoNVHN()
 	{
-		Functions.Auto.Handle.ATNVHN();
+		Handle.ATNVHN();
 		InfoMe.addInfo("Bật Auto NVHN", 20, mFont.tahoma_7_yellow);
 	}
 
@@ -13282,6 +13499,63 @@ public class GameScr : mScreen, IChatable, IActionListener
 			}
 		}
 	}
+
+    // Read-only classification for this tab's farm. Native UI keeps all of its own input and lock flags.
+    internal bool TabFarmManualZoneUi()
+    {
+        if (isPaintZone) return true;
+        Menu menu = GameCanvas.menu;
+        if (menu == null || !menu.showMenu || menu.menuItems == null ||
+            menu.menuSelectedItem < 0 || menu.menuSelectedItem >= menu.menuItems.size()) return false;
+        Command command = menu.menuItems.elementAt(menu.menuSelectedItem) as Command;
+        if (command == null) return false;
+        int action = command.idAction;
+        return action == 110016 || action == 110024 || action == 11067;
+    }
+
+    internal void TabFarmUiState(out bool gameOwnsInput, out bool uiOwnsInput, out bool blocksFarm)
+    {
+        bool presentation = isPaintItemInfo || (isPaintInfoMe && indexMenu == 0) || isPaintStore || isPaintWeapon ||
+            isPaintNonNam || isPaintNonNu || isPaintAoNam || isPaintAoNu ||
+            isPaintGangTayNam || isPaintGangTayNu || isPaintQuanNam || isPaintQuanNu ||
+            isPaintGiayNam || isPaintGiayNu || isPaintLien || isPaintNhan ||
+            isPaintNgocBoi || isPaintPhu || isPaintStack || isPaintStackLock ||
+            isPaintGrocery || isPaintGroceryLock || isPaintBox || isPaintPhucLoi;
+        bool guardedPopup = isPaintRankedList || isPaintLuckySpin || isPaintEliteShop || isPaintAuctionBuy ||
+            isPaintUpGrade || isPaintAuctionSale || isPaintConvert || isPaintSplit ||
+            isPaintTinhluyen || isPaintDichChuyen || isPaintUpPearl || isPaintLuyenThach ||
+            isPaintTrade || isPaintAlert || isPaintZone || isPaintAuto ||
+            isPaintTeam || isPaintClanList || isPaintClan || isPaintFindTeam ||
+            isPaintTask || isPaintFriend || isPaintList || isPaintEnemies ||
+            isPaintCharInMap || isPaintLucky_Draw || DCTK.isShow || isPaintLuyenNgoc ||
+            isPaintKhamNgoc || isPaintGiaoDo || isPaintGotNgoc || isPaintThaoNgoc ||
+            isDauGia || isPaintHoatDong || isPaintRanking || isPaintAdminPanel ||
+            isPaintDameLog || isPaintOfflineAuto || isPaintOfflineAutoReport || isPaintTinNhan ||
+            isPaintItemDell || isPaintNpcList || isPaintAutoUseConfig || (isPaintInfoMe && indexMenu != 0);
+        Dialog dialog = GameCanvas.currentDialog;
+        MsgDlg note = dialog as MsgDlg;
+        Command ok = note != null ? note.center : null;
+        bool passiveOk = note != null && !note.isWait && !note.isIpad &&
+            !note.isPaintBlackBg && note.left == null && note.right == null && ok != null &&
+            ok.idAction == 8882 && ok.p == null && ok.actionChat == null &&
+            global::System.Object.ReferenceEquals(ok.actionListener, GameCanvas.instance) &&
+            ok.caption == mResources.OK;
+
+        Menu menu = GameCanvas.menu;
+        bool menuOpen = menu != null && menu.showMenu;
+        bool guardedMenu = menuOpen && (menu.disableClose || menu.showbyServer || TabFarmManualZoneUi());
+        ChatTextField chat = ChatTextField.gI();
+        bool chatOwns = (chat != null && chat.isShow) || (isPaintAuctionSale && tfText != null && tfText.isFocus) ||
+            ChatPopup.currentMultilineChatPopup != null;
+        bool popup = isPaintPopup();
+        bool nativeConfirmation =
+            (left != null && (left.idAction == 130011 || left.idAction == 130012)) ||
+            (right != null && (right.idAction == 130011 || right.idAction == 130012));
+        uiOwnsInput = dialog != null || menuOpen || chatOwns || popup;
+        gameOwnsInput = !uiOwnsInput && !isLockKey;
+        blocksFarm = nativeConfirmation || guardedPopup || guardedMenu || chatOwns ||
+            (dialog != null && !passiveOk) || (popup && !presentation) || (isLockKey && !presentation);
+    }
 
 	public bool isPaintPopup()
 	{
@@ -21869,7 +22143,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 	}
 
 	public void onChatFromMe(string text, string to)
-	{   
+	{
 		MainFuctions.Chat(text);
         if (text.StartsWith("gt "))
         {
@@ -21906,6 +22180,26 @@ public class GameScr : mScreen, IChatable, IActionListener
 		bool hasChatItem = TinNhan.TryTakePendingChatItemRef(text, out chatItemSource, out chatItemIndex);
 		if (to.Equals(mResources.PUBLICCHAT[0]))
         {
+            if (IsLocalAkCommand(text))
+            {
+                StopTabFarmNow();
+                isTudanh = !isTudanh;
+                akNextCheckMs = 0;
+                ChatPopup.addChatPopupMultiLine("[NSO] Tự Đánh: " + (isTudanh ? "Bật" : "Tắt"), 1000, Char.getMyChar());
+                return;
+            }
+            if (TanSatLocal.Handle.ParseChat(text, out bool farmStop, out int farmTemplate, out string farmFeedback))
+            {
+                StopTabFarmNow();
+                Handle.Abort();
+                AutoLatHinh.Stop();
+                auto = 0;
+                lockAutoMove = false;
+                isTudanh = false;
+                if (!farmStop && !wFarm.Start(farmTemplate)) farmFeedback = "Chưa sẵn sàng Tàn Sát";
+                ChatPopup.addChatPopupMultiLine("[NSO] " + farmFeedback, 1000, Char.getMyChar());
+                return;
+            }
             if (!Handle.ChatMod(text))
             {
                 Service.gI().chat(text, hasChatItem, chatItemSource, chatItemIndex);
@@ -22169,16 +22463,15 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	public void stopAllLocalAutoForOffline()
 	{
-		if (IsRootTab())
-		{
-			try
-			{
-				global::Functions.Auto.Handle.Abort();
-			}
-			catch (Exception)
-			{
-			}
-		}
+		try
+        {
+            Handle.Abort();
+            AutoLatHinh.Stop();
+        }
+        catch (Exception)
+        {
+        }
+		StopTabFarmNow();
 		auto = 0;
 		isTudanh = false;
 		saveAuto = 0;

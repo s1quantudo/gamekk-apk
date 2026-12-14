@@ -3727,7 +3727,7 @@ private static bool IsCoordTextToken(string token)
     private static void GoToCoordLink(CoordLink coordLink)
     {
         if (!coordLink.isValid) return;
-        Functions.Auto.Handle.S(new Functions.Auto.GoAuto(
+        W2.AutoX6.Handle.S(new W2.AutoX6.GoAuto(
             coordLink.mapId,
             coordLink.zoneId,
             coordLink.targetX,

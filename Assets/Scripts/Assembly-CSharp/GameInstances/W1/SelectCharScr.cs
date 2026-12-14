@@ -1,4 +1,4 @@
-using Functions.Auto;
+using W1.AutoX6;
 
 namespace W1
 {
@@ -233,7 +233,7 @@ public class SelectCharScr : mScreen, IActionListener
 
 	public override void switchToMe()
 	{   
-		Handle.Stop();
+		GameScr.SignalTabFarmStop();
 		LoginScr.isAutoLogin = false;
 		layoutCards();
 		base.switchToMe();

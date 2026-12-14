@@ -143,8 +143,196 @@ public class AdminPanel : IActionListener
 	private static int _aucCancelId = 0;
 	private static int _aucQueueId = 0;
 
+
+	private const int ACT_CONFIRM_LEVEL_RESET = 9757;
+	private const int ACT_CANCEL_LEVEL_RESET = 9758;
+	private static int _levelMode;
+	private static int _resetMask = 1;
+	private static AdminX6Request _adminX6Pending;
+	private static readonly int[] ResetMasks = { 1, 2, 4, 8, 15 };
+	private static readonly string[] ResetNames = { "Hang", "NV ngày", "Tà Thú", "Thiên Địa", "Tất cả" };
+	private static readonly string[] SystemTitles = { "TK/SV", "GiftCode", "Reset" };
+
+	private sealed class AdminX6Request
+	{
+		internal Char actor;
+		internal string target;
+		internal int mode, value, mask;
+	}
+
+	private static int AdminGameTab()
+	{
+		switch (typeof(AdminPanel).Namespace)
+		{
+			case "W1": return 1;
+			case "W2": return 2;
+			case "W3": return 3;
+			case "W4": return 4;
+			case "W5": return 5;
+			default: return 0;
+		}
+	}
+
+	internal static bool IsAdminX6Ready(Char actor)
+	{
+		return actor != null && global::System.Object.ReferenceEquals(actor, Char.getMyChar())
+			&& actor.isAdmin && (!actor.adminPinRequired || actor.adminPinUnlocked)
+			&& (!_pinRequired || _pinUnlocked) && GameScr.isPaintAdminPanel
+			&& Session_ME.connected && global::X6Manager.currentTab == AdminGameTab();
+	}
+
+	private static string LevelModeLabel()
+	{
+		return _levelMode == 0 ? "Đặt Lv" : (_levelMode == 1 ? "+ Lv" : "- Lv");
+	}
+
+	private static int ResetIndex()
+	{
+		for (int i = 0; i < ResetMasks.Length; i++) if (_resetMask == ResetMasks[i]) return i;
+		return 0;
+	}
+
+	private static void AdminX6Fail(string message)
+	{
+		_lastResultOk = false;
+		_statusBanner = message;
+		SetDetailText(message);
+		InfoMe.addInfo(message, 30, mFont.tahoma_7_red);
+	}
+
+	private static void ConfirmAdminX6(int mask)
+	{
+		_adminX6Pending = null;
+		Char actor = Char.getMyChar();
+		if (!IsAdminX6Ready(actor))
+		{
+			AdminX6Fail("Phiên Admin chưa sẵn sàng. Kiểm tra kết nối và PIN.");
+			return;
+		}
+		string target = (_targetCharOrUser ?? string.Empty).Trim();
+		if (target.Length == 0 || target.Length > 64)
+		{
+			AdminX6Fail("Nhập đúng tên nhân vật đang online, không dùng tên tài khoản.");
+			return;
+		}
+		if (mask == 0 && (_buffAbsValue < 1 || _buffAbsValue > 160))
+		{
+			AdminX6Fail("Giá trị phải từ 1 đến 160; máy chủ kiểm tra giới hạn thật.");
+			return;
+		}
+		AdminX6Request request = new AdminX6Request
+		{
+			actor = actor, target = target, mode = _levelMode, mask = mask,
+			value = mask == 0 ? (int)_buffAbsValue : 0
+		};
+		string op = mask == 0 ? LevelModeLabel() + " " + request.value : "Cấp lại lượt: " + ResetNames[ResetIndex()];
+		if ((mask & 1) != 0)
+			op += "\nHang cũ của nhân vật (nếu có) sẽ được đóng; người đang trong hang được đưa ra trước khi cấp lượt. Không cấp lại quà cũ.";
+		_adminX6Pending = request;
+		GameCanvas.startYesNoDlg(target + ": " + op + ". Xác nhận?",
+			new Command("Xác nhận", _listener, ACT_CONFIRM_LEVEL_RESET, request),
+			new Command(mResources.CANCEL, _listener, ACT_CANCEL_LEVEL_RESET, request));
+	}
+
+	private static void SendConfirmedAdminX6(AdminX6Request request)
+	{
+		if (request == null || !global::System.Object.ReferenceEquals(_adminX6Pending, request))
+		{
+			AdminX6Fail("Yêu cầu đã hết hiệu lực.");
+			return;
+		}
+		_adminX6Pending = null;
+		if (!IsAdminX6Ready(request.actor))
+		{
+			AdminX6Fail("Đã đổi tab hoặc phiên Admin đã hết hiệu lực.");
+			return;
+		}
+		bool sent = request.mask == 0
+			? Service.gI().sendAdminLevelV1(request.target, request.mode, request.value)
+			: Service.gI().sendAdminResetV1(request.target, request.mask);
+		if (!sent)
+		{
+			AdminX6Fail("Chưa gửi được yêu cầu. Kiểm tra phiên Admin.");
+			return;
+		}
+		_lastResultOk = false;
+		_statusBanner = "Đã gửi; chờ máy chủ xác nhận.";
+		SetDetailText(_statusBanner);
+	}
+
+	private static void SystemButtonRect(int x, int w, int i, out int bx, out int bw)
+	{
+		const int gap = 2;
+		int width = (w - gap * 2) / 3;
+		bx = x + i * (width + gap);
+		bw = i == 2 ? x + w - bx : width;
+	}
+
+	private static int LevelSwitchWidth(int w)
+	{
+		return global::System.Math.Max(24, global::System.Math.Min(60, w / 3));
+	}
+
+	private static void UpdateAdminReset(int vx, int y, int vw, int bottom)
+	{
+		if (IsTap(vx, y, vw, 18))
+		{
+			OpenInput("Nhập đúng tên nhân vật đang online", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			return;
+		}
+		y += 20;
+		if (vw >= 190)
+		{
+			int w = (vw - 8) / 5;
+			for (int i = 0; i < ResetMasks.Length; i++)
+			{
+				int x = vx + i * (w + 2);
+				if (IsTap(x, y, i == 4 ? vx + vw - x : w, 17))
+				{
+					_resetMask = ResetMasks[i];
+					return;
+				}
+			}
+		}
+		else if (IsTap(vx, y, vw, 17))
+		{
+			_resetMask = ResetMasks[(ResetIndex() + 1) % ResetMasks.Length];
+			return;
+		}
+		y += 19;
+		if (IsTap(vx, y, vw, 18))
+		{
+			ConfirmAdminX6(_resetMask);
+			return;
+		}
+		if (bottom - y - 20 >= 18) UpdateLogScrollArea(vx, y + 20, vw, bottom - y - 20);
+	}
+
+	private static void PaintAdminReset(mGraphics g, int vx, int y, int vw, int bottom)
+	{
+		PaintFieldBox(g, "NV:", _targetCharOrUser, "Tên NV", vx, y, vw, 18);
+		y += 20;
+		if (vw >= 190)
+		{
+			int w = (vw - 8) / 5;
+			for (int i = 0; i < ResetMasks.Length; i++)
+			{
+				int x = vx + i * (w + 2);
+				PaintOcdBtn(g, ResetNames[i], x, y, i == 4 ? vx + vw - x : w, 17, _resetMask == ResetMasks[i]);
+			}
+		}
+		else
+		{
+			PaintOcdBtn(g, ResetNames[ResetIndex()] + " >", vx, y, vw, 17, true);
+		}
+		y += 19;
+		PaintOcdBtn(g, "CẤP LƯỢT", vx, y, vw, 18, true);
+		if (bottom - y - 20 >= 18) PaintLogArea(g, vx, y + 20, vw, bottom - y - 20);
+	}
+
 	public static void resetState()
 	{
+		_adminX6Pending = null;
 		Char me = Char.getMyChar();
 		if (me != null)
 		{
@@ -170,6 +358,7 @@ public class AdminPanel : IActionListener
 
 	public static void clear()
 	{
+		_adminX6Pending = null;
 		_logScroll.clear();
 		_whitelistScroll.clear();
 	}
@@ -359,13 +548,13 @@ public class AdminPanel : IActionListener
 		py = GameScr.popupY;
 		pw = GameScr.popupW;
 		ph = GameScr.popupH;
-		tabW = 72;
+		tabW = pw < 220 ? global::System.Math.Max(26, pw / 3 - 8) : 72;
 		lx = px + 6;
 		ly = py + 14;
 		sepX = lx + tabW + 5;
 		vx = sepX + 5;
 		vy = py + 14;
-		vw = System.Math.Max(120, pw - (vx - px) - 6);
+		vw = global::System.Math.Max(16, pw - (vx - px) - 6);
 		vh = System.Math.Max(100, ph - 20);
 	}
 
@@ -385,8 +574,8 @@ public class AdminPanel : IActionListener
 		GetLayout(out px, out py, out pw, out ph, out lx, out ly, out tabW, out sepX, out vx, out vy, out vw, out vh);
 
 		// 1. Cột trái: 6 Tab điều hướng
-		int tabH = 22;
-		int tabStep = 24;
+		int tabStep = ph < 185 ? global::System.Math.Max(14, (ph - 43) / 6) : 24;
+		int tabH = tabStep - 2;
 		for (int i = 0; i < TAB_TITLES.Length; i++)
 		{
 			int ty = ly + i * tabStep;
@@ -395,6 +584,7 @@ public class AdminPanel : IActionListener
 				if (_selectedTab != i)
 				{
 					_selectedTab = i;
+					_adminX6Pending = null;
 					_logScroll.clear();
 					if (_selectedTab == 3 && (!_pinRequired || _pinUnlocked))
 					{
@@ -535,18 +725,18 @@ public class AdminPanel : IActionListener
 		int y = vy + 18;
 		if (IsTap(vx, y, vw, 21))
 		{
-			OpenInput("Nhập Tên NV hoặc Tài khoản cần Buff", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			OpenInput(_buffTypeIdx == 4 ? "Nhập đúng tên nhân vật đang online" : "Nhập Tên NV hoặc Tài khoản cần Buff", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
 			return;
 		}
 		y += 24;
-		// 5 pill chọn loại: CoinGKK, Lượng, Xu, Yên, Level
+		// On narrow displays the type button cycles through the same five kinds.
 		int pGap = 2;
 		int pW = (vw - pGap * 4) / 5;
-		for (int i = 0; i < 5; i++)
+		for (int i = 0; i < (vw < 125 ? 1 : 5); i++)
 		{
-			if (IsTap(vx + i * (pW + pGap), y, pW, 19))
+			if (IsTap(vw < 125 ? vx : vx + i * (pW + pGap), y, vw < 125 ? vw : pW, 19))
 			{
-				_buffTypeIdx = i;
+				_buffTypeIdx = vw < 125 ? (_buffTypeIdx + 1) % 5 : i;
 				if (_buffTypeIdx == 4)
 				{
 					_buffIsSubtract = false;
@@ -559,11 +749,12 @@ public class AdminPanel : IActionListener
 			}
 		}
 		y += 23;
-		// Nút đảo dấu [Cộng + / Trừ -] (ẩn khi chọn Level) + Ô nhập số lượng
-		int signW = (_buffTypeIdx == 4) ? 0 : 62;
+		// Level mode is independent of the positive amount; currency sign stays unchanged.
+		int signW = (_buffTypeIdx == 4 || vw < 90) ? LevelSwitchWidth(vw) : 62;
 		if (signW > 0 && IsTap(vx, y, signW, 21))
 		{
-			_buffIsSubtract = !_buffIsSubtract;
+			if (_buffTypeIdx == 4) _levelMode = (_levelMode + 1) % 3;
+			else _buffIsSubtract = !_buffIsSubtract;
 			return;
 		}
 		int valX = vx + (signW > 0 ? signW + 4 : 0);
@@ -571,7 +762,7 @@ public class AdminPanel : IActionListener
 		if (IsTap(valX, y, valW, 21))
 		{
 			string prompt = (_buffTypeIdx == 4)
-				? "Nhập Cấp độ muốn đặt (1 .. 160)"
+				? (LevelModeLabel() + ": nhập số nguyên dương (1..160)")
 				: ("Nhập số " + BUFF_TYPES[_buffTypeIdx] + " muốn " + (_buffIsSubtract ? "TRỪ" : "CỘNG"));
 			OpenInput(prompt, _buffAbsValue.ToString(), TField.INPUT_TYPE_NUMERIC, ACT_INPUT_BUFF_VALUE);
 			return;
@@ -589,8 +780,13 @@ public class AdminPanel : IActionListener
 				InfoMe.addInfo("Giá trị phải lớn hơn 0!", 25, mFont.tahoma_7_red);
 				return;
 			}
+			if (_buffTypeIdx == 4)
+			{
+				ConfirmAdminX6(0);
+				return;
+			}
 			sbyte serverBuffType = (sbyte)(_buffTypeIdx + 1);
-			long signedVal = (_buffTypeIdx == 4) ? _buffAbsValue : (_buffIsSubtract ? -_buffAbsValue : _buffAbsValue);
+			long signedVal = _buffIsSubtract ? -_buffAbsValue : _buffAbsValue;
 			Service.gI().sendAdminBuffCurrencyOrLevel(_targetCharOrUser, serverBuffType, signedVal);
 			return;
 		}
@@ -754,18 +950,21 @@ public class AdminPanel : IActionListener
 	private static void UpdateTabSystem(int vx, int vy, int vw, int vh)
 	{
 		int y = vy + 18;
-		int halfW = (vw - 4) / 2;
-		if (IsTap(vx, y, halfW, 18))
+		for (int i = 0; i < SystemTitles.Length; i++)
 		{
-			_sysSubMode = 0;
-			return;
-		}
-		if (IsTap(vx + halfW + 4, y, vw - halfW - 4, 18))
-		{
-			_sysSubMode = 1;
+			int bx, bw;
+			SystemButtonRect(vx, vw, i, out bx, out bw);
+			if (!IsTap(bx, y, bw, 18)) continue;
+			_sysSubMode = i;
+			_adminX6Pending = null;
 			return;
 		}
 		y += 21;
+		if (_sysSubMode == 2)
+		{
+			UpdateAdminReset(vx, y, vw, vy + vh);
+			return;
+		}
 
 		if (_sysSubMode == 0)
 		{
@@ -1105,13 +1304,13 @@ public class AdminPanel : IActionListener
 		}
 
 		// Cột trái: 6 Tab
-		int tabH = 22;
-		int tabStep = 24;
+		int tabStep = ph < 185 ? global::System.Math.Max(14, (ph - 43) / 6) : 24;
+		int tabH = tabStep - 2;
 		for (int i = 0; i < TAB_TITLES.Length; i++)
 		{
 			int ty = ly + i * tabStep;
 			bool active = (_selectedTab == i);
-			PaintOcdTabBtn(g, TAB_TITLES[i], lx, ty, tabW, tabH, active);
+			PaintOcdTabBtn(g, tabW < 48 ? TrimText(TAB_TITLES[i], tabW - 4) : TAB_TITLES[i], lx, ty, tabW, tabH, active);
 		}
 
 		// Góc dưới cột trái: trạng thái Online & PIN
@@ -1197,32 +1396,34 @@ public class AdminPanel : IActionListener
 	private static void PaintTabBuff(mGraphics g, int vx, int vy, int vw, int vh)
 	{
 		int y = vy + 18;
-		PaintFieldBox(g, "NV / Acc:", _targetCharOrUser, "Chạm nhập tên NV hoặc Acc", vx, y, vw, 21);
+		PaintFieldBox(g, _buffTypeIdx == 4 || vw < 125 ? "NV:" : "NV / Acc:", _targetCharOrUser, _buffTypeIdx == 4 ? "Tên NV online" : "Tên NV/Acc", vx, y, vw, 21);
 		y += 24;
 
 		int pGap = 2;
 		int pW = (vw - pGap * 4) / 5;
-		for (int i = 0; i < 5; i++)
+		if (vw < 125)
+			PaintOcdBtn(g, TrimText(BUFF_TYPES[_buffTypeIdx] + " >", vw - 4), vx, y, vw, 19, true);
+		else for (int i = 0; i < 5; i++)
 		{
 			PaintOcdBtn(g, BUFF_TYPES[i], vx + i * (pW + pGap), y, pW, 19, _buffTypeIdx == i);
 		}
 		y += 23;
 
-		int signW = (_buffTypeIdx == 4) ? 0 : 62;
+		int signW = (_buffTypeIdx == 4 || vw < 90) ? LevelSwitchWidth(vw) : 62;
 		if (signW > 0)
 		{
-			PaintOcdBtn(g, _buffIsSubtract ? "Trừ (-)" : "Cộng (+)", vx, y, signW, 21, !_buffIsSubtract);
+			PaintOcdBtn(g, _buffTypeIdx == 4 ? LevelModeLabel() : (_buffIsSubtract ? "Trừ (-)" : "Cộng (+)"), vx, y, signW, 21, _buffTypeIdx == 4 || !_buffIsSubtract);
 		}
 		int valX = vx + (signW > 0 ? signW + 4 : 0);
 		int valW = vw - (signW > 0 ? signW + 4 : 0);
-		string valPrefix = (_buffTypeIdx == 4) ? "Đặt Lv:" : "Số lượng:";
+		string valPrefix = (_buffTypeIdx == 4 || vw < 125) ? "Số:" : "Số lượng:";
 		PaintFieldBox(g, valPrefix, NinjaUtil.numberToString(_buffAbsValue.ToString()), "Nhập số", valX, y, valW, 21);
 		y += 25;
 
 		string actionText = (_buffTypeIdx == 4)
-			? ("ĐẶT CẤP ĐỘ -> LV." + _buffAbsValue)
+			? (LevelModeLabel() + ": " + _buffAbsValue)
 			: ((_buffIsSubtract ? "TRỪ " : "CỘNG ") + NinjaUtil.numberToString(_buffAbsValue.ToString()) + " " + BUFF_TYPES[_buffTypeIdx].ToUpper());
-		PaintOcdBtn(g, actionText, vx, y, vw, 23, true);
+		PaintOcdBtn(g, TrimText(actionText, vw - 5), vx, y, vw, 23, true);
 		PaintLogArea(g, vx, y + 27, vw, System.Math.Max(24, vy + vh - (y + 27)));
 	}
 
@@ -1327,10 +1528,19 @@ public class AdminPanel : IActionListener
 	private static void PaintTabSystem(mGraphics g, int vx, int vy, int vw, int vh)
 	{
 		int y = vy + 18;
-		int halfW = (vw - 4) / 2;
-		PaintOcdBtn(g, "Tài khoản & SV", vx, y, halfW, 18, _sysSubMode == 0);
-		PaintOcdBtn(g, "Tạo GiftCode", vx + halfW + 4, y, vw - halfW - 4, 18, _sysSubMode == 1);
+		for (int i = 0; i < SystemTitles.Length; i++)
+		{
+			int bx, bw;
+			SystemButtonRect(vx, vw, i, out bx, out bw);
+			string label = bw < 30 ? (i == 0 ? "TK" : (i == 1 ? "GC" : "Reset")) : SystemTitles[i];
+			PaintOcdBtn(g, label, bx, y, bw, 18, _sysSubMode == i);
+		}
 		y += 21;
+		if (_sysSubMode == 2)
+		{
+			PaintAdminReset(g, vx, y, vw, vy + vh);
+			return;
+		}
 
 		if (_sysSubMode == 0)
 		{
@@ -1595,7 +1805,26 @@ public class AdminPanel : IActionListener
 				GameCanvas.endDlg();
 				break;
 			case ACT_INPUT_BUFF_VALUE:
-				_buffAbsValue = ParsePositiveLong(txt, _buffAbsValue, 10000000000000L);
+				GameCanvas.endDlg();
+				if (_buffTypeIdx == 4)
+				{
+					int value;
+					if (!int.TryParse(txt, out value) || value < 1 || value > 160)
+					{
+						_buffAbsValue = 0;
+						AdminX6Fail("Nhập một số nguyên từ 1 đến 160.");
+						break;
+					}
+					_buffAbsValue = value;
+				}
+				else _buffAbsValue = ParsePositiveLong(txt, _buffAbsValue, 10000000000000L);
+				break;
+			case ACT_CONFIRM_LEVEL_RESET:
+				GameCanvas.endDlg();
+				SendConfirmedAdminX6(p as AdminX6Request);
+				break;
+			case ACT_CANCEL_LEVEL_RESET:
+				_adminX6Pending = null;
 				GameCanvas.endDlg();
 				break;
 			case ACT_INPUT_ITEM_ID:

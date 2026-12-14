@@ -1642,9 +1642,27 @@ public class Char : MainObject
 		{
 			mobVithu.update();
 		}
-		if (arr != null)
+		Arrow skillArrow = arr;
+		if (skillArrow != null)
 		{
-			arr.update();
+			updatingAttackArrow = skillArrow;
+			try
+			{
+				skillArrow.update();
+			}
+			finally
+			{
+				updatingAttackArrow = null;
+				if (global::System.Object.ReferenceEquals(akVisualAttackArrow, skillArrow) &&
+					!global::System.Object.ReferenceEquals(arr, skillArrow))
+				{
+					akVisualAttackArrow = null;
+				}
+			}
+		}
+		else
+		{
+			akVisualAttackArrow = null;
 		}
 		if (arrItemMounts[4] != null && arrItemMounts[4].options != null)
 		{
@@ -2758,6 +2776,18 @@ public class Char : MainObject
 		mobMe.update();
 	}
 
+	// Owned by the currently installed AK paint, or by the particular Arrow it created.
+	private bool akAttackVisualOnly;
+	private Arrow akVisualAttackArrow;
+	private Arrow updatingAttackArrow;
+
+	private bool IsAkAttackVisualCallback()
+	{
+		return updatingAttackArrow != null
+			? global::System.Object.ReferenceEquals(updatingAttackArrow, akVisualAttackArrow)
+			: akAttackVisualOnly;
+	}
+
 	private void updateSkillPaint()
 	{
 		if (statusMe == 14 || statusMe == 5)
@@ -2779,6 +2809,7 @@ public class Char : MainObject
 			}
 			indexSkill = 0;
 			skillPaint = null;
+			akAttackVisualOnly = false;
 			eff0 = (eff1 = (eff2 = null));
 			i0 = (i1 = (i2 = 0));
 			mobFocus = null;
@@ -2800,6 +2831,7 @@ public class Char : MainObject
 			}
 			indexSkill = 0;
 			skillPaint = null;
+			akAttackVisualOnly = false;
 			eff0 = (eff1 = (eff2 = null));
 			i0 = (i1 = (i2 = 0));
 			arr = null;
@@ -2811,7 +2843,7 @@ public class Char : MainObject
 		}
 		if (me && myskill.template.type == 2)
 		{
-			if (indexSkill == array.Length - array.Length / 3)
+			if (indexSkill == array.Length - array.Length / 3 && !akAttackVisualOnly)
 			{
 				Service.gI().sendUseSkillMyBuff();
 				saveLoadPreviousSkill();
@@ -2829,6 +2861,10 @@ public class Char : MainObject
 
 	public void saveLoadPreviousSkill()
 	{
+		if (IsAkAttackVisualCallback())
+		{
+			return;
+		}
 		if (mSystem.currentTimeMillis() - timeLastCheck <= 500)
 		{
 			return;
@@ -3938,6 +3974,12 @@ public class Char : MainObject
 
 	public void setAutoSkillPaint(SkillPaint skillPaint, int sType)
 	{
+		setAutoSkillPaint(skillPaint, sType, false);
+	}
+
+	internal void setAutoSkillPaint(SkillPaint skillPaint, int sType, bool alreadyQueuedAkAttack)
+	{
+		akAttackVisualOnly = me && skillPaint != null && alreadyQueuedAkAttack;
 		this.skillPaint = skillPaint;
 		this.sType = sType;
 		indexSkill = 0;
@@ -4136,7 +4178,7 @@ public class Char : MainObject
 					{
 						type = 2;
 					}
-					if (me)
+					if (me && !IsAkAttackVisualCallback())
 					{
 						Service.gI().sendPlayerAttack(myVector, myVector2, type);
 					}
@@ -4328,6 +4370,7 @@ public class Char : MainObject
 			{
 				indexSkill = skillInfoPaint1().Length;
 				skillPaint = null;
+				akAttackVisualOnly = false;
 				effPaints = null;
 				eff = null;
 				effTask = null;
@@ -11497,6 +11540,7 @@ public class Char : MainObject
 			if (array2 != null && array2[indexSkill] != null && array2[indexSkill].arrowId != 0)
 			{
 				arr = new Arrow(this, GameScr.arrs[array2[indexSkill].arrowId - 1]);
+				akVisualAttackArrow = akAttackVisualOnly ? arr : null;
 				arr.life = 10;
 				arr.ax = cx + array2[indexSkill].adx;
 				arr.ay = cy + array2[indexSkill].ady;

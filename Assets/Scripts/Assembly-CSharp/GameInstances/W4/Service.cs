@@ -1,4 +1,4 @@
-using Functions.Auto;
+using W4.AutoX6;
 using System;
 using UnityEngine;
 
@@ -551,6 +551,7 @@ public class Service
 
 	public void requestChangeMap()
 	{
+		if (TanSatLocal.CaveFarmPort.Local.TryPrepareNative(GameScr.CaveJob(), out int caveX, out int caveY)) charMove(caveX, caveY);
 		Message message = new Message((sbyte)(-17));
 		try // GKK-PATCH
 		{
@@ -968,9 +969,15 @@ public class Service
 		Message message = null;
 		try
 		{
+			int actorRevision = Session_ME.CombatActorRevision;
+			Char actor = Char.getMyChar();
+			int actorId = actor.charID;
 			message = new Message((sbyte)41);
 			message.writer().writeShort(skillTemplateId);
-			session.sendMessage(message);
+			if (session is Session_ME activeSession)
+				activeSession.TryQueueCombatMessage(message, actor, actorId, actorRevision, skillTemplateId, true);
+			else
+				session.sendMessage(message);
 		}
 		catch (Exception ex)
 		{
@@ -1520,12 +1527,18 @@ public class Service
 
 	public void sendPlayerAttack(MyVector vMob, MyVector vChar, int type)
 	{
+		TrySendPlayerAttack(vMob, vChar, type);
+	}
+
+	internal bool TrySendPlayerAttack(MyVector vMob, MyVector vChar, int type)
+	{
+		int actorRevision = Session_ME.CombatActorRevision;
 		try
 		{
 			Message message = null;
 			if (type == 0)
 			{
-				return;
+				return false;
 			}
 			if (vMob.size() > 0 && vChar.size() > 0)
 			{
@@ -1575,14 +1588,25 @@ public class Service
 					message.writer().writeInt(obj2.charID);
 				}
 			}
-			if (message != null)
+			if (message == null) return false;
+			if (message.command == 60 && session is Session_ME activeSession)
 			{
-				session.sendMessage(message);
+				// Use only the selected, learned PvE skill; an unknown/unusable skill is not replaced.
+				Char actor = Char.getMyChar();
+				int actorId = actor.charID;
+				Skill skill = actor.myskill;
+				int skillId = skill != null && skill.template != null && skill.template.type == 1 &&
+					skill.template.id >= 0 && (skill.template.maxPoint == 0 || (skill.template.maxPoint > 0 && skill.point > 0)) &&
+					actor.vSkillFight != null && actor.vSkillFight.contains(skill) ? skill.template.id : -1;
+				return activeSession.TryQueueCombatMessage(message, actor, actorId, actorRevision, skillId, false);
 			}
+			session.sendMessage(message);
+			return true;
 		}
 		catch (Exception)
 		{
 			Out.println("loi send attt ");
+			return false;
 		}
 	}
 
@@ -3979,6 +4003,44 @@ public class Service
 			session.sendMessage(message);
 		}
 		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
+
+	public bool sendAdminLevelV1(string targetChar, int mode, int value)
+	{
+		targetChar = (targetChar ?? string.Empty).Trim();
+		if (targetChar.Length == 0 || targetChar.Length > 64 || mode < 0 || mode > 2 || value < 1 || value > 160)
+			return false;
+		return sendAdminScopedV1(8, targetChar, mode, value);
+	}
+
+	public bool sendAdminResetV1(string targetChar, int mask)
+	{
+		targetChar = (targetChar ?? string.Empty).Trim();
+		if (targetChar.Length == 0 || targetChar.Length > 64 || (mask != 1 && mask != 2 && mask != 4 && mask != 8 && mask != 15))
+			return false;
+		return sendAdminScopedV1(9, targetChar, mask, 0);
+	}
+
+	private bool sendAdminScopedV1(int action, string targetChar, int selector, int level)
+	{
+		if (!AdminPanel.IsAdminX6Ready(Char.getMyChar()))
+			return false;
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(Cmd.ADMIN_PANEL_FEATURE);
+			message.writer().writeByte(action);
+			message.writer().writeByte(1);
+			message.writer().writeUTF(targetChar);
+			message.writer().writeByte(selector);
+			if (action == 8) message.writer().writeInt(level);
+			session.sendMessage(message);
+			return true;
+		}
+		catch (global::System.Exception) { return false; }
 		finally { if (message != null) message.cleanup(); }
 	}
 

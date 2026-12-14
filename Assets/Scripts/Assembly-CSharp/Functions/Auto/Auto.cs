@@ -495,8 +495,17 @@ namespace Functions.Auto
             }
         }
 
+        // Only the root Auto worker uses this; the manual zone action and map doors do not.
+        private static bool CanAutoRequestZone(int expectedMap)
+        {
+            int currentMap = TileMap.mapID;
+            return currentMap == expectedMap && !TileMap.isHD(currentMap) && !GameCanvas.isLoading && !Char.ischangingMap;
+        }
+        
         protected void RandomZone()
         {
+            int startMap = TileMap.mapID;
+            if (!CanAutoRequestZone(startMap)) return;
             if (mSystem.currentTimeMillis() - Handle.timeChangeZone < 150L)
             {
                 return;
@@ -510,20 +519,25 @@ namespace Functions.Auto
                 }
                 if (Math.abs(Char.getMyChar().cx - npc.cx) > 22 || Math.abs(Char.getMyChar().cy - npc.cy) > 22)
                 {
+                    if (!CanAutoRequestZone(startMap)) return;
                     Char.Move(npc.cx, npc.cy);
                 }
             }
+            if (!CanAutoRequestZone(startMap)) return;
             Clock.isAutoZoneRequest = true;
             try
             {
                 Clock.BeginWaitZone();
+                if (!CanAutoRequestZone(startMap)) return;
                 Service.gI().openUIZone();
                 Clock.WaitZone(1200);
             }
             finally
             {
+                Clock.HuyLockZone();
                 Clock.isAutoZoneRequest = false;
             }
+            if (!CanAutoRequestZone(startMap)) return;
             int[] zones = GameScr.gI().zones;
             if (zones == null || zones.Length <= 1)
             {
@@ -574,7 +588,9 @@ namespace Functions.Auto
             }
             if (bestZone >= 0)
             {
+                if (!CanAutoRequestZone(startMap)) return;
                 Service.gI().requestChangeZone(bestZone, -1);
+                if (TileMap.mapID != startMap || TileMap.isHD(TileMap.mapID)) return;
                 if (TileMap.zoneID != bestZone)
                 {
                     TileMap.LockMap(1500);
@@ -591,6 +607,7 @@ namespace Functions.Auto
 
         protected void Go(int mapID, int zone = -1, int cx = -1, int cy = -1)
         {
+            if (TileMap.isHD(TileMap.mapID) || TileMap.isHD(mapID)) return;
             if (mapID <= -1)
             {
                 this.mapID = TileMap.mapID;
@@ -613,6 +630,7 @@ namespace Functions.Auto
                     return;
                 }
             }
+            if (TileMap.isHD(TileMap.mapID)) return;
             if (zone == -1)
             {
                 RandomZone();
@@ -625,6 +643,8 @@ namespace Functions.Auto
 
         protected void ChuyenKhu(int zoneID)
         {
+            int startMap = TileMap.mapID;
+            if (!CanAutoRequestZone(startMap)) return;
             if (zoneID < 0 || TileMap.zoneID == zoneID)
             {
                 return;
@@ -642,21 +662,27 @@ namespace Functions.Auto
                 }
                 if (Math.abs(Char.getMyChar().cx - npc.cx) > 22 || Math.abs(Char.getMyChar().cy - npc.cy) > 22)
                 {
+                    if (!CanAutoRequestZone(startMap)) return;
                     Char.Move(npc.cx, npc.cy);
                 }
+                if (!CanAutoRequestZone(startMap)) return;
                 Clock.isAutoZoneRequest = true;
                 try
                 {
                     Clock.BeginWaitZone();
+                    if (!CanAutoRequestZone(startMap)) return;
                     Service.gI().openUIZone();
                     Clock.WaitZone(1200);
                 }
                 finally
                 {
+                    Clock.HuyLockZone();
                     Clock.isAutoZoneRequest = false;
                 }
             }
+            if (!CanAutoRequestZone(startMap)) return;
             Service.gI().requestChangeZone(zoneID, -1);
+            if (TileMap.mapID != startMap || TileMap.isHD(TileMap.mapID)) return;
             if (TileMap.zoneID != zoneID)
             {
                 TileMap.LockMap(1500);
@@ -680,6 +706,7 @@ namespace Functions.Auto
 
         protected void Check(int templateId, int mobID)
         {
+            if (TileMap.isHD(TileMap.mapID)) return;
             bool flag = false;
             for (int i = 0; i < GameScr.vMob.size(); i++)
             {
@@ -692,16 +719,6 @@ namespace Functions.Auto
             }
             if (!flag && Actions.ChuyenMapHetBoss)
             {
-                if (TileMap.mapID == 114)
-                {
-                    mapID = 115;
-                    return;
-                }
-                if (TileMap.mapID == 115)
-                {
-                    mapID = 116;
-                    return;
-                }
                 RandomZone();
             }
 

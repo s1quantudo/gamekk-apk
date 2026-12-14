@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Functions.Auto;
+using W1.AutoX6;
 
 namespace W1
 {
@@ -128,6 +128,51 @@ public class Skill
 
 	public void Paint(int type = 0)
 	{
+		PaintCore(type, false);
+	}
+
+	internal void PaintAfterQueuedAkAttack(int type = 0)
+	{
+		PaintCore(type, true);
+	}
+
+    internal void PaintLocalAkMob(Mob localMob, bool alreadyQueued, int type = 0)
+    {
+        Char actor = Char.getMyChar();
+        lastTimeUseThisSkill = mSystem.currentTimeMillis();
+        paintCanNotUseSkill = true;
+        if (actor == null || template == null || GameScr.sks == null ||
+            template.id < 0 || template.id >= GameScr.sks.Length || GameScr.sks[template.id] == null) return;
+        actor.setAutoSkillPaint(GameScr.sks[template.id], type, alreadyQueued);
+        actor.effPaints = null;
+        int index = actor.skillPaint.effId - 1;
+        if (localMob == null || GameScr.efs == null || index < 0 || index >= GameScr.efs.Length) return;
+        actor.effPaints = new[] { new EffectPaint { effCharPaint = GameScr.efs[index], eMob = localMob } };
+    }
+
+    internal void PaintLocalAkMobs(MyVector localMobs, int type = 0)
+    {
+        Char actor = Char.getMyChar();
+        lastTimeUseThisSkill = mSystem.currentTimeMillis();
+        paintCanNotUseSkill = true;
+        if (actor == null || template == null || GameScr.sks == null ||
+            template.id < 0 || template.id >= GameScr.sks.Length || GameScr.sks[template.id] == null) return;
+        actor.setAutoSkillPaint(GameScr.sks[template.id], type, true);
+        actor.effPaints = null;
+        int index = actor.skillPaint.effId - 1;
+        if (localMobs == null || GameScr.efs == null || index < 0 || index >= GameScr.efs.Length) return;
+        var localEffects = new global::System.Collections.Generic.List<EffectPaint>(localMobs.size());
+        for (int i = 0; i < localMobs.size(); i++)
+        {
+            Mob mob = localMobs.elementAt(i) as Mob;
+            if (mob != null)
+                localEffects.Add(new EffectPaint { effCharPaint = GameScr.efs[index], eMob = mob });
+        }
+        if (localEffects.Count > 0) actor.effPaints = localEffects.ToArray();
+    }
+
+	private void PaintCore(int type, bool alreadyQueuedAkAttack)
+	{
 		Char myChar = Char.getMyChar();
 		lastTimeUseThisSkill = mSystem.currentTimeMillis();
 		paintCanNotUseSkill = true;
@@ -135,7 +180,7 @@ public class Skill
 		{
 			return;
 		}
-		myChar.setAutoSkillPaint(GameScr.sks[template.id], type);
+		myChar.setAutoSkillPaint(GameScr.sks[template.id], type, alreadyQueuedAkAttack);
 		if (myChar.skillPaint == null || GameScr.efs == null || myChar.skillPaint.effId <= 0 || myChar.skillPaint.effId - 1 >= GameScr.efs.Length)
 		{
 			return;

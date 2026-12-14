@@ -1206,6 +1206,7 @@ namespace Functions.Auto
         public static void Fixed()
         {
             dem = new System.Random().Next(0, 7);
+            global::Functions.Auto.CaveFarmPort.Local.AfterPhysics(T as TanSat);
             if (Auto.isDie(Char.getMyChar()) && (TileMap.IsDangGoMap || TileMap.MapMod != TileMap.mapID))
             {
                 TileMap.HuyLockMap();

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Functions.Auto;
+using W2.AutoX6;
 
 namespace W2
 {
@@ -128,6 +128,48 @@ public class Skill
 
 	public void Paint(int type = 0)
 	{
+		PaintCore(type, false);
+	}
+
+	internal void PaintAfterQueuedAkAttack(int type = 0)
+	{
+		PaintCore(type, true);
+	}
+
+    internal void PaintLocalAkMob(Mob localMob, bool alreadyQueued, int type = 0)
+    {
+        Char actor = Char.getMyChar();
+        lastTimeUseThisSkill = mSystem.currentTimeMillis();
+        paintCanNotUseSkill = true;
+        if (actor == null || template == null || GameScr.sks == null ||
+            template.id < 0 || template.id >= GameScr.sks.Length || GameScr.sks[template.id] == null) return;
+        actor.setAutoSkillPaint(GameScr.sks[template.id], type, alreadyQueued);
+        actor.effPaints = null;
+        int index = actor.skillPaint.effId - 1;
+        if (localMob == null || GameScr.efs == null || index < 0 || index >= GameScr.efs.Length) return;
+        actor.effPaints = new[] { new EffectPaint { effCharPaint = GameScr.efs[index], eMob = localMob } };
+    }
+
+    internal void PaintLocalAkMobs(MyVector localMobs, int type = 0)
+    {
+        Char actor = Char.getMyChar();
+        lastTimeUseThisSkill = mSystem.currentTimeMillis();
+        paintCanNotUseSkill = true;
+        if (actor == null || template == null || GameScr.sks == null ||
+            template.id < 0 || template.id >= GameScr.sks.Length || GameScr.sks[template.id] == null) return;
+        actor.setAutoSkillPaint(GameScr.sks[template.id], type, true);
+        actor.effPaints = null;
+        int index = actor.skillPaint.effId - 1;
+        if (localMobs == null || GameScr.efs == null || index < 0 || index >= GameScr.efs.Length) return;
+        int count = localMobs.size();
+        if (count == 0) return;
+        actor.effPaints = new EffectPaint[count];
+        for (int i = 0; i < count; i++)
+            actor.effPaints[i] = new EffectPaint { effCharPaint = GameScr.efs[index], eMob = localMobs.elementAt(i) as Mob };
+    }
+
+	private void PaintCore(int type, bool alreadyQueuedAkAttack)
+	{
 		Char myChar = Char.getMyChar();
 		lastTimeUseThisSkill = mSystem.currentTimeMillis();
 		paintCanNotUseSkill = true;
@@ -135,7 +177,7 @@ public class Skill
 		{
 			return;
 		}
-		myChar.setAutoSkillPaint(GameScr.sks[template.id], type);
+		myChar.setAutoSkillPaint(GameScr.sks[template.id], type, alreadyQueuedAkAttack);
 		if (myChar.skillPaint == null || GameScr.efs == null || myChar.skillPaint.effId <= 0 || myChar.skillPaint.effId - 1 >= GameScr.efs.Length)
 		{
 			return;

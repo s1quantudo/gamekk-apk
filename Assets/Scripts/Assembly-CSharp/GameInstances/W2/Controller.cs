@@ -1,5 +1,5 @@
 using Functions;
-using Functions.Auto;
+using W2.AutoX6;
 using System;
 using UnityEngine;
 
@@ -42,6 +42,7 @@ public class Controller : IMessageHandler
 
 	public void onConnectionFail()
     {
+        GameScr.SignalTabFarmStop();
         Debug.LogError("Kết nối thất bại");
         if (Session_ME.suppressAutoReconnectOnce)
         {
@@ -64,6 +65,7 @@ public class Controller : IMessageHandler
 
 	public void onDisconnected()
     {
+        GameScr.SignalTabFarmStop();
         Debug.LogError("Mất kết nối");
         if (Session_ME.suppressAutoReconnectOnce)
         {
@@ -655,6 +657,7 @@ public class Controller : IMessageHandler
 				break;
 			}
 			 case -26:
+			 TanSatLocal.CaveFarmPort.Local.Rejected();
                     GameCanvas.debug("SA2", 2);
                     string var91 = msg.reader().readUTF();
                     GameCanvas.startOKDlg(var91);
@@ -686,31 +689,11 @@ public class Controller : IMessageHandler
                         GameCanvas.currT = GameCanvas.lastT = mSystem.currentTimeMillis();
                         return;
                     }
+                    if (var91.Equals(d) || var91.Equals(e) || var91.Equals(f) || var91.Equals(h) || var91.StartsWith(g))
+                        GameScr.CancelTabFarmZone();
                     if (!TileMap.isLockMap || !var91.Equals(d) && !(var153 = var91.Equals(e)) && !(var105 = var91.Equals(f)) && !var91.Equals(h) && !var91.StartsWith(g))
                     {
                         return;
-                    }
-
-                    if (Handle.T != null && TileMap.isHD(TileMap.mapID))
-                    {
-                        if (var153)
-                        {
-                            if ((var3 = TileMap.i(Handle.T.mapID)) > 0)
-                            {
-                                Handle.T.mapID = var3;
-                            }
-
-
-                        }
-                        else if (var105)
-                        {
-                            if ((var3 = TileMap.h(Handle.T.mapID)) > 0)
-                            {
-                                Handle.T.mapID = var3;
-                            }
-
-
-                        }
                     }
 
                     GameCanvas.endDlg();
@@ -1115,6 +1098,7 @@ public class Controller : IMessageHandler
 				GameCanvas.debug("SA5", 2);
 				Char.ischangingMap = false;
 				Char.isLockKey = false;
+				TanSatLocal.CaveFarmPort.Local.Rejected();
 				Char.getMyChar().cx = msg.reader().readShort();
 				Char.getMyChar().cy = msg.reader().readShort();
 				Char.getMyChar().cxSend = Char.getMyChar().cx;
@@ -2174,7 +2158,6 @@ public class Controller : IMessageHandler
 			case 36:
 				GameCanvas.debug("SA58", 2);
 				GameScr.gI().openUIZone(msg);
-				Clock.HuyLockZone();
 				break;
 			case 37:
 				GameCanvas.debug("SA59", 2);
@@ -2331,9 +2314,11 @@ public class Controller : IMessageHandler
 				break;
 			}
 			case -16:
+				GameScr.TabFarmLeavingMap();
 				GameCanvas.debug("SA65", 2);
 				Char.isLockKey = true;
 				Char.ischangingMap = true;
+				TanSatLocal.CaveFarmPort.Local.LeavingMap();
 				Mob.vEggMonter.removeAllElements();
 				if (!Main.isPC)
 				{
@@ -3966,17 +3951,14 @@ public class Controller : IMessageHandler
 			Party.refreshAll();
 			GameCanvas.endDlg();
 			GameCanvas.isLoading = false;
+			TanSatLocal.CaveFarmPort.Local.MapReady(TileMap.mapID, TileMap.zoneID, GameScr.vMob.size());
+			GameScr.TabFarmLoadedMap();
 		}
 		catch (Exception ex3)
 		{
 			Debug.Log("EROR: " + ex3.Message);
 		}
 	 	TileMap.HuyLockMap();
-        if (!Handle.FirstZone)
-        {
-            Handle.timeChangeZone = mSystem.currentTimeMillis();
-        }
-        Handle.FirstZone = false;
         map = TileMap.mapID;
     }
 
@@ -4117,10 +4099,7 @@ public class Controller : IMessageHandler
 				GameScr.gI().timePoint = mSystem.getCurrentTimeMillis();
 				GameScr.gI().numSprinLeft--;
 				GameCanvas.endDlg();
-				if (GameScr.IsRootTab())
-				{
-					Functions.Auto.AutoLatHinh.OnServerFlipResponse();
-				}
+				AutoLatHinh.OnServerFlipResponse();
 				break;
 			}
 			case -88:
@@ -4748,6 +4727,7 @@ public class Controller : IMessageHandler
 			switch (b)
 			{
 			case -126:
+				Session_ME.InvalidateCombatSelection();
 				Char.getMyChar().readParam(msg, "Cmd.ME_LOAD_SKILL");
 				Char.getMyChar().potential[0] = msg.reader().readShort();
 				Char.getMyChar().potential[1] = msg.reader().readShort();
@@ -4763,6 +4743,7 @@ public class Controller : IMessageHandler
 				break;
 			case -125:
 			{
+				Session_ME.InvalidateCombatSelection();
 				Char.getMyChar().readParam(msg, "Cmd.ME_LOAD_SKILL");
 				if (Char.getMyChar().statusMe != 14 && Char.getMyChar().statusMe != 5)
 				{
@@ -4860,6 +4841,7 @@ public class Controller : IMessageHandler
 				break;
 			case 115:
 			{
+				Session_ME.InvalidateCombatSelection();
 				GameScr.currentCharViewInfo = Char.getMyChar();
 				Char.getMyChar().charID = msg.reader().readInt();
 				Char.getMyChar().cClanName = msg.reader().readUTF();
@@ -5085,6 +5067,7 @@ public class Controller : IMessageHandler
 			}
 			case -127:
 			{
+				Session_ME.InvalidateCombatSelection();
 				GameScr.vCharInMap.removeAllElements();
 				GameScr.vItemMap.removeAllElements();
 				Handle.bagshort = false;

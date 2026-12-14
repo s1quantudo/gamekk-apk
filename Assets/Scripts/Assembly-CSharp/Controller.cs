@@ -652,6 +652,7 @@ public class Controller : IMessageHandler
 				break;
 			}
 			 case -26:
+			 global::Functions.Auto.CaveFarmPort.Local.Rejected();
                     GameCanvas.debug("SA2", 2);
                     string var91 = msg.reader().readUTF();
                     GameCanvas.startOKDlg(var91);
@@ -1112,6 +1113,7 @@ public class Controller : IMessageHandler
 				GameCanvas.debug("SA5", 2);
 				Char.ischangingMap = false;
 				Char.isLockKey = false;
+				global::Functions.Auto.CaveFarmPort.Local.Rejected();
 				Char.getMyChar().cx = msg.reader().readShort();
 				Char.getMyChar().cy = msg.reader().readShort();
 				Char.getMyChar().cxSend = Char.getMyChar().cx;
@@ -2331,6 +2333,7 @@ public class Controller : IMessageHandler
 				GameCanvas.debug("SA65", 2);
 				Char.isLockKey = true;
 				Char.ischangingMap = true;
+				global::Functions.Auto.CaveFarmPort.Local.LeavingMap();
 				Mob.vEggMonter.removeAllElements();
 				if (!Main.isPC)
 				{
@@ -3963,6 +3966,7 @@ public class Controller : IMessageHandler
 			Party.refreshAll();
 			GameCanvas.endDlg();
 			GameCanvas.isLoading = false;
+			global::Functions.Auto.CaveFarmPort.Local.MapReady(TileMap.mapID, TileMap.zoneID, GameScr.vMob.size());
 		}
 		catch (Exception ex3)
 		{
@@ -4745,6 +4749,7 @@ public class Controller : IMessageHandler
 			switch (b)
 			{
 			case -126:
+				Session_ME.InvalidateCombatSelection();
 				Char.getMyChar().readParam(msg, "Cmd.ME_LOAD_SKILL");
 				Char.getMyChar().potential[0] = msg.reader().readShort();
 				Char.getMyChar().potential[1] = msg.reader().readShort();
@@ -4760,6 +4765,7 @@ public class Controller : IMessageHandler
 				break;
 			case -125:
 			{
+				Session_ME.InvalidateCombatSelection();
 				Char.getMyChar().readParam(msg, "Cmd.ME_LOAD_SKILL");
 				if (Char.getMyChar().statusMe != 14 && Char.getMyChar().statusMe != 5)
 				{
@@ -4857,6 +4863,7 @@ public class Controller : IMessageHandler
 				break;
 			case 115:
 			{
+				Session_ME.InvalidateCombatSelection();
 				GameScr.currentCharViewInfo = Char.getMyChar();
 				Char.getMyChar().charID = msg.reader().readInt();
 				Char.getMyChar().cClanName = msg.reader().readUTF();
@@ -5082,6 +5089,7 @@ public class Controller : IMessageHandler
 			}
 			case -127:
 			{
+				Session_ME.InvalidateCombatSelection();
 				GameScr.vCharInMap.removeAllElements();
 				GameScr.vItemMap.removeAllElements();
 				Handle.bagshort = false;

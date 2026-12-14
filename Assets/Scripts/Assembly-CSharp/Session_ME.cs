@@ -8,10 +8,108 @@ using UnityEngine;
 
 public class Session_ME : ISession
 {
+	// BNH-A: track only selected-skill/PvE attack work; leave unrelated FIFO entries alone.
+	private static readonly object combatWireLock = new object();
+	private static int combatSocketGeneration;
+	private static int combatActorRevision;
+
+	internal static int CombatActorRevision => Volatile.Read(ref combatActorRevision);
+
+	internal static void InvalidateCombatSelection()
+	{
+		lock (combatWireLock)
+		{
+			Interlocked.Increment(ref combatActorRevision);
+			sender.ForgetWrittenSelection();
+		}
+	}
+
 	public class Sender
 	{
 		private List<Message> sendingMessage;
 		private readonly object queueLock = new object();
+		private readonly Dictionary<Message, CombatWork> combatWork = new Dictionary<Message, CombatWork>();
+		private CombatWork writtenSelection;
+
+		// Called only while combatWireLock is held.
+		internal void ForgetWrittenSelection() { writtenSelection = null; }
+
+		private sealed class CombatWork
+		{
+			internal readonly int SocketGeneration, ActorRevision, ActorId, SkillId;
+			internal readonly Char Actor;
+			internal readonly TcpClient Socket;
+			internal readonly bool ExplicitSelection;
+
+			internal CombatWork(int socketGeneration, int actorRevision, Char actor, int actorId,
+				int skillId, TcpClient socket, bool explicitSelection)
+			{
+				SocketGeneration = socketGeneration;
+				ActorRevision = actorRevision;
+				Actor = actor;
+				ActorId = actorId;
+				SkillId = skillId;
+				Socket = socket;
+				ExplicitSelection = explicitSelection;
+			}
+
+			internal bool MatchesSelection(CombatWork other)
+			{
+				return other != null && SocketGeneration == other.SocketGeneration &&
+					ActorRevision == other.ActorRevision && ReferenceEquals(Actor, other.Actor) &&
+					ActorId == other.ActorId && SkillId == other.SkillId && ReferenceEquals(Socket, other.Socket);
+			}
+		}
+
+		internal bool AddCombatMessage(Message message, int socketGeneration, int actorRevision,
+			Char actor, int actorId, int skillId, TcpClient socket, bool explicitSelection)
+		{
+			lock (queueLock)
+			{
+				if (!connected || !getKeyComplete || socket == null || !ReferenceEquals(socket, sc) ||
+					socketGeneration != Volatile.Read(ref combatSocketGeneration) ||
+					actorRevision != CombatActorRevision || actor.charID != actorId)
+					return false;
+				combatWork.Add(message, new CombatWork(socketGeneration, actorRevision, actor, actorId,
+					skillId, socket, explicitSelection));
+				sendingMessage.Add(message);
+				return true;
+			}
+		}
+
+		private void WriteCombatMessage(Message message, CombatWork work, int workerGeneration)
+		{
+			lock (combatWireLock)
+			{
+				if (!connected || !getKeyComplete || work.SocketGeneration != workerGeneration ||
+					work.SocketGeneration != Volatile.Read(ref combatSocketGeneration) ||
+					work.ActorRevision != CombatActorRevision || !ReferenceEquals(work.Socket, sc) ||
+					work.Actor.charID != work.ActorId)
+					return;
+
+				if (work.ExplicitSelection)
+				{
+					// Keep all real selections (shortcuts, skill restoration, Tàn Sát).
+					writtenSelection = doSendMessage(message) ? work : null;
+					return;
+				}
+
+				if (work.SkillId >= 0 && !work.MatchesSelection(writtenSelection))
+				{
+					// This FIFO entry is one write unit: optional +41 immediately before its +60.
+					Message select = new Message((sbyte)41);
+					select.writer().writeShort(work.SkillId);
+					if (!doSendMessage(select))
+					{
+						writtenSelection = null;
+						return;
+					}
+					writtenSelection = work;
+				}
+
+				if (!doSendMessage(message)) writtenSelection = null;
+			}
+		}
 
 		public Sender()
 		{
@@ -34,9 +132,9 @@ public class Session_ME : ISession
 			}
 		}
 
-		public void run()
+		internal void run(int workerGeneration)
 		{
-			while (connected)
+			while (connected && workerGeneration == Volatile.Read(ref combatSocketGeneration))
 			{
 				try
 				{
@@ -45,19 +143,23 @@ public class Session_ME : ISession
 						while (true)
 						{
 							Message m = null;
+							CombatWork work = null;
 							lock (queueLock)
 							{
+								if (workerGeneration != Volatile.Read(ref combatSocketGeneration)) break;
 								if (sendingMessage.Count > 0)
 								{
 									m = sendingMessage[0];
 									sendingMessage.RemoveAt(0);
+									if (m != null && combatWork.TryGetValue(m, out work)) combatWork.Remove(m);
 								}
 							}
 							if (m == null)
 							{
 								break;
 							}
-							doSendMessage(m);
+							if (work != null) WriteCombatMessage(m, work, workerGeneration);
+							else doSendMessage(m);
 						}
 					}
 					try
@@ -405,7 +507,6 @@ public class Session_ME : ISession
 			this.host = host;
 			this.port = port;
 			getKeyComplete = false;
-			sc = null;
 			initThread = new Thread(NetworkInit);
 			initThread.Start();
 			serverLogin = GameMidlet.serverLogin;
@@ -422,6 +523,10 @@ public class Session_ME : ISession
 			doConnect(host, port);
 			messageHandler.onConnectOK();
 		}
+		catch (OperationCanceledException)
+		{
+			// A newer generation or an explicit close already owns the lifecycle state.
+		}
 		catch (Exception ex)
 		{
 			if (messageHandler != null)
@@ -435,13 +540,26 @@ public class Session_ME : ISession
 
 	public void doConnect(string host, int port)
 	{
-		sc = new TcpClient();
-		sc.Connect(host, port);
-		sc.ReceiveBufferSize = 128000;
-		dataStream = sc.GetStream();
-		dis = new BinaryReader(dataStream, new UTF8Encoding());
-		dos = new BinaryWriter(dataStream, new UTF8Encoding());
-		new Thread(sender.run).Start();
+		var socket = new TcpClient();
+		int socketGeneration;
+		lock (combatWireLock)
+		{
+			socketGeneration = Interlocked.Increment(ref combatSocketGeneration);
+			Interlocked.Increment(ref combatActorRevision);
+			sender.ForgetWrittenSelection();
+			sc = socket;
+		}
+		socket.Connect(host, port);
+		lock (combatWireLock)
+		{
+			if (socketGeneration != Volatile.Read(ref combatSocketGeneration) || !ReferenceEquals(socket, sc))
+				throw new OperationCanceledException();
+			socket.ReceiveBufferSize = 128000;
+			dataStream = socket.GetStream();
+			dis = new BinaryReader(dataStream, new UTF8Encoding());
+			dos = new BinaryWriter(dataStream, new UTF8Encoding());
+		}
+		new Thread(() => sender.run(socketGeneration)).Start();
 		MessageCollector messageCollector = new MessageCollector();
 		collectorThread = new Thread(messageCollector.run);
 		collectorThread.Start();
@@ -455,7 +573,17 @@ public class Session_ME : ISession
 		sender.AddMessage(message);
 	}
 
-	private static void doSendMessage(Message m)
+	internal bool TryQueueCombatMessage(Message message, Char actor, int actorId, int actorRevision,
+		int skillId, bool explicitSelection)
+	{
+		if (actor == null || message == null) return false;
+		int socketGeneration = Volatile.Read(ref combatSocketGeneration);
+		TcpClient socket = sc;
+		return sender.AddCombatMessage(message, socketGeneration, actorRevision, actor, actorId,
+			skillId, socket, explicitSelection);
+	}
+
+	private static bool doSendMessage(Message m)
 	{
 		sbyte[] data = m.getData();
 		try
@@ -514,10 +642,12 @@ public class Session_ME : ISession
 				sendByteCount += 5;
 			}
 			dos.Flush();
+			return true;
 		}
 		catch (Exception ex)
 		{
 			mSystem.println("err doSendMessage:" + ex.StackTrace);
+			return false;
 		}
 	}
 
@@ -581,6 +711,21 @@ public class Session_ME : ISession
 	}
 
 	private static void cleanNetwork()
+	{
+		// Interrupt the captured socket before the lock so a pending write cannot block close.
+		TcpClient closingSocket = sc;
+		try { closingSocket?.Close(); } catch (Exception) { }
+		lock (combatWireLock)
+		{
+			if (!ReferenceEquals(closingSocket, sc)) return;
+			Interlocked.Increment(ref combatSocketGeneration);
+			Interlocked.Increment(ref combatActorRevision);
+			sender.ForgetWrittenSelection();
+			CleanNetworkCore();
+		}
+	}
+
+	private static void CleanNetworkCore()
 	{
 		key = null;
 		curR = 0;

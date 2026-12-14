@@ -1,4 +1,4 @@
-using Functions.Auto;
+using W4.AutoX6;
 using UnityEngine;
 
 namespace W4
@@ -122,7 +122,7 @@ public class SelectServerScr : mScreen, IActionListener
     // ══════════════════════════════════════════════
     public override void switchToMe()
     {
-        Handle.Stop();
+        GameScr.SignalTabFarmStop();
 
         // Kiemduyet flag
         GameCanvas.isKiemduyet = (RMS.loadRMSInt("isKiemduyet") == 0);
