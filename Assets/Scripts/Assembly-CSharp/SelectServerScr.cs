@@ -141,18 +141,9 @@ public class SelectServerScr : mScreen, IActionListener
         GameScr.loadCamera(true);
         GameScr.cmx = 100;
 
-        // Popup size (OCD aligned login menu block)
-        bool smallScreen = (GameCanvas.w == 128 || GameCanvas.h <= 208);
-        popupW = smallScreen ? 126 : 196;
-        popupH = smallScreen ? 160 : 182;
-        popupX = GameCanvas.getVisibleWidth() / 2 - popupW / 2;
-        int cmdY = GameCanvas.getCmdBarY();
-        popupY = System.Math.Max(16, (cmdY - popupH) / 2 + 12);
-        if (GameCanvas.h <= 250) popupY -= 8;
-
         // Left command
         left = new Command("Cài Đặt", this, ACTION_OPEN_SETTINGS, null);
-        left.setpos(GameCanvas.getSafeLeftPad(), GameCanvas.getCmdBarY());
+        RecalculateLayout();
 
         // Row selection
         indexRow = (GameCanvas.isTouch && !Main.isPC) ? -1 : 0;
@@ -203,6 +194,20 @@ public class SelectServerScr : mScreen, IActionListener
         // Title image
         if (LoginScr.imgTitle == null)
             LoginScr.imgTitle = GameCanvas.loadImage("/tt");
+    }
+
+    public void RecalculateLayout()
+    {
+        bool smallScreen = (GameCanvas.w == 128 || GameCanvas.h <= 208);
+        popupW = smallScreen ? 126 : 196;
+        popupH = smallScreen ? 160 : 182;
+        popupX = GameCanvas.getVisibleWidth() / 2 - popupW / 2;
+        int cmdY = GameCanvas.getCmdBarY();
+        popupY = System.Math.Max(16, (cmdY - popupH) / 2 + 12);
+        if (GameCanvas.h <= 250) popupY -= 8;
+
+        if (left != null)
+            left.setpos(GameCanvas.getSafeLeftPad(), GameCanvas.getCmdBarY());
     }
 
     // ══════════════════════════════════════════════
@@ -436,19 +441,13 @@ public class SelectServerScr : mScreen, IActionListener
             case ACTION_SCREEN_1778_1000:w = 1778; h = 1000; break;
             // ACTION_SCREEN_1024_600 → default values above
         }
-        // PC Unity: lưu kích thước trực tiếp.
-        // Không dùng RMS.saveRMSInt cho screenW/screenH vì RMS int chỉ lưu 1 byte.
-        // Dùng PlayerPrefs int qua Main.SavePcResolution để không bị tự reset về size cũ/default.
-        RMS.saveRMSInt("levelScreenKN", (w == 480 && h == 320) ? 1 : 0);
-        Main.ApplyPcResolution(w, h);
-        Main.exit();
+        global::X6Manager.ApplySharedPcResolution(w, h);
     }
 
     private static void ApplyZoom(int idAction)
     {
         int zoom = idAction - ACTION_ZOOM_1 + 1;
-        RMS.saveRMSInt("lastZoomlevel", zoom);
-        Main.exit();
+        global::X6Manager.ApplySharedZoom(zoom);
     }
 
     // ══════════════════════════════════════════════
@@ -490,21 +489,24 @@ public class SelectServerScr : mScreen, IActionListener
                 var v = new MyVector();
                 if (Main.isMayTinh)
                 {
-                    v.addElement(new Command("480x320",   this, ACTION_SCREEN_480_320,   null));
-                    v.addElement(new Command("960x640",   this, ACTION_SCREEN_960_640,   null));
-                    v.addElement(new Command("1024x600",  this, ACTION_SCREEN_1024_600,  null));
-                    v.addElement(new Command("1280x720",  this, ACTION_SCREEN_1280_720,  null));
-                    v.addElement(new Command("1440x810",  this, ACTION_SCREEN_1440_810,  null));
-                    v.addElement(new Command("1778x1000", this, ACTION_SCREEN_1778_1000, null));
+                    int curW, curH;
+                    global::Main.GetSavedPcResolution(out curW, out curH);
+                    v.addElement(new Command("480x320"   + ((curW == 480  && curH == 320)  ? " (Đang dùng)" : string.Empty), this, ACTION_SCREEN_480_320,   null));
+                    v.addElement(new Command("960x640"   + ((curW == 960  && curH == 640)  ? " (Đang dùng)" : string.Empty), this, ACTION_SCREEN_960_640,   null));
+                    v.addElement(new Command("1024x600"  + ((curW == 1024 && curH == 600)  ? " (Đang dùng)" : string.Empty), this, ACTION_SCREEN_1024_600,  null));
+                    v.addElement(new Command("1280x720"  + ((curW == 1280 && curH == 720)  ? " (Đang dùng)" : string.Empty), this, ACTION_SCREEN_1280_720,  null));
+                    v.addElement(new Command("1440x810"  + ((curW == 1440 && curH == 810)  ? " (Đang dùng)" : string.Empty), this, ACTION_SCREEN_1440_810,  null));
+                    v.addElement(new Command("1778x1000" + ((curW == 1778 && curH == 1000) ? " (Đang dùng)" : string.Empty), this, ACTION_SCREEN_1778_1000, null));
                 }
                 else
                 {
-                    v.addElement(new Command("Ngang trái", this, ACTION_ORIENTATION_LEFT, null));
-                    v.addElement(new Command("Ngang phải", this, ACTION_ORIENTATION_RIGHT, null));
-                    v.addElement(new Command("Tự xoay ngang", this, ACTION_ORIENTATION_AUTO, null));
-                    v.addElement(new Command("Dọc", this, ACTION_ORIENTATION_PORTRAIT, null));
-                    v.addElement(new Command("Dọc ngược", this, ACTION_ORIENTATION_PORTRAIT_UPSIDE_DOWN, null));
-                    v.addElement(new Command("Tự xoay tất cả", this, ACTION_ORIENTATION_AUTO_ALL, null));
+                    int curMode = global::Main.GetMobileOrientationMode();
+                    v.addElement(new Command("Ngang trái"       + ((curMode == global::Main.ORIENTATION_LANDSCAPE_LEFT)       ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_LEFT, null));
+                    v.addElement(new Command("Ngang phải"       + ((curMode == global::Main.ORIENTATION_LANDSCAPE_RIGHT)      ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_RIGHT, null));
+                    v.addElement(new Command("Tự xoay ngang"    + ((curMode == global::Main.ORIENTATION_AUTO_LANDSCAPE)       ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_AUTO, null));
+                    v.addElement(new Command("Dọc"              + ((curMode == global::Main.ORIENTATION_PORTRAIT)             ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_PORTRAIT, null));
+                    v.addElement(new Command("Dọc ngược"        + ((curMode == global::Main.ORIENTATION_PORTRAIT_UPSIDE_DOWN) ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_PORTRAIT_UPSIDE_DOWN, null));
+                    v.addElement(new Command("Tự xoay tất cả"   + ((curMode == global::Main.ORIENTATION_AUTO_ALL)             ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_AUTO_ALL, null));
                 }
                 GameCanvas.menu.startAt(v, 0);
                 break;
@@ -525,76 +527,78 @@ public class SelectServerScr : mScreen, IActionListener
             case ACTION_ORIENTATION_LEFT:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                Main.SetMobileOrientationMode(Main.ORIENTATION_LANDSCAPE_LEFT);
+                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_LANDSCAPE_LEFT);
                 break;
 
             case ACTION_ORIENTATION_RIGHT:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                Main.SetMobileOrientationMode(Main.ORIENTATION_LANDSCAPE_RIGHT);
+                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_LANDSCAPE_RIGHT);
                 break;
 
             case ACTION_ORIENTATION_AUTO:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                Main.SetMobileOrientationMode(Main.ORIENTATION_AUTO_LANDSCAPE);
+                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_AUTO_LANDSCAPE);
                 break;
 
             case ACTION_ORIENTATION_PORTRAIT:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                Main.SetMobileOrientationMode(Main.ORIENTATION_PORTRAIT);
+                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_PORTRAIT);
                 break;
 
             case ACTION_ORIENTATION_PORTRAIT_UPSIDE_DOWN:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                Main.SetMobileOrientationMode(Main.ORIENTATION_PORTRAIT_UPSIDE_DOWN);
+                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_PORTRAIT_UPSIDE_DOWN);
                 break;
 
             case ACTION_ORIENTATION_AUTO_ALL:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                Main.SetMobileOrientationMode(Main.ORIENTATION_AUTO_ALL);
+                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_AUTO_ALL);
                 break;
 
 
             case ACTION_OPEN_FPS_MENU:
             {
                 var v = new MyVector();
-                v.addElement(new Command("60 FPS", this, ACTION_FPS_60, null));
-                v.addElement(new Command("90 FPS", this, ACTION_FPS_90, null));
-                v.addElement(new Command("120 FPS", this, ACTION_FPS_120, null));
+                int curFps = global::NsoFPS.CurrentFPS;
+                v.addElement(new Command("60 FPS"  + ((curFps == global::NsoFPS.FPS_60)  ? " (Đang dùng)" : string.Empty), this, ACTION_FPS_60,  null));
+                v.addElement(new Command("90 FPS"  + ((curFps == global::NsoFPS.FPS_90)  ? " (Đang dùng)" : string.Empty), this, ACTION_FPS_90,  null));
+                v.addElement(new Command("120 FPS" + ((curFps == global::NsoFPS.FPS_120) ? " (Đang dùng)" : string.Empty), this, ACTION_FPS_120, null));
                 GameCanvas.menu.startAt(v, 0);
                 break;
             }
 
             case ACTION_FPS_60:
-                NsoFPS.Apply(60);
+                global::X6Manager.ApplySharedFPS(60);
                 GameCanvas.startOKDlg("Đã đổi FPS: 60");
                 break;
 
             case ACTION_FPS_90:
-                NsoFPS.Apply(90);
+                global::X6Manager.ApplySharedFPS(90);
                 GameCanvas.startOKDlg("Đã đổi FPS: 90");
                 break;
 
             case ACTION_FPS_120:
-                NsoFPS.Apply(120);
+                global::X6Manager.ApplySharedFPS(120);
                 GameCanvas.startOKDlg("Đã đổi FPS: 120");
                 break;
 
             case ACTION_OPEN_ZOOM_MENU:
             {
                 var v = new MyVector();
+                int curZoom = global::X6Manager.GetActiveZoomLevel();
                 bool highResMobile = !Main.isPC && UnityEngine.Screen.height >= 720;
                 if (!highResMobile)
                 {
-                    v.addElement(new Command("Zoom 1" + ((mGraphics.zoomLevel == 1) ? " (Đang dùng)" : string.Empty), this, ACTION_ZOOM_1, null));
+                    v.addElement(new Command("Zoom 1" + ((curZoom == 1) ? " (Đang dùng)" : string.Empty), this, ACTION_ZOOM_1, null));
                 }
-                v.addElement(new Command("Zoom 2" + ((mGraphics.zoomLevel == 2) ? " (Đang dùng)" : string.Empty), this, ACTION_ZOOM_2, null));
-                v.addElement(new Command("Zoom 3" + ((mGraphics.zoomLevel == 3) ? " (Đang dùng)" : string.Empty), this, ACTION_ZOOM_3, null));
-                v.addElement(new Command("Zoom 4" + ((mGraphics.zoomLevel == 4) ? " (Đang dùng)" : string.Empty), this, ACTION_ZOOM_4, null));
+                v.addElement(new Command("Zoom 2" + ((curZoom == 2) ? " (Đang dùng)" : string.Empty), this, ACTION_ZOOM_2, null));
+                v.addElement(new Command("Zoom 3" + ((curZoom == 3) ? " (Đang dùng)" : string.Empty), this, ACTION_ZOOM_3, null));
+                v.addElement(new Command("Zoom 4" + ((curZoom == 4) ? " (Đang dùng)" : string.Empty), this, ACTION_ZOOM_4, null));
                 GameCanvas.menu.startAt(v, 0);
                 break;
             }
@@ -619,8 +623,7 @@ public class SelectServerScr : mScreen, IActionListener
             case ACTION_RESET_GAME:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                RMS.deleteAll();
-                Main.exit();
+                global::X6Manager.ResetGameAllTabs();
                 break;
 
             // ── Chơi mới ─────────────────────────

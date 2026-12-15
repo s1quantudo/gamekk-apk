@@ -49,6 +49,25 @@ public class HoatDong : IActionListener
 		public int scrollX;
 	}
 
+	private sealed class RaceTierRow
+	{
+		public string tierLabel = string.Empty;
+		public sbyte btnState; // 0 = Xám/Khoá, 1 = Có thể Nhận, 2 = Đã nhận
+		public PhucLoi.RewardSlot[] slots = new PhucLoi.RewardSlot[0];
+		public int scrollX;
+	}
+
+	private sealed class RaceBoardState
+	{
+		public int seasonId = 1;
+		public sbyte status = 0; // 0=Đang đua, 1=Đã chốt & Mở nhận, 2=Đã đóng
+		public string bannerText = string.Empty;
+		public int myRank = 0;
+		public sbyte myClassId = 0;
+		public bool myClaimed = false;
+		public RaceTierRow[] rows = new RaceTierRow[0];
+	}
+
 	private static readonly HoatDong _listener = new HoatDong();
 
 	private const int ACT_CMD_BUY_EVENT_SHOP = 9901;
@@ -56,12 +75,14 @@ public class HoatDong : IActionListener
 	private const int ACT_CONFIRM_BUY_EVENT_SHOP = 9910;
 	private const int ACT_CONFIRM_SHOP_DOI = 9911;
 
-	private static readonly string[] TAB_TITLES = new string[4]
+	private static readonly string[] TAB_TITLES = new string[6]
 	{
 		"Sự Kiện",
 		"Shop Sự Kiện",
 		"Shop Đổi",
-		"Chiến Trường"
+		"Chiến Trường",
+		"Top Level",
+		"Top Dame"
 	};
 
 	private static Command _cmdBuy;
@@ -93,9 +114,13 @@ public class HoatDong : IActionListener
 	private static int _warPlayerPoint = 0;
 	private static WarTierRow[] _warRows = new WarTierRow[0];
 
+	// Mục 4 & 5: Đua Top Level & Đua Top Dame 6 Phái
+	private static RaceBoardState _topLevelBoard = new RaceBoardState();
+	private static RaceBoardState _topDameBoard = new RaceBoardState();
+
 	// Trạng thái cuộn dọc & vuốt ngang độc lập, chống dính chạm (sub-pixel Native Mobile)
-	private static readonly int[] _tabScrollY = new int[4];
-	private static readonly float[] _tabPosY = new float[4];
+	private static readonly int[] _tabScrollY = new int[6];
+	private static readonly float[] _tabPosY = new float[6];
 	private static float _scrollVelY = 0f;
 	private static float _scrollEmaVelY = 0f;
 	private static float _scrollPreTouchVelY = 0f;
@@ -134,6 +159,7 @@ public class HoatDong : IActionListener
 	private const int WAR_ROW_GAP = 4;
 	private const int WAR_SLOT = 26;
 	private const int WAR_SLOT_GAP = 4;
+	private const int RACE_BANNER_H = 28;
 
 	public static void resetState()
 	{
@@ -330,8 +356,44 @@ public class HoatDong : IActionListener
 			}
 		}
 
+		// 5 & 6. Đua Top Level & Đua Top Dame (tương thích ngược bằng available())
+		if (r.available() > 0)
+		{
+			_topLevelBoard = ReadRaceBoard(r, _topLevelBoard);
+		}
+		if (r.available() > 0)
+		{
+			_topDameBoard = ReadRaceBoard(r, _topDameBoard);
+		}
+
 		_isLoading = false;
 		syncCommandBar();
+	}
+
+	private static RaceBoardState ReadRaceBoard(myReader r, RaceBoardState prev)
+	{
+		RaceBoardState b = new RaceBoardState();
+		b.seasonId = r.readInt();
+		b.status = r.readByte();
+		b.bannerText = r.readUTF();
+		b.myRank = r.readInt();
+		b.myClassId = r.readByte();
+		b.myClaimed = r.readBoolean();
+		int count = r.readUnsignedByte();
+		b.rows = new RaceTierRow[count];
+		for (int i = 0; i < count; i++)
+		{
+			RaceTierRow row = new RaceTierRow();
+			row.tierLabel = r.readUTF();
+			row.btnState = r.readByte();
+			row.slots = PhucLoi.ReadRewardSlots(r);
+			if (prev != null && prev.rows != null && i < prev.rows.Length && prev.rows[i] != null)
+			{
+				row.scrollX = prev.rows[i].scrollX;
+			}
+			b.rows[i] = row;
+		}
+		return b;
 	}
 
 	// =========================================================================
@@ -639,9 +701,9 @@ public class HoatDong : IActionListener
 
 	private static void HandleCleanTap(int tx, int ty, int lx, int ly, int tabW, int vx, int vy, int vw, int vh)
 	{
-		// 1. Cột trái: 4 mục điều hướng
-		int tabH = 27;
-		int tabStep = 31;
+		// 1. Cột trái: 6 mục điều hướng
+		int tabH = 25;
+		int tabStep = 28;
 		for (int i = 0; i < TAB_TITLES.Length; i++)
 		{
 			int btnY = ly + i * tabStep;
@@ -673,6 +735,12 @@ public class HoatDong : IActionListener
 				break;
 			case 3:
 				HandleTapWar(tx, ty, vx, vy, vw, vh);
+				break;
+			case 4:
+				HandleTapRace(tx, ty, vx, vy, vw, vh, _topLevelBoard, 4, true);
+				break;
+			case 5:
+				HandleTapRace(tx, ty, vx, vy, vw, vh, _topDameBoard, 5, false);
 				break;
 		}
 	}
@@ -833,6 +901,59 @@ public class HoatDong : IActionListener
 		}
 	}
 
+	private static void HandleTapRace(int tx, int ty, int vx, int vy, int vw, int vh, RaceBoardState board, int tabIdx, bool isTopLevel)
+	{
+		if (board == null || board.rows == null || board.rows.Length == 0)
+		{
+			return;
+		}
+		int listY = vy + RACE_BANNER_H + 4;
+		int listH = vh - RACE_BANNER_H - 4;
+		if (!PhucLoi.IsPointIn(vx, listY, vw, listH, tx, ty))
+		{
+			return;
+		}
+		int scrollY = _tabScrollY[tabIdx];
+		for (int i = 0; i < board.rows.Length; i++)
+		{
+			int ry = listY + i * (WAR_ROW_H + WAR_ROW_GAP) - scrollY;
+			if (ry + WAR_ROW_H < listY || ry > listY + listH) continue;
+			if (!PhucLoi.IsPointIn(vx, ry, vw, WAR_ROW_H, tx, ty)) continue;
+
+			RaceTierRow row = board.rows[i];
+			int btnW = 52, btnH = 24;
+			int btnX = vx + vw - 6 - btnW;
+			int btnY = ry + 22;
+			int stripX = vx + 6;
+			int stripY = ry + 18;
+			int stripW = btnX - stripX - 6;
+			int stripH = 32;
+
+			if (PhucLoi.IsPointIn(btnX, btnY, btnW, btnH, tx, ty))
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				if (row.btnState == 1)
+				{
+					if (isTopLevel)
+					{
+						Service.gI().sendHoatDongClaimTopLevel();
+					}
+					else
+					{
+						Service.gI().sendHoatDongClaimTopDame();
+					}
+				}
+				return;
+			}
+
+			if (PhucLoi.IsPointIn(stripX, stripY, stripW, stripH, tx, ty))
+			{
+				PhucLoi.HandleTapSlotInStrip(row.slots, i, row.scrollX, stripX, stripY, stripW, stripH, WAR_SLOT, WAR_SLOT_GAP, tx, ty);
+				return;
+			}
+		}
+	}
+
 	private static void HandleItemInfoInput()
 	{
 		if (GameCanvas.isTouch)
@@ -885,9 +1006,9 @@ public class HoatDong : IActionListener
 			g.fillRect1px(sepX, py + 2, 1, ph - 4, i);
 		}
 
-		// Cột trái: 4 mục điều hướng
-		int tabH = 27;
-		int tabStep = 31;
+		// Cột trái: 6 mục điều hướng
+		int tabH = 25;
+		int tabStep = 28;
 		for (int i = 0; i < TAB_TITLES.Length; i++)
 		{
 			int ty = ly + i * tabStep;
@@ -913,6 +1034,12 @@ public class HoatDong : IActionListener
 				break;
 			case 3:
 				PaintTabChienTruong(g, vx, vy, vw, vh);
+				break;
+			case 4:
+				PaintTabRace(g, vx, vy, vw, vh, _topLevelBoard, 4);
+				break;
+			case 5:
+				PaintTabRace(g, vx, vy, vw, vh, _topDameBoard, 5);
 				break;
 		}
 		GameScr.resetTranslate(g);
@@ -1225,6 +1352,99 @@ public class HoatDong : IActionListener
 		f.drawStringVCenter(g, title, x + w / 2, y, WAR_HEADER_H, mFont.CENTER);
 	}
 
+	// ─── 5 & 6. Mục Đua Top Level & Đua Top Dame 6 Phái ──────────────────────
+	private static void PaintTabRace(mGraphics g, int vx, int vy, int vw, int vh, RaceBoardState board, int tabIdx)
+	{
+		int bgBanner = (board != null && board.status == 1) ? 0x3D2A0F : Paint.OBSIDIAN_HEADER_BG;
+		int bdBanner = (board != null && board.status == 1) ? 0xF3CB69 : 0x5E789D;
+		g.fillRoundRectAlpha(vx, vy, vw, RACE_BANNER_H, 6, bgBanner, 0.96f);
+		Paint.PaintOrganicCardOverlay(g, vx + 2, vy + 2, vw - 4, RACE_BANNER_H - 4, 0.15f, tabIdx * 43 + 7);
+		g.setColor(bdBanner);
+		g.drawRoundRect(vx, vy, vw, RACE_BANNER_H, 6, 6);
+
+		string banner = (board != null && !string.IsNullOrEmpty(board.bannerText))
+			? board.bannerText
+			: "Đang tải dữ liệu Đua Top...";
+		mFont bannerFont = (board != null && board.status == 1) ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white;
+		string[] bLines = bannerFont.splitFontArray(banner, vw - 12);
+		if (bLines.Length <= 1)
+		{
+			bannerFont.drawStringVCenter(g, PhucLoi.TrimText(banner, vw - 12), vx + vw / 2, vy, RACE_BANNER_H, mFont.CENTER);
+		}
+		else
+		{
+			bannerFont.drawString(g, PhucLoi.TrimText(bLines[0], vw - 12), vx + vw / 2, vy + 2, mFont.CENTER);
+			bannerFont.drawString(g, PhucLoi.TrimText(bLines[1], vw - 12), vx + vw / 2, vy + 14, mFont.CENTER);
+		}
+
+		int listY = vy + RACE_BANNER_H + 4;
+		int listH = vh - RACE_BANNER_H - 4;
+		g.setClip(vx, listY, vw, listH);
+
+		if (board != null && board.rows != null && board.rows.Length > 0)
+		{
+			int scrollY = _tabScrollY[tabIdx];
+			for (int i = 0; i < board.rows.Length; i++)
+			{
+				int ry = listY + i * (WAR_ROW_H + WAR_ROW_GAP) - scrollY;
+				if (ry + WAR_ROW_H < listY || ry > listY + listH) continue;
+
+				RaceTierRow row = board.rows[i];
+				bool highlight = (row.btnState == 1);
+
+				g.setClip(vx, listY, vw, listH);
+				g.fillRoundRectAlpha(vx, ry, vw, WAR_ROW_H, 6, highlight ? 0x2B2112 : Paint.OBSIDIAN_CARD_BG, 0.96f);
+				Paint.PaintOrganicCardOverlay(g, vx + 2, ry + 2, vw - 4, WAR_ROW_H - 4, highlight ? 0.17f : 0.13f, i * 29 + tabIdx * 13);
+				g.setColor(highlight ? 0xFFD464 : ((row.btnState == 2) ? 0x456B53 : 0x46556E));
+				g.drawRoundRect(vx, ry, vw, WAR_ROW_H, 6, 6);
+
+				string headerText = row.tierLabel ?? string.Empty;
+				if (row.btnState == 1 || row.btnState == 2)
+				{
+					headerText += "  [Hạng " + board.myRank + "]";
+				}
+				mFont.tahoma_7b_yellow.drawString(g, PhucLoi.TrimText(headerText, vw - 14), vx + 6, ry + 4, mFont.LEFT);
+
+				int btnW = 52, btnH = 24;
+				int btnX = vx + vw - 6 - btnW;
+				int btnY = ry + 22;
+				int stripX = vx + 6;
+				int stripY = ry + 18;
+				int stripW = btnX - stripX - 6;
+				int stripH = 32;
+
+				PhucLoi.PaintRewardStripIntersected(
+					g,
+					row.slots,
+					i,
+					row.scrollX,
+					stripX,
+					stripY,
+					stripW,
+					stripH,
+					WAR_SLOT,
+					WAR_SLOT_GAP,
+					listY,
+					listH);
+
+				g.setClip(vx, listY, vw, listH);
+				if (row.btnState == 2)
+				{
+					PhucLoi.PaintClaimedBadge(g, "Đã nhận", btnX, btnY, btnW, btnH);
+				}
+				else
+				{
+					PhucLoi.PaintActionBtn(g, "Nhận", btnX, btnY, btnW, btnH, row.btnState == 1);
+				}
+			}
+		}
+		else
+		{
+			mFont.tahoma_7_grey.drawStringVCenter(g, "Chưa có dữ liệu bảng thưởng Đua Top.", vx + vw / 2, listY, listH, mFont.CENTER);
+		}
+		GameScr.resetTranslate(g);
+	}
+
 	// =========================================================================
 	// TÍNH TOÁN TỌA ĐỘ CUỘN & HỘP XÁC NHẬN KHUNG S ("Bạn chắc chứ!!!")
 	// =========================================================================
@@ -1285,6 +1505,19 @@ public class HoatDong : IActionListener
 				areaH = vh;
 				maxScrollY = System.Math.Max(0, CalcWarTotalHeight() - vh);
 				break;
+			case 4:
+			case 5:
+			{
+				RaceBoardState board = (_selectedTab == 4) ? _topLevelBoard : _topDameBoard;
+				areaX = vx;
+				areaY = vy + RACE_BANNER_H + 4;
+				areaW = vw;
+				areaH = vh - RACE_BANNER_H - 4;
+				int count = (board != null && board.rows != null) ? board.rows.Length : 0;
+				int contentH = (count > 0) ? (count * (WAR_ROW_H + WAR_ROW_GAP) - WAR_ROW_GAP) : 0;
+				maxScrollY = System.Math.Max(0, contentH - areaH);
+				break;
+			}
 			default:
 				areaX = vx;
 				areaY = vy;
@@ -1341,6 +1574,31 @@ public class HoatDong : IActionListener
 				}
 			}
 		}
+		else if (_selectedTab == 4 || _selectedTab == 5)
+		{
+			RaceBoardState board = (_selectedTab == 4) ? _topLevelBoard : _topDameBoard;
+			if (board == null || board.rows == null) return;
+			int listY = vy + RACE_BANNER_H + 4;
+			int listH = vh - RACE_BANNER_H - 4;
+			if (!PhucLoi.IsPointIn(vx, listY, vw, listH, px, py)) return;
+			int scrollY = _tabScrollY[_selectedTab];
+			for (int i = 0; i < board.rows.Length; i++)
+			{
+				int ry = listY + i * (WAR_ROW_H + WAR_ROW_GAP) - scrollY;
+				int stripX = vx + 6;
+				int stripY = ry + 18;
+				int stripW = vw - 6 - 52 - 12;
+				int stripH = 32;
+				if (PhucLoi.IsPointIn(stripX, stripY, stripW, stripH, px, py))
+				{
+					int count = (board.rows[i].slots != null) ? board.rows[i].slots.Length : 0;
+					int contentW = 8 + count * WAR_SLOT + System.Math.Max(0, count - 1) * WAR_SLOT_GAP;
+					maxScrollX = System.Math.Max(0, contentW - stripW);
+					if (maxScrollX > 0) stripRow = i;
+					return;
+				}
+			}
+		}
 	}
 
 	private static int GetHorizStripScroll(int rowIdx)
@@ -1348,6 +1606,8 @@ public class HoatDong : IActionListener
 		if (rowIdx < 0) return 0;
 		if (_selectedTab == 2 && _recipes != null && rowIdx < _recipes.Length) return _recipes[rowIdx].scrollX;
 		if (_selectedTab == 3 && _warRows != null && rowIdx < _warRows.Length) return _warRows[rowIdx].scrollX;
+		if (_selectedTab == 4 && _topLevelBoard != null && _topLevelBoard.rows != null && rowIdx < _topLevelBoard.rows.Length) return _topLevelBoard.rows[rowIdx].scrollX;
+		if (_selectedTab == 5 && _topDameBoard != null && _topDameBoard.rows != null && rowIdx < _topDameBoard.rows.Length) return _topDameBoard.rows[rowIdx].scrollX;
 		return 0;
 	}
 
@@ -1356,6 +1616,8 @@ public class HoatDong : IActionListener
 		if (rowIdx < 0) return;
 		if (_selectedTab == 2 && _recipes != null && rowIdx < _recipes.Length) _recipes[rowIdx].scrollX = val;
 		else if (_selectedTab == 3 && _warRows != null && rowIdx < _warRows.Length) _warRows[rowIdx].scrollX = val;
+		else if (_selectedTab == 4 && _topLevelBoard != null && _topLevelBoard.rows != null && rowIdx < _topLevelBoard.rows.Length) _topLevelBoard.rows[rowIdx].scrollX = val;
+		else if (_selectedTab == 5 && _topDameBoard != null && _topDameBoard.rows != null && rowIdx < _topDameBoard.rows.Length) _topDameBoard.rows[rowIdx].scrollX = val;
 	}
 
 	private static void AskConfirm(string prompt, int actionId, object payload)

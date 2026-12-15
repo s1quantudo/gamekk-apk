@@ -95,15 +95,19 @@ public class Main : MonoBehaviour
             Screen.orientation = ScreenOrientation.LandscapeLeft;
     }
 
+    public static int GetMobileOrientationMode()
+    {
+        return global::Main.GetMobileOrientationMode();
+    }
+
     public static void ApplyMobileOrientation()
     {
-        ApplyMobileOrientationDirect(LoadMobileOrientationMode());
+        global::Main.ApplyMobileOrientation();
     }
 
     public static void SetMobileOrientationMode(int mode)
     {
-        RMS.saveRMSInt("mobileOrientationMode", NormalizeOrientationMode(mode));
-        ApplyMobileOrientation();
+        global::Main.SetMobileOrientationMode(mode);
     }
 
     private static bool IsScreenReadyForOrientationMode(int mode)
@@ -209,71 +213,27 @@ public class Main : MonoBehaviour
 
     public static void SavePcResolution(int sw, int sh)
     {
-        if (sw <= 0 || sh <= 0)
-        {
-            sw = 1024;
-            sh = 600;
-        }
+        global::Main.SavePcResolution(sw, sh);
+    }
 
-        // KHÔNG dùng RMS.saveRMSInt cho width/height vì hàm đó chỉ lưu 1 byte.
-        // 1024/1280/1440 sẽ bị tràn byte, lần mở sau đọc sai và game tự về size cũ/default.
-        PlayerPrefs.SetInt("pc_screen_w", sw);
-        PlayerPrefs.SetInt("pc_screen_h", sh);
-
-        // Lưu thêm key Screenmanager của Unity để bản PC standalone không tự kéo về resolution cũ trước khi script chạy.
-        PlayerPrefs.SetInt("Screenmanager Resolution Width_h182942802", sw);
-        PlayerPrefs.SetInt("Screenmanager Resolution Height_h2627697771", sh);
-        PlayerPrefs.SetInt("Screenmanager Is Fullscreen mode_h3981298716", 0);
-        PlayerPrefs.SetInt("Screenmanager Fullscreen mode_h3630240806", 3);
-        PlayerPrefs.Save();
+    public static void GetSavedPcResolution(out int sw, out int sh)
+    {
+        global::Main.GetSavedPcResolution(out sw, out sh);
     }
 
     public static void LoadPcResolution(out int sw, out int sh)
     {
-        sw = PlayerPrefs.GetInt("pc_screen_w", -1);
-        sh = PlayerPrefs.GetInt("pc_screen_h", -1);
-
-        // Tự migrate dữ liệu cũ nếu trước đó đã lưu nhầm bằng RMS.saveRMSInt.
-        // Dữ liệu cũ có thể bị tràn byte nên chỉ dùng khi còn hợp lệ.
-        if (sw <= 0 || sh <= 0)
-        {
-            int oldW = RMS.loadRMSInt("screenW");
-            int oldH = RMS.loadRMSInt("screenH");
-            if (oldW >= 320 && oldH >= 240)
-            {
-                sw = oldW;
-                sh = oldH;
-            }
-        }
-
-        if (!IsValidPcResolution(sw, sh))
-        {
-            sw = 1024;
-            sh = 600;
-        }
-        SavePcResolution(sw, sh);
+        global::Main.LoadPcResolution(out sw, out sh);
     }
 
     public static bool IsValidPcResolution(int sw, int sh)
     {
-        return (sw == 480 && sh == 320)
-            || (sw == 960 && sh == 640)
-            || (sw == 1024 && sh == 600)
-            || (sw == 1280 && sh == 720)
-            || (sw == 1440 && sh == 810)
-            || (sw == 1778 && sh == 1000);
+        return global::Main.IsValidPcResolution(sw, sh);
     }
 
     public static void ApplyPcResolution(int sw, int sh)
     {
-        if (!IsValidPcResolution(sw, sh))
-        {
-            sw = 1024;
-            sh = 600;
-        }
-        SavePcResolution(sw, sh);
-        Screen.fullScreen = false;
-        Screen.SetResolution(sw, sh, false);
+        global::Main.ApplyPcResolution(sw, sh);
     }
 
     public void doClearRMS()
@@ -440,11 +400,7 @@ public class Main : MonoBehaviour
 
     public static void exit()
     {
-    #if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-    #else
-        Application.Quit();
-    #endif
+        global::Main.exit();
     }
 
     public static bool detectCompactDevice()

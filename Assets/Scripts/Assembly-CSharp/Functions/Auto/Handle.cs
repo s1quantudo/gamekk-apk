@@ -34,6 +34,10 @@ namespace Functions.Auto
 
         public static AutoNVHN autoNVHN;
 
+        public static AutoTimBoss autoTimBoss;
+
+        public static AutoPKBoss autoPKBoss;
+
         public static int ccc;
 
         public static int CharIDSave;
@@ -432,6 +436,29 @@ namespace Functions.Auto
             {
                 Paint("Auto Nhiệm Vụ Hằng Ngày");
                 ATNVHN();
+                return true;
+            }
+            if (text.Equals("tb"))
+            {
+                TimBoss();
+                return true;
+            }
+            if (text.Equals("pkb"))
+            {
+                PKBoss(-2);
+                return true;
+            }
+            if (text.Equals("pkk"))
+            {
+                if (hasNum && num >= 0 && num <= BossScanHelper.MAX_START_ZONE)
+                {
+                    Paint("PK Boss khu " + num);
+                    PKBoss(num);
+                }
+                else
+                {
+                    PKBoss(-2);
+                }
                 return true;
             }
             if (text.Equals("die"))
@@ -1097,7 +1124,7 @@ namespace Functions.Auto
             }
             if (text.Equals("cmd") || text.Equals("lenh"))
             {
-                InfoMe.addInfo("Lệnh: ts/tsa/tsx, ak, anv, e, hsl, rm, z, bang/pbang, k<khu>, gm<map>, ruong, ta, sw, ld, dg <tên>, lb, cy, clv, lh<số>, h, info, attb", 80, mFont.tahoma_7_yellow);
+                InfoMe.addInfo("Lệnh: ts/tsa/tsx, tb, pkb, ak, anv, e, hsl, rm, z, bang/pbang, k<khu>, gm<map>, ruong, ta, sw, ld, dg <tên>, lb, cy, clv, lh<số>, h, info, attb", 80, mFont.tahoma_7_yellow);
                 Paint("Đã in danh sách lệnh nhanh (xem mục Hệ Thống)");
                 return true;
             }
@@ -1105,9 +1132,57 @@ namespace Functions.Auto
             return false;
         }
 
+        private static readonly System.Collections.Generic.Queue<string> pendingPaintQueue = new System.Collections.Generic.Queue<string>();
+        private static int runToken = 0;
+
         public static void Paint(string text)
         {
-            ChatPopup.addChatPopupMultiLine("[NSO] " + text, 1000, Char.getMyChar());
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+            if (!string.IsNullOrEmpty(global::Main.mainThreadName) && Thread.CurrentThread.Name == global::Main.mainThreadName)
+            {
+                Char me = Char.getMyChar();
+                if (me != null)
+                {
+                    ChatPopup.addChatPopupMultiLine("[NSO] " + text, 1000, me);
+                }
+                return;
+            }
+            lock (pendingPaintQueue)
+            {
+                if (pendingPaintQueue.Count >= 16)
+                {
+                    pendingPaintQueue.Dequeue();
+                }
+                pendingPaintQueue.Enqueue(text);
+            }
+        }
+
+        private static void FlushPendingPaintQueue()
+        {
+            Char me = Char.getMyChar();
+            if (me == null)
+            {
+                return;
+            }
+            while (true)
+            {
+                string next = null;
+                lock (pendingPaintQueue)
+                {
+                    if (pendingPaintQueue.Count > 0)
+                    {
+                        next = pendingPaintQueue.Dequeue();
+                    }
+                }
+                if (next == null)
+                {
+                    break;
+                }
+                ChatPopup.addChatPopupMultiLine("[NSO] " + next, 1000, me);
+            }
         }
 
         public static void addItemDell(short var0)
@@ -1205,6 +1280,7 @@ namespace Functions.Auto
     
         public static void Fixed()
         {
+            FlushPendingPaintQueue();
             dem = new System.Random().Next(0, 7);
             global::Functions.Auto.CaveFarmPort.Local.AfterPhysics(T as TanSat);
             if (Auto.isDie(Char.getMyChar()) && (TileMap.IsDangGoMap || TileMap.MapMod != TileMap.mapID))
@@ -1220,6 +1296,8 @@ namespace Functions.Auto
             SpNextMap = 200;
             test = 23123213;
             autoNVHN = new AutoNVHN();
+            autoTimBoss = new AutoTimBoss();
+            autoPKBoss = new AutoPKBoss();
             tanSat = new TanSat();
             s = new MyVector();
             for (int i = 0; i < arrItemDell.Length; ++i)
@@ -1431,9 +1509,10 @@ namespace Functions.Auto
         }
         public static void Run()
         {
+            int myToken = System.Threading.Volatile.Read(ref runToken);
             try
             {
-                while (DkChay)
+                while (DkChay && myToken == System.Threading.Volatile.Read(ref runToken))
                 {
                     long num = mSystem.currentTimeMillis();
                     try
@@ -1499,11 +1578,13 @@ namespace Functions.Auto
 
         public static void SwitchToMe()
         {
-            if (!DkChay)
+            if (!DkChay || GetThread == null || !GetThread.IsAlive)
             {
+                System.Threading.Interlocked.Increment(ref runToken);
                 DkChay = true;
                 GetthreadStart = Run;
                 GetThread = new Thread(GetthreadStart);
+                GetThread.IsBackground = true;
                 GetThread.Start();
             }
             CharIDSave = Char.getMyChar().charID;
@@ -1516,46 +1597,37 @@ namespace Functions.Auto
             {
                 T = null;
             }
-            if (GetThread != null)
+            Clock.isAutoZoneRequest = false;
+            Clock.CancelLock();
+            Clock.HuyLockZone();
+            TileMap.HuyLockMap();
+            AutoNVHN.WakeSleep();
+            if (DkChay && (GetThread == null || !GetThread.IsAlive))
             {
-                GetThread.Abort();
-                GetThread = null;
-                if (GetthreadStart != null)
-                {
-                    GetthreadStart = null;
-                }
+                System.Threading.Interlocked.Increment(ref runToken);
+                GetthreadStart = Run;
+                GetThread = new Thread(GetthreadStart);
+                GetThread.IsBackground = true;
+                GetThread.Start();
             }
-            GetthreadStart = Run;
-            GetThread = new Thread(GetthreadStart);
-            GetThread.Start();
         }
 
         public static void Stop()
         {
             Auto t = T;
             DkChay = false;
+            System.Threading.Interlocked.Increment(ref runToken);
             if (T != null)
             {
                 T = null;
             }
-            if (GetThread != null)
-            {
-                GetThread.Abort();
-                GetThread = null;
-                if (GetthreadStart != null)
-                {
-                    GetthreadStart = null;
-                }
-            }
-            if (GetThread != null)
-            {
-                GetThread.Abort();
-                GetThread = null;
-                if (GetthreadStart != null)
-                {
-                    GetthreadStart = null;
-                }
-            }
+            Clock.isAutoZoneRequest = false;
+            Clock.CancelLock();
+            Clock.HuyLockZone();
+            TileMap.HuyLockMap();
+            AutoNVHN.WakeSleep();
+            GetThread = null;
+            GetthreadStart = null;
             T = t;
 
         }
@@ -1637,6 +1709,38 @@ namespace Functions.Auto
         {
             autoNVHN.update();
             S(autoNVHN);
+        }
+
+        public static void TimBoss()
+        {
+            GameScr.isTudanh = false;
+            GameScr.auto = 0;
+            AutoLatHinh.Stop();
+            DkChay = true;
+            Abort();
+            if (autoTimBoss == null)
+            {
+                autoTimBoss = new AutoTimBoss();
+            }
+            autoTimBoss.StartOnCurrentMap();
+            autoTimBoss.T = null;
+            T = autoTimBoss;
+        }
+
+        public static void PKBoss(int targetZone = -2)
+        {
+            GameScr.isTudanh = false;
+            GameScr.auto = 0;
+            AutoLatHinh.Stop();
+            DkChay = true;
+            Abort();
+            if (autoPKBoss == null)
+            {
+                autoPKBoss = new AutoPKBoss();
+            }
+            autoPKBoss.StartOnCurrentMap(targetZone);
+            autoPKBoss.T = null;
+            T = autoPKBoss;
         }
 
         public static bool ToBoolean(int value)

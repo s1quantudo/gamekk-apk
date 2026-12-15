@@ -2788,6 +2788,18 @@ public class Char : MainObject
 			: akAttackVisualOnly;
 	}
 
+		// Used by AK on tabs that are not being painted: their skill animation can never finish.
+	internal bool ClearHiddenAkVisual()
+	{
+		if (arr != null) return false;
+		indexSkill = 0;
+		skillPaint = null;
+		akAttackVisualOnly = false;
+		eff0 = (eff1 = (eff2 = null));
+		i0 = (i1 = (i2 = 0));
+		return true;
+	}
+
 	private void updateSkillPaint()
 	{
 		if (statusMe == 14 || statusMe == 5)
@@ -12775,24 +12787,33 @@ public class Char : MainObject
 			readParam(msg, "itemBodyToBag");
 			getMyChar().eff5BuffHp = msg.reader().readShort();
 			getMyChar().eff5BuffMp = msg.reader().readShort();
-			Item item = arrItemBody[msg.reader().readUnsignedByte()];
-			item.typeUI = 3;
-			if (item.indexUI == 1)
+			int bodySlot = msg.reader().readUnsignedByte();
+			int bagSlot = msg.reader().readUnsignedByte();
+			short newHead = msg.reader().readShort();
+			getMyChar().head = newHead;
+			Item item = (arrItemBody != null && bodySlot >= 0 && bodySlot < arrItemBody.Length) ? arrItemBody[bodySlot] : null;
+			if (item != null)
 			{
-				setDefaultWeapon();
+				item.typeUI = 3;
+				if (item.indexUI == 1)
+				{
+					setDefaultWeapon();
+				}
+				else if (item.indexUI == 2)
+				{
+					setDefaultBody();
+				}
+				else if (item.indexUI == 6)
+				{
+					setDefaultLeg();
+				}
+				arrItemBody[item.indexUI] = null;
+				item.indexUI = bagSlot;
+				if (arrItemBag != null && bagSlot >= 0 && bagSlot < arrItemBag.Length)
+				{
+					arrItemBag[bagSlot] = item;
+				}
 			}
-			else if (item.indexUI == 2)
-			{
-				setDefaultBody();
-			}
-			else if (item.indexUI == 6)
-			{
-				setDefaultLeg();
-			}
-			arrItemBody[item.indexUI] = null;
-			item.indexUI = msg.reader().readUnsignedByte();
-			getMyChar().head = msg.reader().readShort();
-			arrItemBag[item.indexUI] = item;
 			GameScr.gI().left = (GameScr.gI().center = null);
 			GameScr.gI().setLCR();
 		}

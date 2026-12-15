@@ -6,6 +6,7 @@ public static class NsoFPS
     public const int FPS_90 = 90;
     public const int FPS_120 = 120;
     public const string RMS_KEY = "nso_target_fps";
+    private const string PREF_KEY = "nso_target_fps_int";
 
     public static int CurrentFPS = FPS_60;
 
@@ -17,14 +18,29 @@ public static class NsoFPS
 
     public static int Load()
     {
+        if (PlayerPrefs.HasKey(PREF_KEY))
+        {
+            return Normalize(PlayerPrefs.GetInt(PREF_KEY, FPS_60));
+        }
         int fps = RMS.loadRMSInt(RMS_KEY);
         if (fps <= 0) fps = FPS_60;
-        return Normalize(fps);
+        int normalized = Normalize(fps);
+        if (!X6Manager.IsResetting)
+        {
+            PlayerPrefs.SetInt(PREF_KEY, normalized);
+            PlayerPrefs.Save();
+        }
+        return normalized;
     }
 
     public static void ApplyLoaded()
     {
         Apply(Load(), false);
+    }
+
+    public static void ReapplyRuntime()
+    {
+        Apply(CurrentFPS, false);
     }
 
     public static void Apply(int fps)
@@ -35,7 +51,15 @@ public static class NsoFPS
     public static void Apply(int fps, bool save)
     {
         CurrentFPS = Normalize(fps);
-        if (save) RMS.saveRMSInt(RMS_KEY, CurrentFPS);
+        if (save && !X6Manager.IsResetting)
+        {
+            PlayerPrefs.SetInt(PREF_KEY, CurrentFPS);
+            if (CurrentFPS >= 0 && CurrentFPS <= 127)
+            {
+                RMS.saveRMSInt(RMS_KEY, CurrentFPS);
+            }
+            PlayerPrefs.Save();
+        }
         QualitySettings.vSyncCount = 0;
         Application.runInBackground = true;
         Application.targetFrameRate = CurrentFPS;

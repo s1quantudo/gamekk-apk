@@ -109,6 +109,29 @@ public class InputDlg : Dialog
 		GameCanvas.currentDialog = this;
 	}
 
+	public void RecalculateLayout()
+	{
+		updateLayout();
+		int cmdY = GameCanvas.getCmdBarY();
+		int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+		int visW = GameCanvas.getVisibleWidth();
+		if (left != null)
+		{
+			left.x = System.Math.Max(GameCanvas.getSafeLeftPad(), visW / 2 - btnW - 44);
+			left.y = cmdY;
+		}
+		if (center != null)
+		{
+			center.x = visW / 2 - btnW / 2;
+			center.y = cmdY;
+		}
+		if (right != null)
+		{
+			right.x = System.Math.Min(GameCanvas.getSafeRightX(btnW), visW / 2 + 44);
+			right.y = cmdY;
+		}
+	}
+
 	public void hide()
 	{
 		GameCanvas.endDlg();

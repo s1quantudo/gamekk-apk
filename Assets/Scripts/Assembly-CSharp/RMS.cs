@@ -19,9 +19,18 @@ public class RMS
         return ns + "_";
     }
 
+    private static bool X6IsSharedGlobalKey(string name)
+    {
+        return name == "lastZoomlevel"
+            || name == "mobileOrientationMode"
+            || name == "levelScreenKN"
+            || name == "nso_target_fps";
+    }
+
     private static string X6Key(string name)
     {
         if (string.IsNullOrEmpty(name)) return name;
+        if (X6IsSharedGlobalKey(name)) return name;
         string p = X6GetPrefix();
         if (p.Length == 0) return name;
         if (name.StartsWith(p)) return name;
@@ -48,6 +57,7 @@ public class RMS
 
 	public static void saveRMSImage(string idImage, sbyte[] data)
 	{
+		if (global::X6Manager.IsResetting) return;
 		if (Thread.CurrentThread.Name == Main.mainThreadName)
 		{
 			__saveRMS(filename, data);
@@ -60,6 +70,7 @@ public class RMS
 
 	public static void saveRMS(string filename, sbyte[] data)
 	{
+		if (global::X6Manager.IsResetting) return;
 		filename = X6Key(filename);
 		if (Thread.CurrentThread.Name == Main.mainThreadName)
 		{
@@ -220,6 +231,7 @@ public class RMS
 
 	private static void __saveRMS(string filename, sbyte[] data)
 	{
+		if (global::X6Manager.IsResetting) return;
 		string value = ByteArrayToString(ArrayCast.cast(data));
 		PlayerPrefs.SetString(filename, value);
 		PlayerPrefs.Save();
@@ -273,8 +285,12 @@ public class RMS
 	{
 		try
 		{
-			PlayerPrefs.DeleteKey(name);
-			PlayerPrefs.Save();
+			string key = X6Key(name);
+			if (!string.IsNullOrEmpty(key))
+			{
+				PlayerPrefs.DeleteKey(key);
+				PlayerPrefs.Save();
+			}
 		}
 		catch (Exception ex)
 		{

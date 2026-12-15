@@ -684,6 +684,27 @@ public class Controller : IMessageHandler
                         GameCanvas.currT = GameCanvas.lastT = mSystem.currentTimeMillis();
                         return;
                     }
+                    if (!string.IsNullOrEmpty(var91))
+                    {
+                        string lowerDlg = var91.ToLower();
+                        if (lowerDlg.Contains("không thể") && lowerDlg.Contains("chuyển khu"))
+                        {
+                            BossScanHelper.MarkMapZoneBlocked(TileMap.mapID);
+                            Clock.HuyLockZone();
+                            if (TileMap.isLockMap || Clock.isAutoZoneRequest)
+                            {
+                                GameCanvas.endDlg();
+                                TileMap.HuyLockMap();
+                                break;
+                            }
+                        }
+                        else if (TileMap.isLockMap && lowerDlg.Contains("quá nhanh"))
+                        {
+                            GameCanvas.endDlg();
+                            TileMap.HuyLockMap();
+                            break;
+                        }
+                    }
                     if (!TileMap.isLockMap || !var91.Equals(d) && !(var153 = var91.Equals(e)) && !(var105 = var91.Equals(f)) && !var91.Equals(h) && !var91.StartsWith(g))
                     {
                         return;
@@ -1474,8 +1495,9 @@ public class Controller : IMessageHandler
 			}
 			case 11:
 			{
-				int num8 = msg.reader().readByte();
-				if (Char.getMyChar().arrItemBag[num8] != null && Char.getMyChar().arrItemBag[num8].template != null && Char.getMyChar().arrItemBag[num8].template.type == 24)
+				int num8 = msg.reader().readUnsignedByte();
+				Item[] bagArr = Char.getMyChar().arrItemBag;
+				if (bagArr != null && num8 >= 0 && num8 < bagArr.Length && bagArr[num8] != null && bagArr[num8].template != null && bagArr[num8].template.type == 24)
 				{
 					InfoDlg.hide();
 				}
@@ -2173,6 +2195,7 @@ public class Controller : IMessageHandler
 			case 36:
 				GameCanvas.debug("SA58", 2);
 				GameScr.gI().openUIZone(msg);
+				BossScanHelper.OnZoneListReceived(TileMap.mapID, GameScr.gI().zones);
 				Clock.HuyLockZone();
 				break;
 			case 37:
@@ -3614,6 +3637,7 @@ public class Controller : IMessageHandler
 			{
 				int num2 = msg.reader().readByte();
 				GameCanvas.endDlg();
+				TileMap.HuyLockMap();
 				if (num2 == 0)
 				{
 					GameScr.instance.resetButton();
@@ -6128,6 +6152,7 @@ public class Controller : IMessageHandler
 				}
 				InfoDlg.hide();
 				GameCanvas.endDlg();
+				TileMap.HuyLockMap();
 				break;
 			case -87:
 			{

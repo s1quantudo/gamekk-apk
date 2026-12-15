@@ -110,6 +110,11 @@ public class SelectCharScr : mScreen, IActionListener
 		}
 	}
 
+	public void RecalculateLayout()
+	{
+		layoutCards();
+	}
+
 	public static SelectCharScr gI()
 	{
 		if (instance == null)

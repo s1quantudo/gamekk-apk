@@ -346,6 +346,26 @@ public class PhucLoi : IActionListener
 		return arr;
 	}
 
+	public static string ResolveItemSlotBadge(Item it)
+	{
+		if (it == null)
+		{
+			return string.Empty;
+		}
+		if (it.template != null && it.template.id == 1460 && it.options != null)
+		{
+			for (int i = 0; i < it.options.size(); i++)
+			{
+				ItemOption opt = (ItemOption)it.options.elementAt(i);
+				if (opt != null && opt.optionTemplate != null && opt.optionTemplate.id == 253 && opt.param > 0)
+				{
+					return FormatSlotCount(opt.param);
+				}
+			}
+		}
+		return (it.quantity > 1) ? FormatSlotCount(it.quantity) : string.Empty;
+	}
+
 	public static RewardSlot ReadSingleSlot(myReader r)
 	{
 		RewardSlot s = new RewardSlot();
@@ -356,7 +376,7 @@ public class PhucLoi : IActionListener
 			s.item = it;
 			s.amount = (it != null) ? it.quantity : 1;
 			s.iconId = (it != null && it.template != null) ? it.template.iconID : 0;
-			s.badge = (it != null && it.quantity > 1) ? FormatSlotCount(it.quantity) : string.Empty;
+			s.badge = ResolveItemSlotBadge(it);
 		}
 		else
 		{
@@ -1951,6 +1971,5 @@ public class PhucLoi : IActionListener
 		}
 	}
 }
-
 
 }

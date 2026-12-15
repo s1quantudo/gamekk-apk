@@ -89,6 +89,11 @@ public class CreateCharScr : mScreen, IActionListener
 		right = tAddName.cmdClear;
 	}
 
+	public void RecalculateLayout()
+	{
+		updateLayoutFrameM();
+	}
+
 	public static CreateCharScr gI()
 	{
 		if (instance == null)

@@ -102,6 +102,48 @@ public class MsgDlg : Dialog
 		computeHeight();
 	}
 
+	public void RecalculateLayout()
+	{
+		int cmdY = GameCanvas.getCmdBarY();
+		int visW = GameCanvas.getVisibleWidth();
+		int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+		bool hasCenterBtn = base.center != null && !string.IsNullOrEmpty(base.center.caption);
+		if (hasCenterBtn)
+		{
+			base.center.x = visW / 2 - btnW / 2;
+			base.center.y = cmdY;
+			if (base.left != null)
+			{
+				base.left.x = System.Math.Max(GameCanvas.getSafeLeftPad(), visW / 2 - btnW - 44);
+				base.left.y = cmdY;
+			}
+			if (base.right != null)
+			{
+				base.right.x = System.Math.Min(GameCanvas.getSafeRightX(btnW), visW / 2 + 44);
+				base.right.y = cmdY;
+			}
+		}
+		else
+		{
+			if (base.center != null)
+			{
+				base.center.x = visW / 2 - btnW / 2;
+				base.center.y = cmdY;
+			}
+			if (base.left != null)
+			{
+				base.left.x = System.Math.Max(GameCanvas.getSafeLeftPad(), visW / 2 - btnW - 8);
+				base.left.y = cmdY;
+			}
+			if (base.right != null)
+			{
+				base.right.x = System.Math.Min(GameCanvas.getSafeRightX(btnW), visW / 2 + 8);
+				base.right.y = cmdY;
+			}
+		}
+		computeHeight();
+	}
+
 	public void setInfoIpad(string info, Command left, Command center, Command right, bool isIpad)
 	{
 		int dlgW = getDialogW();

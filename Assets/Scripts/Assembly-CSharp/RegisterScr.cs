@@ -64,6 +64,27 @@ public class RegisterScr : mScreen, IActionListener
 		left = (cmdDK = new Command(mResources.REGISTER, this, 1, null));
 	}
 
+	public void RecalculateLayout()
+	{
+		xPanel = GameCanvas.hw - 100;
+		yPanel = 10;
+		wPanel = 200;
+		hPanel = GameCanvas.h - 40;
+		wC = wPanel - 40;
+		xT = GameCanvas.hw - wC / 2;
+		if (tf != null)
+		{
+			for (int i = 0; i < tf.Length; i++)
+			{
+				if (tf[i] != null)
+				{
+					tf[i].x = xT;
+					tf[i].width = wC;
+				}
+			}
+		}
+	}
+
 	public static RegisterScr gI()
 	{
 		if (instance == null)

@@ -521,7 +521,12 @@ public static class DauGiaScr
 			Paint.PaintObsidianLockBadge(g, iconX, iconY);
 		}
 
-		if (item.quantity > 1)
+		string coinPhieuBadge = (item.template != null && item.template.id == 1460) ? PhucLoi.ResolveItemSlotBadge(item) : string.Empty;
+		if (!string.IsNullOrEmpty(coinPhieuBadge))
+		{
+			mFont.number_yellow.drawString(g, coinPhieuBadge, iconX + idx - 1, iconY + idx - 9, mFont.RIGHT);
+		}
+		else if (item.quantity > 1)
 		{
 			_sb.Length = 0;
 			_sb.Append(item.quantity);

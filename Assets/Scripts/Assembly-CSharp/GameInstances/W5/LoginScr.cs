@@ -265,6 +265,48 @@ public class LoginScr : mScreen, IActionListener
 		}
 	}
 
+	public void RecalculateLayout()
+	{
+		defYL = (GameCanvas.h > 200) ? (GameCanvas.hh - 80) : (GameCanvas.hh - 65);
+		int frameWInit = System.Math.Min(230, System.Math.Max(184, GameCanvas.getVisibleWidth() - 16));
+		wC = frameWInit - 34;
+		if (wC < 140)
+		{
+			wC = 140;
+		}
+		if (wC > 196)
+		{
+			wC = 196;
+		}
+		int tfStartX = GameCanvas.hw - wC / 2;
+		yt = (GameCanvas.h <= 160) ? 20 : (GameCanvas.hh - mScreen.ITEM_HEIGHT - 5);
+		yy = yt;
+		if (tfUser != null)
+		{
+			tfUser.x = tfStartX;
+			tfUser.y = yt;
+			tfUser.width = wC;
+		}
+		if (tfPass != null)
+		{
+			tfPass.x = tfStartX;
+			tfPass.y = (yt += 35);
+			tfPass.width = wC;
+		}
+		if (tfRegPass != null)
+		{
+			tfRegPass.x = tfStartX;
+			tfRegPass.y = (yt += 35);
+			tfRegPass.width = wC;
+		}
+		if (tfEmail != null)
+		{
+			tfEmail.x = tfStartX;
+			tfEmail.y = (yt += 35);
+			tfEmail.width = wC;
+		}
+	}
+
 	public static LoginScr mgI()
 	{
 		return gI;
@@ -307,6 +349,7 @@ public class LoginScr : mScreen, IActionListener
 			RMS.saveRMSString("random", SelectServerScr.randomNumberlist());
 		}
 		resetLogo();
+		RecalculateLayout();
 		GameScr.gH = GameCanvas.h;
 		GameCanvas.saveIDBg = -100;
 		if (GameCanvas.typeBg == 2)
@@ -367,6 +410,7 @@ public class LoginScr : mScreen, IActionListener
 	{
 		this.isRes = isRes;
 		resetLogo();
+		RecalculateLayout();
 		GameScr.gH = GameCanvas.h;
 		if (GameCanvas.typeBg == 2)
 		{

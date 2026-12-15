@@ -495,6 +495,101 @@ public class GameCanvas : IActionListener
 		input2Dlg = new Input2Dlg();
 	}
 
+	public void OnScreenResized()
+	{
+		if (MotherCanvas.instance == null)
+		{
+			return;
+		}
+		int prevW = w;
+		int prevH = h;
+		ScaleGUI.initScaleGUI();
+		MotherCanvas.instance.RecalculateSize();
+		w = MotherCanvas.instance.getWidth_new();
+		h = MotherCanvas.instance.getHeight_new();
+		hw = w / 2;
+		hh = h / 2;
+		wd3 = w / 3;
+		hd3 = h / 3;
+		w2d3 = 2 * w / 3;
+		h2d3 = 2 * h / 3;
+		w3d4 = 3 * w / 4;
+		h3d4 = 3 * h / 4;
+		wd6 = w / 6;
+		hd6 = h / 6;
+		isTouchControl = (w >= 240);
+		isTouchControlSmallScreen = (w < 320);
+		isTouchControlLargeScreen = (w >= 320);
+		if (h <= 160)
+		{
+			Paint.hTab = 15;
+			mScreen.cmdH = 17;
+		}
+		else
+		{
+			Paint.hTab = 24;
+			mScreen.initPos();
+		}
+		GameScr.d = ((w <= h) ? h : w) + 20;
+		bool dimsChanged = (w != prevW || h != prevH);
+		int savedCmx = GameScr.cmx;
+		try
+		{
+			GameScr.gW = w;
+			GameScr.gH = h;
+			GameScr.loadCamera(true);
+			if (currentScreen != GameScr.instance)
+			{
+				GameScr.cmx = (savedCmx > 0) ? savedCmx : 100;
+			}
+		}
+		catch (Exception)
+		{
+		}
+		if (dimsChanged && typeBg >= 0)
+		{
+			int bgToReload = typeBg;
+			saveIDBg = -10;
+			loadBG(bgToReload);
+		}
+		if (selectsvScr != null)
+		{
+			selectsvScr.RecalculateLayout();
+		}
+		if (loginScr != null)
+		{
+			loginScr.RecalculateLayout();
+		}
+		if (SelectCharScr.instance != null)
+		{
+			SelectCharScr.instance.RecalculateLayout();
+		}
+		if (CreateCharScr.instance != null)
+		{
+			CreateCharScr.instance.RecalculateLayout();
+		}
+		if (regScr != null)
+		{
+			regScr.RecalculateLayout();
+		}
+		if (menu != null && menu.showMenu)
+		{
+			menu.RecalculateLayout();
+		}
+		if (currentDialog is MsgDlg md)
+		{
+			md.RecalculateLayout();
+		}
+		else if (currentDialog is InputDlg idlg)
+		{
+			idlg.RecalculateLayout();
+		}
+		if (ChatTextField.gI() != null && ChatTextField.gI().isShow)
+		{
+			ChatTextField.gI().RecalculateLayout();
+		}
+	}
+
 	public static void debug(string s, int type)
 	{
 	}

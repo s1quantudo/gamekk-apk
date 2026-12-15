@@ -13,7 +13,7 @@ public static class GameKKSecurity
 {
     private const byte MAGIC_0 = 0x47;
     private const byte MAGIC_1 = 0x4B;
-    private const byte PROTOCOL_VERSION = 1;
+    private const byte PROTOCOL_VERSION = 2;
     private const int NONCE_LENGTH = 16;
     private const sbyte SUBCMD_HANDSHAKE_RESPONSE = -120;
 

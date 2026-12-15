@@ -222,6 +222,32 @@ public class Menu
         mScreen.keyTouch = -1;
     }
 
+    public void RecalculateLayout()
+    {
+        if (!showMenu || menuItems == null || menuItems.size() == 0) return;
+        int count = menuItems.size();
+        int safeL = GameCanvas.getSafeLeftPad();
+        int safeR = GameCanvas.getSafeRightPad();
+        int visW = GameCanvas.getVisibleWidth();
+        int availW = System.Math.Max(menuW, visW - safeL - safeR);
+        int totalW = count * menuW;
+        menuX = (totalW <= availW) ? (safeL + (availW - totalW) / 2) : safeL;
+        menuY = GameCanvas.getBottomSafeBaselineY() - menuH;
+        w = System.Math.Min(totalW - 1, availW);
+        cmxLim = System.Math.Max(0, totalW - availW);
+        if (cmx > cmxLim) cmx = cmxLim;
+        if (cmtoX > cmxLim) cmtoX = cmxLim;
+        _fPosX = Mathf.Clamp(_fPosX, 0f, cmxLim);
+        _fTargetX = Mathf.Clamp(_fTargetX, 0f, cmxLim);
+        _lastSyncedCmx = cmx;
+        _lastSyncedCmtoX = cmtoX;
+        if (right != null)
+        {
+            int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+            right.setpos(GameCanvas.getSafeRightX(btnW), GameCanvas.getCmdBarY());
+        }
+    }
+
     // ─── Input ────────────────────────────────────────────────────
     public void updateMenuKey()
     {

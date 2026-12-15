@@ -3383,7 +3383,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 				}
 				bool manualZoneUi = TabFarmManualZoneUi();
 				if (manualZoneUi && TabFarmActive()) wFarm.ManualOverride();
-				if (manualZoneUi || global::System.Threading.Volatile.Read(ref wFarmStopRequested) != 0 || !wFarm.AcceptZones(zones))
+				if (!Clock.isAutoZoneRequest && (manualZoneUi || global::System.Threading.Volatile.Read(ref wFarmStopRequested) != 0 || !wFarm.AcceptZones(zones)))
 				{
 					// Only the native/manual result owns the native waiting overlay.
 					InfoDlg.hide();
@@ -6632,12 +6632,25 @@ public class GameScr : mScreen, IChatable, IActionListener
     public static long TimeAk;
 
     //public static bool isTudanh;
+        // Hidden X6 tabs are never painted, and the skill animation only advances in paint
+    // (indexSkill++). Without this, the first AK attack leaves skillPaint set forever and
+    // AK stops as soon as the user switches to another tab.
+    private static bool AkSkillPaintBusy(Char me)
+    {
+        if (me.skillPaint == null) return false;
+        int tab = 0;
+        string ns = typeof(GameScr).Namespace;
+        if (!string.IsNullOrEmpty(ns) && ns.Length == 2 && ns[0] == 'W') tab = ns[1] - '0';
+        if (global::X6Manager.currentTab == tab) return true;
+        return !me.ClearHiddenAkVisual();
+    }
+
     public static void TuDanh()
     {
         Char me = Char.getMyChar();
         if (!isTudanh || !Session_ME.connected || Char.ischangingMap || GameCanvas.isLoading
             || me == null || me.myskill == null || me.cHP <= 0 || me.statusMe == 14 || me.statusMe == 5
-            || me.isLockAttack || Char.isLockKey || InfoDlg.isLock || me.isBlinking || me.skillPaint != null
+            || me.isLockAttack || Char.isLockKey || InfoDlg.isLock || me.isBlinking || AkSkillPaintBusy(me)
             || (instance != null && instance.isLockKey) || GameCanvas.currentDialog != null || GameCanvas.menu.showMenu)
         {
             return;
@@ -17246,9 +17259,12 @@ if (Handle.T is GoAuto)
 				{
 					Paint.PaintObsidianLockBadge(g, sx + 1, sy + 1);
 				}
-				if (item.quantity > 1)
+				string bagBadge = (item.template != null && item.template.id == 1460)
+					? PhucLoi.ResolveItemSlotBadge(item)
+					: ((item.quantity > 1) ? FormatSlotQuantity(item.quantity) : string.Empty);
+				if (!string.IsNullOrEmpty(bagBadge))
 				{
-					mFont.number_yellow.drawString(g, FormatSlotQuantity(item.quantity), sx + indexSize - 1, sy + indexSize - mFont.number_yellow.getHeight(), 1);
+					mFont.number_yellow.drawString(g, bagBadge, sx + indexSize - 1, sy + indexSize - mFont.number_yellow.getHeight(), 1);
 				}
 			}
 		}
@@ -17955,9 +17971,12 @@ if (Handle.T is GoAuto)
 				{
 					Paint.PaintObsidianLockBadge(g, num, num2);
 				}
-				if (itemSell.quantity > 1)
+				string sellBadge = (itemSell.template != null && itemSell.template.id == 1460)
+					? PhucLoi.ResolveItemSlotBadge(itemSell)
+					: ((itemSell.quantity > 1) ? (string.Empty + itemSell.quantity) : string.Empty);
+				if (!string.IsNullOrEmpty(sellBadge))
 				{
-					mFont.number_yellow.drawString(g, string.Empty + itemSell.quantity, num + indexSize, num2 + indexSize / 2 + 6, 1);
+					mFont.number_yellow.drawString(g, sellBadge, num + indexSize, num2 + indexSize / 2 + 6, 1);
 				}
 			}
 			mFont.tahoma_7_white.drawString(g, mResources.MONEY_SELL, num + indexSize / 2, num2 + 3 * indexSize / 2 + 2, mFont.CENTER);
@@ -18291,9 +18310,12 @@ if (Handle.T is GoAuto)
 						{
 							Paint.PaintObsidianLockBadge(g, xstart + num6 * indexSize + 1, ystart + num5 * indexSize + 1);
 						}
-						if (item.quantity > 1)
+						string tradeBadge1 = (item.template != null && item.template.id == 1460)
+							? PhucLoi.ResolveItemSlotBadge(item)
+							: ((item.quantity > 1) ? FormatSlotQuantity(item.quantity) : string.Empty);
+						if (!string.IsNullOrEmpty(tradeBadge1))
 						{
-							mFont.number_yellow.drawString(g, FormatSlotQuantity(item.quantity), xstart + num6 * indexSize + indexSize - 1, ystart + num5 * indexSize + indexSize - mFont.number_yellow.getHeight(), 1);
+							mFont.number_yellow.drawString(g, tradeBadge1, xstart + num6 * indexSize + indexSize - 1, ystart + num5 * indexSize + indexSize - mFont.number_yellow.getHeight(), 1);
 						}
 					}
 				}
@@ -18362,9 +18384,12 @@ if (Handle.T is GoAuto)
 						{
 							Paint.PaintObsidianLockBadge(g, xstart + num13 * indexSize + 1, ystart + num12 * indexSize + 1);
 						}
-						if (item2.quantity > 1)
+						string tradeBadge2 = (item2.template != null && item2.template.id == 1460)
+							? PhucLoi.ResolveItemSlotBadge(item2)
+							: ((item2.quantity > 1) ? FormatSlotQuantity(item2.quantity) : string.Empty);
+						if (!string.IsNullOrEmpty(tradeBadge2))
 						{
-							mFont.number_yellow.drawString(g, FormatSlotQuantity(item2.quantity), xstart + num13 * indexSize + indexSize - 1, ystart + num12 * indexSize + indexSize - mFont.number_yellow.getHeight(), 1);
+							mFont.number_yellow.drawString(g, tradeBadge2, xstart + num13 * indexSize + indexSize - 1, ystart + num12 * indexSize + indexSize - mFont.number_yellow.getHeight(), 1);
 						}
 					}
 				}
@@ -20255,9 +20280,12 @@ if (Handle.T is GoAuto)
 						g.drawRect(xstart + 5, ystart + i * indexSize + 5, indexSize - 3, indexSize - 10);
 					}
 					SmallImage.drawSmallImageNew(g, itemStands.item.template.iconID, xstart + indexSize / 2, ystart + i * indexSize + indexSize / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER, itemStands.item.indexFrame);
-					if (itemStands.item.quantity > 1)
+					string standBadge = (itemStands.item.template != null && itemStands.item.template.id == 1460)
+						? PhucLoi.ResolveItemSlotBadge(itemStands.item)
+						: ((itemStands.item.quantity > 1) ? FormatSlotQuantity(itemStands.item.quantity) : string.Empty);
+					if (!string.IsNullOrEmpty(standBadge))
 					{
-						mFont.number_yellow.drawString(g, FormatSlotQuantity(itemStands.item.quantity), xstart + indexSize, ystart + i * indexSize + indexSize / 2 + 2, 1);
+						mFont.number_yellow.drawString(g, standBadge, xstart + indexSize, ystart + i * indexSize + indexSize / 2 + 2, 1);
 					}
 					int num3 = itemStands.timeEnd - (num2 - itemStands.timeStart);
 					mFont.tahoma_7_white.drawString(g, mResources.SELLER + ": " + itemStands.seller, xstart + indexSize + 7, ystart + i * indexSize + indexSize / 2 - mFont.number_yellow.getHeight() - 2, 0);

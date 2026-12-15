@@ -827,6 +827,14 @@ public class mFont
 
 	public int getWidthExactOf(string s)
 	{
+		if (string.IsNullOrEmpty(s))
+		{
+			return 0;
+		}
+		if (!string.IsNullOrEmpty(global::Main.mainThreadName) && System.Threading.Thread.CurrentThread.Name != global::Main.mainThreadName)
+		{
+			return (wO > 0) ? (s.Length * wO) : (s.Length * 6);
+		}
 		try
 		{
 			GUIStyle gUIStyle = new GUIStyle();
@@ -846,6 +854,10 @@ public class mFont
 
 	public int getWidthNotExactOf(string s)
 	{
+		if (string.IsNullOrEmpty(s))
+		{
+			return 0;
+		}
 		return s.Length * wO / mGraphics.zoomLevel;
 	}
 
@@ -854,6 +866,10 @@ public class mFont
 		if (height > 0)
 		{
 			return height / mGraphics.zoomLevel;
+		}
+		if (!string.IsNullOrEmpty(global::Main.mainThreadName) && System.Threading.Thread.CurrentThread.Name != global::Main.mainThreadName)
+		{
+			return 12;
 		}
 		GUIStyle gUIStyle = new GUIStyle();
 		gUIStyle.font = myFont;

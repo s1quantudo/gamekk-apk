@@ -12,6 +12,16 @@ public static class X6Manager
     private static bool showPanel;
     private static int logicTick;
     private static int pendingSwitchTab = -1;
+    public static bool IsResetting { get; private set; }
+
+    private static readonly string[] SharedDisplayKeys = new string[]
+    {
+        "lastZoomlevel", "mobileOrientationMode", "levelScreenKN", "nso_target_fps"
+    };
+    private static readonly string[] TabPrefixes = new string[]
+    {
+        "x6_t2_", "x6_t3_", "x6_t4_", "x6_t5_", "x6_t6_"
+    };
 
     // Không đọc W1..W5.RMS trong OnGUI. Khi tab chưa boot, W*.Main.mainThreadName còn null
     // nên RMS sẽ chạy nhánh async và đợi update => đơ 2-3s + spam TOO LONG TO LOAD RMS.
@@ -27,6 +37,162 @@ public static class X6Manager
     {
         mainBooted = true;
         booted[0] = true;
+        CleanupLegacyTabDisplayPrefs();
+    }
+
+    public static void CleanupLegacyTabDisplayPrefs()
+    {
+        if (IsResetting) return;
+        bool deletedAny = false;
+        try
+        {
+            for (int p = 0; p < TabPrefixes.Length; p++)
+            {
+                for (int k = 0; k < SharedDisplayKeys.Length; k++)
+                {
+                    string legacyKey = TabPrefixes[p] + SharedDisplayKeys[k];
+                    if (PlayerPrefs.HasKey(legacyKey))
+                    {
+                        PlayerPrefs.DeleteKey(legacyKey);
+                        deletedAny = true;
+                    }
+                }
+            }
+            if (deletedAny)
+            {
+                PlayerPrefs.Save();
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("X6 cleanup legacy display prefs error: " + e);
+        }
+    }
+
+    public static int GetActiveZoomLevel()
+    {
+        int z = mGraphics.zoomLevel;
+        if (currentTab >= 1 && currentTab < MAX_TAB && booted[currentTab])
+        {
+            switch (currentTab)
+            {
+                case 1: z = W1.mGraphics.zoomLevel; break;
+                case 2: z = W2.mGraphics.zoomLevel; break;
+                case 3: z = W3.mGraphics.zoomLevel; break;
+                case 4: z = W4.mGraphics.zoomLevel; break;
+                case 5: z = W5.mGraphics.zoomLevel; break;
+            }
+        }
+        if (z <= 0) z = (mGraphics.zoomLevel > 0) ? mGraphics.zoomLevel : 1;
+        return z;
+    }
+
+    public static void ApplySharedZoom(int zoom)
+    {
+        zoom = Mathf.Clamp(zoom, 1, 4);
+        RMS.saveRMSInt("lastZoomlevel", zoom);
+        CleanupLegacyTabDisplayPrefs();
+        PlayerPrefs.Save();
+        CloseAll();
+        Main.exit();
+    }
+
+    public static void ApplySharedPcResolution(int w, int h)
+    {
+        if (!Main.isMayTinh) return;
+        RMS.saveRMSInt("levelScreenKN", (w == 480 && h == 320) ? 1 : 0);
+        CleanupLegacyTabDisplayPrefs();
+        Main.ApplyPcResolution(w, h);
+        CloseAll();
+        Main.exit();
+    }
+
+    public static void ApplySharedMobileOrientation(int mode)
+    {
+        Main.SetMobileOrientationMode(mode);
+        CleanupLegacyTabDisplayPrefs();
+        SyncScreenMetricsAllTabs();
+    }
+
+    public static void ApplySharedFPS(int fps)
+    {
+        NsoFPS.Apply(fps, true);
+        CleanupLegacyTabDisplayPrefs();
+    }
+
+    public static void ResetGameAllTabs()
+    {
+        IsResetting = true;
+        CloseAll();
+        try
+        {
+            PlayerPrefs.DeleteAll();
+            PlayerPrefs.Save();
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("X6 reset game error: " + e);
+        }
+        for (int i = 0; i < MAX_TAB; i++)
+        {
+            accountCache[i] = string.Empty;
+        }
+        Main.exit();
+    }
+
+    public static void SyncScreenMetricsAllTabs()
+    {
+        if (!mainBooted || IsResetting) return;
+        try { if (booted[0] && Main.canvas != null) Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 1 error: " + e); }
+        try { if (booted[1] && W1.Main.canvas != null) W1.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 2 error: " + e); }
+        try { if (booted[2] && W2.Main.canvas != null) W2.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 3 error: " + e); }
+        try { if (booted[3] && W3.Main.canvas != null) W3.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 4 error: " + e); }
+        try { if (booted[4] && W4.Main.canvas != null) W4.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 5 error: " + e); }
+        try { if (booted[5] && W5.Main.canvas != null) W5.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 6 error: " + e); }
+    }
+
+    private static void ClearTabPointerState(int tab)
+    {
+        if (tab < 0 || tab >= MAX_TAB || !booted[tab]) return;
+        switch (tab)
+        {
+            case 1:
+                W1.GameCanvas.isPointerDown = false;
+                W1.GameCanvas.isPointerJustDown = false;
+                W1.GameCanvas.isPointerJustRelease = false;
+                W1.GameCanvas.isPointerClick = false;
+                break;
+            case 2:
+                W2.GameCanvas.isPointerDown = false;
+                W2.GameCanvas.isPointerJustDown = false;
+                W2.GameCanvas.isPointerJustRelease = false;
+                W2.GameCanvas.isPointerClick = false;
+                break;
+            case 3:
+                W3.GameCanvas.isPointerDown = false;
+                W3.GameCanvas.isPointerJustDown = false;
+                W3.GameCanvas.isPointerJustRelease = false;
+                W3.GameCanvas.isPointerClick = false;
+                break;
+            case 4:
+                W4.GameCanvas.isPointerDown = false;
+                W4.GameCanvas.isPointerJustDown = false;
+                W4.GameCanvas.isPointerJustRelease = false;
+                W4.GameCanvas.isPointerClick = false;
+                break;
+            case 5:
+                W5.GameCanvas.isPointerDown = false;
+                W5.GameCanvas.isPointerJustDown = false;
+                W5.GameCanvas.isPointerJustRelease = false;
+                W5.GameCanvas.isPointerClick = false;
+                break;
+            default:
+                GameCanvas.isPointerDown = false;
+                GameCanvas.isPointerJustDown = false;
+                GameCanvas.isPointerJustRelease = false;
+                GameCanvas.isPointerClick = false;
+                break;
+        }
     }
 
     public static void SwitchTab(int tab)
@@ -48,8 +214,10 @@ public static class X6Manager
         pendingSwitchTab = -1;
         if (tab < 0 || tab >= MAX_TAB) return;
         if (tab == currentTab) return;
+        ClearTabPointerState(currentTab);
         EnsureBoot(tab);
         currentTab = tab;
+        ClearTabPointerState(currentTab);
     }
 
     private static void EnsureBoot(int tab)
@@ -365,6 +533,7 @@ public static class X6Manager
 
     private static void SaveBtnPos(float x, float y)
     {
+        if (IsResetting) return;
         x = ClampBtnX(x);
         y = ClampBtnY(y);
         PlayerPrefs.SetFloat(PREF_BTN_X, x);
@@ -804,11 +973,11 @@ public static class X6Manager
         {
             switch (tab)
             {
-                case 1: W1.ipKeyboard.update(); W1.Main.canvas.update(); W1.RMS.update(); W1.Image.update(); W1.DataInputStream.update(); W1.SMS.update(); W1.Net.update(); W1.Sound.update(); break;
-                case 2: W2.ipKeyboard.update(); W2.Main.canvas.update(); W2.RMS.update(); W2.Image.update(); W2.DataInputStream.update(); W2.SMS.update(); W2.Net.update(); W2.Sound.update(); break;
-                case 3: W3.ipKeyboard.update(); W3.Main.canvas.update(); W3.RMS.update(); W3.Image.update(); W3.DataInputStream.update(); W3.SMS.update(); W3.Net.update(); W3.Sound.update(); break;
-                case 4: W4.ipKeyboard.update(); W4.Main.canvas.update(); W4.RMS.update(); W4.Image.update(); W4.DataInputStream.update(); W4.SMS.update(); W4.Net.update(); W4.Sound.update(); break;
-                case 5: W5.ipKeyboard.update(); W5.Main.canvas.update(); W5.RMS.update(); W5.Image.update(); W5.DataInputStream.update(); W5.SMS.update(); W5.Net.update(); W5.Sound.update(); break;
+                case 1: W1.ipKeyboard.update(); W1.Main.canvas.update(); W1.RMS.update(); W1.Image.update(); W1.DataInputStream.update(); W1.SMS.update(); W1.Net.update(); W1.Sound.update(); W1.AutoX6.Handle.Fixed(); break;
+                case 2: W2.ipKeyboard.update(); W2.Main.canvas.update(); W2.RMS.update(); W2.Image.update(); W2.DataInputStream.update(); W2.SMS.update(); W2.Net.update(); W2.Sound.update(); W2.AutoX6.Handle.Fixed(); break;
+                case 3: W3.ipKeyboard.update(); W3.Main.canvas.update(); W3.RMS.update(); W3.Image.update(); W3.DataInputStream.update(); W3.SMS.update(); W3.Net.update(); W3.Sound.update(); W3.AutoX6.Handle.Fixed(); break;
+                case 4: W4.ipKeyboard.update(); W4.Main.canvas.update(); W4.RMS.update(); W4.Image.update(); W4.DataInputStream.update(); W4.SMS.update(); W4.Net.update(); W4.Sound.update(); W4.AutoX6.Handle.Fixed(); break;
+                case 5: W5.ipKeyboard.update(); W5.Main.canvas.update(); W5.RMS.update(); W5.Image.update(); W5.DataInputStream.update(); W5.SMS.update(); W5.Net.update(); W5.Sound.update(); W5.AutoX6.Handle.Fixed(); break;
                 default: ipKeyboard.update(); Main.canvas.update(); RMS.update(); Image.update(); DataInputStream.update(); SMS.update(); Net.update(); Sound.update(); Functions.Auto.Handle.Fixed(); break;
             }
         }

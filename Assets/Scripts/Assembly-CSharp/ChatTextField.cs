@@ -69,6 +69,29 @@ public class ChatTextField : IActionListener
 		isShow = false;
 	}
 
+	public void RecalculateLayout()
+	{
+		int cmdY = GameCanvas.getCmdBarY();
+		int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+		int safeL = GameCanvas.getSafeLeftPad();
+		if (tfChat != null)
+		{
+			tfChat.x = safeL;
+			tfChat.width = GameCanvas.getVisibleWidth() - safeL - GameCanvas.getSafeRightPad();
+			tfChat.y = cmdY - tfChat.getVisualHeight() - 6;
+		}
+		if (left != null)
+		{
+			left.x = safeL;
+			left.y = cmdY;
+		}
+		if (right != null)
+		{
+			right.x = GameCanvas.getSafeRightX(btnW);
+			right.y = cmdY;
+		}
+	}
+
 	public static ChatTextField gI()
 	{
 		return (instance != null) ? instance : (instance = new ChatTextField());

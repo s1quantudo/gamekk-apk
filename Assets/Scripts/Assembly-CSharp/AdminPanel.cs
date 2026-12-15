@@ -13,11 +13,14 @@ public class AdminPanel : IActionListener
 		public string username = string.Empty;
 		public string charName = string.Empty;
 		public string ownerNote = string.Empty;
+		public bool activated = true;
 		public long coin;
 		public long coinGkk;
 		public string lastIp = string.Empty;
+		public readonly List<string> ipList = new List<string>();
 		public bool hasIpConflict;
 		public string conflictSummary = string.Empty;
+		public readonly List<string> conflictLines = new List<string>();
 	}
 
 	private static readonly AdminPanel _listener = new AdminPanel();
@@ -46,6 +49,8 @@ public class AdminPanel : IActionListener
 	private const int ACT_INPUT_AUC_MINUTES = 9721;
 	private const int ACT_INPUT_AUC_CANCEL_ID = 9722;
 	private const int ACT_INPUT_AUC_QUEUE_ID = 9723;
+	private const int ACT_INPUT_RACE_BANNER = 9724;
+	private const int ACT_INPUT_ACTIVATE_TARGETS = 9725;
 
 	private const int ACT_CONFIRM_DEPOSIT = 9750;
 	private const int ACT_CONFIRM_FORCE_WHITELIST = 9751;
@@ -54,13 +59,20 @@ public class AdminPanel : IActionListener
 	private const int ACT_CONFIRM_CANCEL_AUCTION = 9754;
 	private const int ACT_CONFIRM_ENQUEUE_AUCTION = 9755;
 	private const int ACT_CONFIRM_REJECT_QUEUE = 9756;
+	private const int ACT_CONFIRM_RACE_LOCK = 9759;
+	private const int ACT_CONFIRM_RACE_FORCE_LOCK = 9760;
+	private const int ACT_CONFIRM_RACE_UNDO = 9761;
+	private const int ACT_CONFIRM_RACE_CLOSE = 9762;
+	private const int ACT_CONFIRM_RACE_NEW_SEASON = 9763;
+	private const int ACT_CONFIRM_ACTIVATE_BATCH = 9764;
+	private const int ACT_CONFIRM_DEACTIVATE_BATCH = 9765;
 
 	private static readonly string[] TAB_TITLES = new string[6]
 	{
 		"Nạp Coin",
 		"Buff Tiền",
 		"Gửi Đồ",
-		"Đúc GKK",
+		"Quyền TK",
 		"Hệ Thống",
 		"Đấu Giá"
 	};
@@ -90,6 +102,8 @@ public class AdminPanel : IActionListener
 	private static int _onlineSessions = 0;
 	private static string _statusBanner = "Sẵn sàng thực thi lệnh Quản trị.";
 	private static bool _lastResultOk = true;
+	private static string _detailRawText = string.Empty;
+	private static int _detailWrapWidth = 0;
 	private static string[] _detailLines = new string[0];
 	private static readonly Scroll _logScroll = new Scroll();
 
@@ -112,9 +126,13 @@ public class AdminPanel : IActionListener
 	private static int _sendItemExpireDays = -1;
 	private static bool _sendItemIsLock = true;
 
-	// Tab 3: Đặc Quyền Đúc Phiếu GKK (1 Người = 1 Acc)
+	// Tab 3: Quyền Tài Khoản (Sub-tab 0: Kích Hoạt TK | Sub-tab 1: Đúc GKK)
+	private static int _permSubMode = 0; // 0=Kích Hoạt TK, 1=Đúc GKK
+	private static string _activateTargetsInput = string.Empty;
+	private static bool _mintShowLogView = false;
+	private static int _whitelistConflictCount = 0;
 	private static string _mintOwnerNote = string.Empty;
-	private static string _whitelistScanSummary = "Bấm [Quét IP & DS] để tải danh sách Đặc quyền.";
+	private static string _whitelistScanSummary = "Bấm [Quét IP] để tải danh sách Đặc quyền.";
 	private static readonly List<WhitelistEntry> _whitelistEntries = new List<WhitelistEntry>();
 	private static int _selectedWhitelistIdx = -1;
 	private static readonly Scroll _whitelistScroll = new Scroll();
@@ -151,7 +169,16 @@ public class AdminPanel : IActionListener
 	private static AdminX6Request _adminX6Pending;
 	private static readonly int[] ResetMasks = { 1, 2, 4, 8, 15 };
 	private static readonly string[] ResetNames = { "Hang", "NV ngày", "Tà Thú", "Thiên Địa", "Tất cả" };
-	private static readonly string[] SystemTitles = { "TK/SV", "GiftCode", "Reset" };
+	private static readonly string[] SystemTitles = { "TK/SV", "GiftCode", "Reset", "Đua Top" };
+
+	// Sub-tab 3 trong Hệ Thống: Quản lý Đua Top (ACT_RACE_ADMIN = 10)
+	private static int _raceTypeIdx = 0; // 0 = Top Level, 1 = Top Dame
+	private static readonly int[] _raceSeasonId = new int[2] { 1, 1 };
+	private static readonly sbyte[] _raceStatus = new sbyte[2] { 0, 0 }; // 0=Đang đua, 1=Đã chốt, 2=Đã đóng
+	private static readonly int[] _raceTotalSlots = new int[2] { 0, 0 };
+	private static readonly int[] _raceClaimedCount = new int[2] { 0, 0 };
+	private static readonly string[] _raceBannerInput = new string[2] { string.Empty, string.Empty };
+	private static readonly bool[] _raceLoaded = new bool[2] { false, false };
 
 	private sealed class AdminX6Request
 	{
@@ -263,9 +290,10 @@ public class AdminPanel : IActionListener
 	private static void SystemButtonRect(int x, int w, int i, out int bx, out int bw)
 	{
 		const int gap = 2;
-		int width = (w - gap * 2) / 3;
+		int count = SystemTitles.Length;
+		int width = (w - gap * (count - 1)) / count;
 		bx = x + i * (width + gap);
-		bw = i == 2 ? x + w - bx : width;
+		bw = (i == count - 1) ? (x + w - bx) : width;
 	}
 
 	private static int LevelSwitchWidth(int w)
@@ -342,6 +370,10 @@ public class AdminPanel : IActionListener
 			{
 				_targetCharOrUser = GameScr.stripVipPrefix(me.cName);
 			}
+			if (string.IsNullOrEmpty(_activateTargetsInput) && !string.IsNullOrEmpty(_targetCharOrUser))
+			{
+				_activateTargetsInput = _targetCharOrUser;
+			}
 		}
 		_logScroll.clear();
 		_whitelistScroll.clear();
@@ -349,6 +381,10 @@ public class AdminPanel : IActionListener
 		if (_selectedTab == 3 && (!_pinRequired || _pinUnlocked))
 		{
 			Service.gI().sendAdminMintWhitelist(0, string.Empty, string.Empty);
+		}
+		else if (_selectedTab == 4 && _sysSubMode == 3 && (!_pinRequired || _pinUnlocked))
+		{
+			Service.gI().sendAdminRaceOp(0, (sbyte)_raceTypeIdx, string.Empty, false);
 		}
 		else if (_selectedTab == 5 && (!_pinRequired || _pinUnlocked))
 		{
@@ -451,6 +487,7 @@ public class AdminPanel : IActionListener
 				_whitelistScanSummary = msg.reader().readUTF();
 				int count = msg.reader().readShort();
 				_whitelistEntries.Clear();
+				List<WhitelistEntry> baseEntries = new List<WhitelistEntry>(count);
 				for (int i = 0; i < count; i++)
 				{
 					WhitelistEntry e = new WhitelistEntry();
@@ -461,6 +498,7 @@ public class AdminPanel : IActionListener
 					e.coinGkk = msg.reader().readLong();
 					e.lastIp = msg.reader().readUTF();
 					_whitelistEntries.Add(e);
+					baseEntries.Add(e);
 				}
 				if (msg.reader().available() > 0)
 				{
@@ -484,6 +522,7 @@ public class AdminPanel : IActionListener
 						{
 							matched.hasIpConflict = true;
 							matched.conflictSummary = aSummary;
+							PopulateConflictLines(matched, aSummary);
 						}
 						else
 						{
@@ -493,14 +532,56 @@ public class AdminPanel : IActionListener
 							alertEntry.ownerNote = aNote;
 							alertEntry.hasIpConflict = true;
 							alertEntry.conflictSummary = aSummary;
+							PopulateConflictLines(alertEntry, aSummary);
 							_whitelistEntries.Insert(0, alertEntry);
 						}
 					}
-					if (alertCount > 0)
+					if (msg.reader().available() > 0)
 					{
-						_lastResultOk = false;
-						_statusBanner = "CẢNH BÁO ĐỎ: " + alertCount + " ACC TRÙNG IP!";
+						sbyte extVer = msg.reader().readByte();
+						if (extVer == 2 && msg.reader().available() > 0)
+						{
+							int extCount = msg.reader().readShort();
+							for (int i = 0; i < extCount; i++)
+							{
+								bool act = msg.reader().readBoolean();
+								int ipCount = msg.reader().readShort();
+								WhitelistEntry targetEntry = (i < baseEntries.Count) ? baseEntries[i] : null;
+								if (targetEntry != null)
+								{
+									targetEntry.activated = act;
+									targetEntry.ipList.Clear();
+								}
+								for (int k = 0; k < ipCount; k++)
+								{
+									string ip = msg.reader().readUTF();
+									if (targetEntry != null && !string.IsNullOrEmpty(ip))
+									{
+										targetEntry.ipList.Add(ip);
+									}
+								}
+							}
+						}
 					}
+				}
+				int conflictCount = 0;
+				for (int i = 0; i < _whitelistEntries.Count; i++)
+				{
+					WhitelistEntry e = _whitelistEntries[i];
+					if (e.ipList.Count == 0 && !string.IsNullOrEmpty(e.lastIp))
+					{
+						e.ipList.Add(e.lastIp);
+					}
+					if (e.hasIpConflict)
+					{
+						conflictCount++;
+					}
+				}
+				_whitelistConflictCount = conflictCount;
+				if (conflictCount > 0)
+				{
+					_lastResultOk = false;
+					_statusBanner = "CẢNH BÁO ĐỎ: " + conflictCount + " ACC TRÙNG IP!";
 				}
 				_selectedWhitelistIdx = -1;
 				_whitelistScroll.clear();
@@ -518,6 +599,34 @@ public class AdminPanel : IActionListener
 				Command cmdNo = new Command(mResources.CANCEL, GameCanvas.gI(), 8882, null);
 				GameCanvas.startYesNoDlg(warnText + "\n\nBạn vẫn muốn cấp quyền?", cmdForce, cmdNo);
 			}
+			else if (sub == 4) // SUB_RACE_STATE
+			{
+				int rType = msg.reader().readByte();
+				if (rType < 0 || rType > 1) rType = 0;
+				_raceSeasonId[rType] = msg.reader().readInt();
+				_raceStatus[rType] = msg.reader().readByte();
+				_raceTotalSlots[rType] = msg.reader().readInt();
+				_raceClaimedCount[rType] = msg.reader().readInt();
+				_raceBannerInput[rType] = msg.reader().readUTF() ?? string.Empty;
+				_raceLoaded[rType] = true;
+				bool ok = msg.reader().readBoolean();
+				bool needForce = msg.reader().readBoolean();
+				string shortMsg = msg.reader().readUTF();
+				string detailLog = msg.reader().readUTF();
+				_lastResultOk = ok;
+				if (!string.IsNullOrEmpty(shortMsg))
+				{
+					_statusBanner = shortMsg;
+					InfoMe.addInfo(shortMsg, 35, ok ? mFont.tahoma_7_yellow : mFont.tahoma_7_red);
+				}
+				SetDetailText(string.IsNullOrEmpty(detailLog) ? shortMsg : detailLog);
+				if (needForce)
+				{
+					Command yes = new Command("Chốt sớm", _listener, ACT_CONFIRM_RACE_FORCE_LOCK, (sbyte)rType);
+					Command no = new Command(mResources.CANCEL, GameCanvas.gI(), 8882, null);
+					GameCanvas.startYesNoDlg(shortMsg + "\n\nBạn vẫn muốn CƯỠNG BỨC CHỐT SỚM với danh sách hiện tại?", yes, no);
+				}
+			}
 		}
 		catch (Exception ex)
 		{
@@ -525,16 +634,55 @@ public class AdminPanel : IActionListener
 		}
 	}
 
-	private static void SetDetailText(string raw)
+	private static void PopulateConflictLines(WhitelistEntry entry, string rawSummary)
 	{
-		if (string.IsNullOrEmpty(raw))
+		entry.conflictLines.Clear();
+		if (string.IsNullOrEmpty(rawSummary))
 		{
-			_detailLines = new string[0];
 			return;
 		}
-		int wrapW = System.Math.Max(140, GameScr.FRAME_L_W - 102);
-		_detailLines = mFont.tahoma_7_white.splitFontArray(raw, wrapW);
+		string normalized = rawSummary.Replace("\r\n", "\n").Replace('\r', '\n');
+		string[] parts = normalized.IndexOf('\n') >= 0
+			? normalized.Split('\n')
+			: normalized.Split(new string[1] { " | " }, StringSplitOptions.RemoveEmptyEntries);
+		for (int i = 0; i < parts.Length; i++)
+		{
+			string line = (parts[i] ?? string.Empty).Trim();
+			if (!string.IsNullOrEmpty(line))
+			{
+				entry.conflictLines.Add(line);
+			}
+		}
+	}
+
+	private static void SetDetailText(string raw)
+	{
+		_detailRawText = raw ?? string.Empty;
+		_detailWrapWidth = 0;
+		if (string.IsNullOrEmpty(_detailRawText))
+		{
+			_detailLines = new string[0];
+			_logScroll.clear();
+			return;
+		}
+		int wrapW = System.Math.Max(110, GameScr.FRAME_L_W - 102);
+		_detailWrapWidth = wrapW;
+		_detailLines = mFont.tahoma_7_white.splitFontArray(_detailRawText, wrapW);
 		_logScroll.clear();
+	}
+
+	private static void EnsureDetailWrappedForWidth(int boxWidth)
+	{
+		if (string.IsNullOrEmpty(_detailRawText))
+		{
+			return;
+		}
+		int wrapW = System.Math.Max(80, boxWidth - 12);
+		if (_detailWrapWidth != wrapW)
+		{
+			_detailWrapWidth = wrapW;
+			_detailLines = mFont.tahoma_7_white.splitFontArray(_detailRawText, wrapW);
+		}
 	}
 
 	// =========================================================================
@@ -588,7 +736,11 @@ public class AdminPanel : IActionListener
 					_logScroll.clear();
 					if (_selectedTab == 3 && (!_pinRequired || _pinUnlocked))
 					{
-						Service.gI().sendAdminMintWhitelist(0, _targetCharOrUser, string.Empty);
+						Service.gI().sendAdminMintWhitelist(0, string.Empty, string.Empty);
+					}
+					else if (_selectedTab == 4 && _sysSubMode == 3 && (!_pinRequired || _pinUnlocked))
+					{
+						Service.gI().sendAdminRaceOp(0, (sbyte)_raceTypeIdx, string.Empty, false);
 					}
 					else if (_selectedTab == 5 && (!_pinRequired || _pinUnlocked))
 					{
@@ -606,7 +758,12 @@ public class AdminPanel : IActionListener
 			Service.gI().requestCurrencyRoleSync();
 			if (_selectedTab == 3 && (!_pinRequired || _pinUnlocked))
 			{
-				Service.gI().sendAdminMintWhitelist(0, _targetCharOrUser, string.Empty);
+				string scanTarget = (_permSubMode == 1 && _mintShowLogView) ? _targetCharOrUser : string.Empty;
+				Service.gI().sendAdminMintWhitelist(0, scanTarget, string.Empty);
+			}
+			else if (_selectedTab == 4 && _sysSubMode == 3 && (!_pinRequired || _pinUnlocked))
+			{
+				Service.gI().sendAdminRaceOp(0, (sbyte)_raceTypeIdx, string.Empty, false);
 			}
 			else if (_selectedTab == 5 && (!_pinRequired || _pinUnlocked))
 			{
@@ -641,7 +798,7 @@ public class AdminPanel : IActionListener
 				UpdateTabSendItem(vx, vy, vw, vh);
 				break;
 			case 3:
-				UpdateTabMintWhitelist(vx, vy, vw, vh);
+				UpdateTabAccountPermissions(vx, vy, vw, vh);
 				break;
 			case 4:
 				UpdateTabSystem(vx, vy, vw, vh);
@@ -858,36 +1015,281 @@ public class AdminPanel : IActionListener
 		UpdateLogScrollArea(vx, y + 27, vw, System.Math.Max(24, vy + vh - (y + 27)));
 	}
 
-	private static void UpdateTabMintWhitelist(int vx, int vy, int vw, int vh)
+	private static List<string> SplitBatchTargetsPreview(string raw)
+	{
+		List<string> list = new List<string>();
+		if (string.IsNullOrEmpty(raw))
+		{
+			return list;
+		}
+		string trimmed = raw.Trim();
+		if (trimmed.Length == 0)
+		{
+			return list;
+		}
+		string[] parts = trimmed.Split(new char[6] { ',', ';', '\n', '\r', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+		for (int i = 0; i < parts.Length; i++)
+		{
+			string tok = parts[i].Trim();
+			if (tok.Length == 0)
+			{
+				continue;
+			}
+			bool exists = false;
+			for (int j = 0; j < list.Count; j++)
+			{
+				if (string.Equals(list[j], tok, StringComparison.OrdinalIgnoreCase))
+				{
+					exists = true;
+					break;
+				}
+			}
+			if (!exists)
+			{
+				list.Add(tok);
+			}
+		}
+		return list;
+	}
+
+	private static string BuildBatchPreviewText(List<string> items)
+	{
+		if (items == null || items.Count == 0)
+		{
+			return string.Empty;
+		}
+		int maxShow = System.Math.Min(6, items.Count);
+		System.Text.StringBuilder sb = new System.Text.StringBuilder();
+		for (int i = 0; i < maxShow; i++)
+		{
+			if (i > 0)
+			{
+				sb.Append(", ");
+			}
+			sb.Append(items[i]);
+		}
+		if (items.Count > maxShow)
+		{
+			sb.Append(" ... (+").Append(items.Count - maxShow).Append(" TK nữa)");
+		}
+		return sb.ToString();
+	}
+
+	private static List<string> BuildWhitelistIpDisplayLines(WhitelistEntry e)
+	{
+		List<string> lines = new List<string>();
+		if (e == null)
+		{
+			return lines;
+		}
+		List<string> shownConflictIps = new List<string>();
+		if (e.hasIpConflict)
+		{
+			if (e.conflictLines.Count > 0)
+			{
+				for (int i = 0; i < e.conflictLines.Count; i++)
+				{
+					string cl = e.conflictLines[i];
+					lines.Add("!" + cl);
+					int colonIdx = cl.IndexOf(':');
+					int arrowIdx = cl.IndexOf("<->", StringComparison.Ordinal);
+					if (colonIdx >= 0 && arrowIdx > colonIdx)
+					{
+						string ipPart = cl.Substring(colonIdx + 1, arrowIdx - colonIdx - 1).Trim();
+						if (!string.IsNullOrEmpty(ipPart) && !shownConflictIps.Contains(ipPart))
+						{
+							shownConflictIps.Add(ipPart);
+						}
+					}
+				}
+			}
+			else if (!string.IsNullOrEmpty(e.conflictSummary))
+			{
+				lines.Add("!" + e.conflictSummary);
+			}
+		}
+		for (int i = 0; i < e.ipList.Count; i++)
+		{
+			string ip = e.ipList[i];
+			if (string.IsNullOrEmpty(ip) || shownConflictIps.Contains(ip))
+			{
+				continue;
+			}
+			lines.Add("-IP: " + ip);
+		}
+		if (lines.Count == 0)
+		{
+			if (!string.IsNullOrEmpty(e.lastIp))
+			{
+				lines.Add("-IP: " + e.lastIp);
+			}
+			else
+			{
+				lines.Add("-IP: (Chưa có)");
+			}
+		}
+		return lines;
+	}
+
+	private static int GetWhitelistCardHeight(WhitelistEntry e)
+	{
+		List<string> ipLines = BuildWhitelistIpDisplayLines(e);
+		int count = System.Math.Max(1, ipLines.Count);
+		return 33 + count * 12 + 4;
+	}
+
+	private static int GetWhitelistTotalHeight()
+	{
+		int total = 0;
+		for (int i = 0; i < _whitelistEntries.Count; i++)
+		{
+			total += GetWhitelistCardHeight(_whitelistEntries[i]) + 4;
+		}
+		return System.Math.Max(1, total);
+	}
+
+	private static void UpdateTabAccountPermissions(int vx, int vy, int vw, int vh)
 	{
 		int y = vy + 18;
-		int gap = 4;
-		int targetW = (vw - gap) * 44 / 100;
-		int noteW = vw - gap - targetW;
-
-		if (IsTap(vx, y, targetW, 21))
+		int halfW = (vw - 4) / 2;
+		if (IsTap(vx, y, halfW, 18))
 		{
-			OpenInput("Nhập Tên NV hoặc Tài khoản (1 Người = 1 Acc)", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			if (_permSubMode != 0)
+			{
+				_permSubMode = 0;
+				_logScroll.clear();
+			}
 			return;
 		}
-		if (IsTap(vx + targetW + gap, y, noteW, 21))
+		if (IsTap(vx + halfW + 4, y, vw - halfW - 4, 18))
 		{
-			OpenInput("Ghi chú chủ sở hữu thật (Họ tên / Zalo / FB)", _mintOwnerNote, TField.INPUT_TYPE_ANY, ACT_INPUT_OWNER_NOTE);
+			if (_permSubMode != 1)
+			{
+				_permSubMode = 1;
+				_logScroll.clear();
+				_whitelistScroll.clear();
+				Service.gI().sendAdminMintWhitelist(0, string.Empty, string.Empty);
+			}
+			return;
+		}
+		y += 21;
+
+		if (_permSubMode == 0)
+		{
+			UpdateSubTabAccountActivate(vx, y, vw, vy + vh);
+		}
+		else
+		{
+			UpdateSubTabMintWhitelist(vx, y, vw, vy + vh);
+		}
+	}
+
+	private static void UpdateSubTabAccountActivate(int vx, int y, int vw, int bottom)
+	{
+		if (IsTap(vx, y, vw, 21))
+		{
+			OpenInput("Nhập 1 hoặc nhiều TK/NV (cách nhau bằng dấu cách hoặc dấu phẩy)", _activateTargetsInput, TField.INPUT_TYPE_ANY, ACT_INPUT_ACTIVATE_TARGETS, 1000);
 			return;
 		}
 		y += 24;
 
 		int btnW = (vw - 6) / 3;
-		if (IsTap(vx, y, btnW, 20)) // Quét IP & Tải DS
+		string rawInput = (_activateTargetsInput ?? string.Empty).Trim();
+		if (IsTap(vx, y, btnW, 20)) // Kiểm Tra
 		{
+			if (string.IsNullOrEmpty(rawInput))
+			{
+				InfoMe.addInfo("Vui lòng nhập Tên TK hoặc Tên NV cần kiểm tra!", 25, mFont.tahoma_7_red);
+				return;
+			}
+			Service.gI().sendAdminAccountActivation(0, rawInput);
+			return;
+		}
+		if (IsTap(vx + btnW + 3, y, btnW, 20)) // Kích Hoạt
+		{
+			if (string.IsNullOrEmpty(rawInput))
+			{
+				InfoMe.addInfo("Vui lòng nhập Tên TK hoặc Tên NV cần kích hoạt!", 25, mFont.tahoma_7_red);
+				return;
+			}
+			List<string> items = SplitBatchTargetsPreview(rawInput);
+			if (items.Count > 50)
+			{
+				InfoMe.addInfo("Tối đa 50 tài khoản mỗi lượt kích hoạt!", 30, mFont.tahoma_7_red);
+				return;
+			}
+			string confirmMsg = (items.Count <= 1)
+				? ("Xác nhận KÍCH HOẠT tài khoản [" + rawInput + "]?")
+				: ("Xác nhận KÍCH HOẠT hàng loạt " + items.Count + " tài khoản?\nDS: " + BuildBatchPreviewText(items));
+			Command yes = new Command("Kích hoạt", _listener, ACT_CONFIRM_ACTIVATE_BATCH, rawInput);
+			Command no = new Command(mResources.CANCEL, GameCanvas.gI(), 8882, null);
+			GameCanvas.startYesNoDlg(confirmMsg, yes, no);
+			return;
+		}
+		if (IsTap(vx + (btnW + 3) * 2, y, vw - (btnW + 3) * 2, 20)) // Huỷ KH (+ thu hồi quyền Đúc)
+		{
+			if (string.IsNullOrEmpty(rawInput))
+			{
+				InfoMe.addInfo("Vui lòng nhập Tên TK hoặc Tên NV cần huỷ kích hoạt!", 25, mFont.tahoma_7_red);
+				return;
+			}
+			List<string> items = SplitBatchTargetsPreview(rawInput);
+			if (items.Count > 50)
+			{
+				InfoMe.addInfo("Tối đa 50 tài khoản mỗi lượt huỷ kích hoạt!", 30, mFont.tahoma_7_red);
+				return;
+			}
+			string confirmMsg = (items.Count <= 1)
+				? ("Xác nhận HUỶ KÍCH HOẠT [" + rawInput + "]?\n(Thu hồi luôn quyền Đúc GKK nếu có!)")
+				: ("Xác nhận HUỶ KÍCH HOẠT " + items.Count + " tài khoản?\n(Thu hồi luôn quyền Đúc GKK nếu có!)\nDS: " + BuildBatchPreviewText(items));
+			Command yes = new Command("Huỷ KH", _listener, ACT_CONFIRM_DEACTIVATE_BATCH, rawInput);
+			Command no = new Command(mResources.CANCEL, GameCanvas.gI(), 8882, null);
+			GameCanvas.startYesNoDlg(confirmMsg, yes, no);
+			return;
+		}
+		y += 23;
+
+		UpdateLogScrollArea(vx, y, vw, System.Math.Max(24, bottom - y));
+	}
+
+	private static void UpdateSubTabMintWhitelist(int vx, int y, int vw, int bottom)
+	{
+		int gap = 4;
+		int targetW = (vw - gap) * 44 / 100;
+		int noteW = vw - gap - targetW;
+
+		if (IsTap(vx, y, targetW, 20))
+		{
+			OpenInput("Nhập Tên NV hoặc Tài khoản (1 Người = 1 Acc)", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			return;
+		}
+		if (IsTap(vx + targetW + gap, y, noteW, 20))
+		{
+			OpenInput("Ghi chú chủ sở hữu thật (Họ tên / Zalo / FB)", _mintOwnerNote, TField.INPUT_TYPE_ANY, ACT_INPUT_OWNER_NOTE);
+			return;
+		}
+		y += 22;
+
+		int bGap = 2;
+		int b1W = (vw - bGap * 3) * 27 / 100;
+		int b2W = (vw - bGap * 3) * 28 / 100;
+		int b3W = (vw - bGap * 3) * 23 / 100;
+		int b4W = vw - bGap * 3 - b1W - b2W - b3W;
+		int x2 = vx + b1W + bGap;
+		int x3 = x2 + b2W + bGap;
+		int x4 = x3 + b3W + bGap;
+
+		if (IsTap(vx, y, b1W, 19)) // Quét IP
+		{
+			_mintShowLogView = !string.IsNullOrEmpty((_targetCharOrUser ?? string.Empty).Trim());
 			Service.gI().sendAdminMintWhitelist(0, _targetCharOrUser, string.Empty);
 			return;
 		}
-		if (IsTap(vx + btnW + 3, y, btnW, 20)) // Kích hoạt
+		if (IsTap(x2, y, b2W, 19)) // Cấp Đúc (+ tự động kích hoạt TK)
 		{
 			if (string.IsNullOrEmpty(_targetCharOrUser))
 			{
-				InfoMe.addInfo("Nhập Tên NV / Tài khoản cần kích hoạt!", 25, mFont.tahoma_7_red);
+				InfoMe.addInfo("Nhập Tên NV / Tài khoản cần cấp quyền Đúc!", 25, mFont.tahoma_7_red);
 				return;
 			}
 			if (string.IsNullOrEmpty(_mintOwnerNote))
@@ -895,26 +1297,41 @@ public class AdminPanel : IActionListener
 				InfoMe.addInfo("Nhập Ghi chú chủ thật (Tên/Zalo/FB)!", 25, mFont.tahoma_7_red);
 				return;
 			}
+			_mintShowLogView = false;
 			Service.gI().sendAdminMintWhitelist(1, _targetCharOrUser, _mintOwnerNote);
 			return;
 		}
-		if (IsTap(vx + (btnW + 3) * 2, y, vw - (btnW + 3) * 2, 20)) // Thu hồi
+		if (IsTap(x3, y, b3W, 19)) // Thu Hồi
 		{
 			if (string.IsNullOrEmpty(_targetCharOrUser))
 			{
 				InfoMe.addInfo("Chọn hoặc nhập Tài khoản cần thu hồi!", 25, mFont.tahoma_7_red);
 				return;
 			}
+			_mintShowLogView = false;
 			Service.gI().sendAdminMintWhitelist(2, _targetCharOrUser, string.Empty);
 			return;
 		}
-		y += 23;
+		if (IsTap(x4, y, b4W, 19)) // Chuyển DS / Log
+		{
+			_mintShowLogView = !_mintShowLogView;
+			_logScroll.clear();
+			_whitelistScroll.clear();
+			return;
+		}
+		y += 22;
 
-		int listH = System.Math.Max(36, vy + vh - y);
-		int rowH = 30;
-		int revokeW = 44;
+		int listH = System.Math.Max(36, bottom - y);
+		if (_mintShowLogView || _whitelistEntries.Count == 0)
+		{
+			UpdateLogScrollArea(vx, y, vw, listH);
+			return;
+		}
+
+		int totalH = GetWhitelistTotalHeight();
+		int revokeW = vw < 150 ? 34 : 44;
 		int revokeX = vx + vw - revokeW - 6;
-		_whitelistScroll.setStyle(_whitelistEntries.Count, rowH, vx + 2, y + 2, vw - 4, listH - 4, true, 1);
+		_whitelistScroll.setStyle(totalH, 1, vx + 2, y + 2, vw - 4, listH - 4, true, 1);
 		ScrollResult sr = _whitelistScroll.updateKey();
 		_whitelistScroll.updatecm();
 		if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease && !sr.isDowning
@@ -923,11 +1340,25 @@ public class AdminPanel : IActionListener
 			&& System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 6)
 		{
 			int relY = GameCanvas.py - (y + 2) + _whitelistScroll.cmy;
-			int clickedIdx = (relY >= 0) ? (relY / rowH) : -1;
+			int curY = 0;
+			int clickedIdx = -1;
+			int clickedCardTop = 0;
+			for (int i = 0; i < _whitelistEntries.Count; i++)
+			{
+				int cardH = GetWhitelistCardHeight(_whitelistEntries[i]);
+				if (relY >= curY && relY < curY + cardH)
+				{
+					clickedIdx = i;
+					clickedCardTop = curY;
+					break;
+				}
+				curY += cardH + 4;
+			}
 			if (clickedIdx >= 0 && clickedIdx < _whitelistEntries.Count)
 			{
 				WhitelistEntry picked = _whitelistEntries[clickedIdx];
-				if (GameCanvas.px >= revokeX && GameCanvas.px <= revokeX + revokeW)
+				if (GameCanvas.px >= revokeX && GameCanvas.px <= revokeX + revokeW
+					&& relY >= clickedCardTop + 2 && relY <= clickedCardTop + 19)
 				{
 					Sound.play(Sound.MBClick, 0.5f);
 					_selectedWhitelistIdx = clickedIdx;
@@ -957,12 +1388,21 @@ public class AdminPanel : IActionListener
 			if (!IsTap(bx, y, bw, 18)) continue;
 			_sysSubMode = i;
 			_adminX6Pending = null;
+			if (_sysSubMode == 3)
+			{
+				Service.gI().sendAdminRaceOp(0, (sbyte)_raceTypeIdx, string.Empty, false);
+			}
 			return;
 		}
 		y += 21;
 		if (_sysSubMode == 2)
 		{
 			UpdateAdminReset(vx, y, vw, vy + vh);
+			return;
+		}
+		if (_sysSubMode == 3)
+		{
+			UpdateAdminRace(vx, y, vw, vy + vh);
 			return;
 		}
 
@@ -1270,6 +1710,7 @@ public class AdminPanel : IActionListener
 
 	private static void UpdateLogScrollArea(int x, int y, int w, int h)
 	{
+		EnsureDetailWrappedForWidth(w);
 		if (_detailLines != null && _detailLines.Length > 0 && h > 16)
 		{
 			_logScroll.setStyle(_detailLines.Length, 12, x, y, w, h, true, 1);
@@ -1343,7 +1784,7 @@ public class AdminPanel : IActionListener
 				PaintTabSendItem(g, vx, vy, vw, vh);
 				break;
 			case 3:
-				PaintTabMintWhitelist(g, vx, vy, vw, vh);
+				PaintTabAccountPermissions(g, vx, vy, vw, vh);
 				break;
 			case 4:
 				PaintTabSystem(g, vx, vy, vw, vh);
@@ -1451,76 +1892,164 @@ public class AdminPanel : IActionListener
 		PaintLogArea(g, vx, y + 27, vw, System.Math.Max(24, vy + vh - (y + 27)));
 	}
 
-	private static void PaintTabMintWhitelist(mGraphics g, int vx, int vy, int vw, int vh)
+	private static void PaintTabAccountPermissions(mGraphics g, int vx, int vy, int vw, int vh)
 	{
 		int y = vy + 18;
+		int halfW = (vw - 4) / 2;
+		string sub0Label = vw < 150 ? "KH TK" : "Kích Hoạt TK";
+		string sub1Label = _whitelistConflictCount > 0
+			? ("Đúc GKK (!" + _whitelistConflictCount + ")")
+			: "Đúc GKK";
+
+		PaintOcdBtn(g, TrimText(sub0Label, halfW - 4), vx, y, halfW, 18, _permSubMode == 0);
+		int rightX = vx + halfW + 4;
+		int rightW = vw - halfW - 4;
+		if (_whitelistConflictCount > 0 && _permSubMode != 1)
+		{
+			g.fillRoundRectAlpha(rightX, y, rightW, 18, 6, 0x5C151B, 0.96f);
+			g.setColor(0xFF4D4F);
+			g.drawRoundRect(rightX, y, rightW, 18, 6, 6);
+			mFont.tahoma_7b_red.drawStringVCenter(g, TrimText(sub1Label, rightW - 4), rightX + rightW / 2, y, 18, mFont.CENTER);
+		}
+		else
+		{
+			PaintOcdBtn(g, TrimText(sub1Label, rightW - 4), rightX, y, rightW, 18, _permSubMode == 1);
+		}
+		y += 21;
+
+		if (_permSubMode == 0)
+		{
+			PaintSubTabAccountActivate(g, vx, y, vw, vy + vh);
+		}
+		else
+		{
+			PaintSubTabMintWhitelist(g, vx, y, vw, vy + vh);
+		}
+	}
+
+	private static void PaintSubTabAccountActivate(mGraphics g, int vx, int y, int vw, int bottom)
+	{
+		PaintFieldBox(g, "TK/NV:", _activateTargetsInput, "tk1 tk2 hoặc tk1,tk2...", vx, y, vw, 21);
+		y += 24;
+
+		int btnW = (vw - 6) / 3;
+		PaintOcdBtn(g, vw < 160 ? "K.Tra" : "Kiểm Tra", vx, y, btnW, 20, false);
+		PaintOcdBtn(g, vw < 160 ? "Kích" : "Kích Hoạt", vx + btnW + 3, y, btnW, 20, true);
+		int cancelX = vx + (btnW + 3) * 2;
+		int cancelW = vw - (btnW + 3) * 2;
+		bool heldCancel = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(cancelX, y, cancelW, 20);
+		g.fillRoundRectAlpha(cancelX, y, cancelW, 20, 6, heldCancel ? 0x6E161D : 0x8C1D24, 0.96f);
+		g.setColor(0xFF7875);
+		g.drawRoundRect(cancelX, y, cancelW, 20, 6, 6);
+		mFont.tahoma_7b_white.drawStringVCenter(g, "Huỷ KH", cancelX + cancelW / 2, y, 20, mFont.CENTER);
+		y += 23;
+
+		PaintLogArea(g, vx, y, vw, System.Math.Max(24, bottom - y));
+	}
+
+	private static void PaintSubTabMintWhitelist(mGraphics g, int vx, int y, int vw, int bottom)
+	{
 		int gap = 4;
 		int targetW = (vw - gap) * 44 / 100;
 		int noteW = vw - gap - targetW;
 
-		PaintFieldBox(g, "Acc:", _targetCharOrUser, "NV/Acc", vx, y, targetW, 21);
-		PaintFieldBox(g, "Chủ:", _mintOwnerNote, "Tên/Zalo/FB", vx + targetW + gap, y, noteW, 21);
-		y += 24;
+		PaintFieldBox(g, "Acc:", _targetCharOrUser, "NV/Acc", vx, y, targetW, 20);
+		PaintFieldBox(g, "Chủ:", _mintOwnerNote, "Tên/Zalo/FB", vx + targetW + gap, y, noteW, 20);
+		y += 22;
 
-		int btnW = (vw - 6) / 3;
-		PaintOcdBtn(g, "Quét IP & DS", vx, y, btnW, 20, false);
-		PaintOcdBtn(g, "Kích Hoạt", vx + btnW + 3, y, btnW, 20, true);
-		PaintOcdBtn(g, "Thu Hồi", vx + (btnW + 3) * 2, y, vw - (btnW + 3) * 2, 20, false);
-		y += 23;
+		int bGap = 2;
+		int b1W = (vw - bGap * 3) * 27 / 100;
+		int b2W = (vw - bGap * 3) * 28 / 100;
+		int b3W = (vw - bGap * 3) * 23 / 100;
+		int b4W = vw - bGap * 3 - b1W - b2W - b3W;
+		int x2 = vx + b1W + bGap;
+		int x3 = x2 + b2W + bGap;
+		int x4 = x3 + b3W + bGap;
 
-		int listH = System.Math.Max(36, vy + vh - y);
-		g.fillRoundRectAlpha(vx, y, vw, listH, 6, Paint.OBSIDIAN_SUB_BG, 0.94f);
-		g.setColor(0x4D5B74);
-		g.drawRoundRect(vx, y, vw, listH, 6, 6);
+		bool compact = vw < 190;
+		PaintOcdBtn(g, compact ? "Quét" : "Quét IP", vx, y, b1W, 19, false);
+		PaintOcdBtn(g, compact ? "Cấp" : "Cấp Đúc", x2, y, b2W, 19, true);
+		PaintOcdBtn(g, compact ? "Thu" : "Thu Hồi", x3, y, b3W, 19, false);
+		PaintOcdBtn(g, _mintShowLogView ? (compact ? "DS" : "DS Đúc") : (compact ? "Log" : "Xem Log"), x4, y, b4W, 19, _mintShowLogView);
+		y += 22;
 
-		if (_whitelistEntries.Count == 0)
+		int listH = System.Math.Max(36, bottom - y);
+		if (_mintShowLogView || _whitelistEntries.Count == 0)
 		{
 			PaintLogArea(g, vx, y, vw, listH);
 			return;
 		}
 
-		int rowH = 30;
-		int revokeW = 44;
-		int revokeH = 18;
+		g.fillRoundRectAlpha(vx, y, vw, listH, 6, Paint.OBSIDIAN_SUB_BG, 0.94f);
+		g.setColor(0x4D5B74);
+		g.drawRoundRect(vx, y, vw, listH, 6, 6);
+
+		int totalH = GetWhitelistTotalHeight();
+		int revokeW = vw < 150 ? 34 : 44;
+		int revokeH = 15;
 		int revokeX = vx + vw - revokeW - 6;
-		int textMaxW = vw - revokeW - 16;
-		_whitelistScroll.setStyle(_whitelistEntries.Count, rowH, vx + 2, y + 2, vw - 4, listH - 4, true, 1);
+		int headerMaxW = System.Math.Max(40, vw - revokeW - 18);
+		int fullLineMaxW = System.Math.Max(60, vw - 14);
+
+		_whitelistScroll.setStyle(totalH, 1, vx + 2, y + 2, vw - 4, listH - 4, true, 1);
 		_whitelistScroll.setClip(g, vx + 2, y + 2, vw - 4, listH - 4);
+		int curY = y + 2;
 		for (int i = 0; i < _whitelistEntries.Count; i++)
 		{
-			int ry = y + 2 + i * rowH;
 			WhitelistEntry e = _whitelistEntries[i];
+			List<string> ipLines = BuildWhitelistIpDisplayLines(e);
+			int cardH = 33 + System.Math.Max(1, ipLines.Count) * 12 + 4;
+			int ry = curY;
 			bool sel = (i == _selectedWhitelistIdx || (!string.IsNullOrEmpty(_targetCharOrUser) && string.Equals(e.username, _targetCharOrUser, StringComparison.OrdinalIgnoreCase)));
+
 			if (e.hasIpConflict)
 			{
-				g.fillRoundRectAlpha(vx + 3, ry, vw - 6, rowH - 2, 4, 0x4A1218, 0.96f);
+				g.fillRoundRectAlpha(vx + 3, ry, vw - 6, cardH, 4, 0x4A1218, 0.96f);
 				g.setColor(0xFF4D4F);
-				g.drawRoundRect(vx + 3, ry, vw - 6, rowH - 2, 4, 4);
-				string line1 = "[TRÙNG IP] " + e.username + " (" + e.charName + ")";
-				string line2 = !string.IsNullOrEmpty(e.conflictSummary)
-					? e.conflictSummary
-					: ("GKK: " + NinjaUtil.numberToString(e.coinGkk.ToString()) + " | IP: " + e.lastIp);
-				mFont.tahoma_7b_red.drawString(g, TrimText(line1, textMaxW), vx + 6, ry + 3, 0);
-				mFont.tahoma_7_red.drawString(g, TrimText(line2, textMaxW), vx + 6, ry + 15, 0);
-				g.fillRoundRectAlpha(revokeX, ry + 5, revokeW, revokeH, 4, 0xA61D24, 0.98f);
+				g.drawRoundRect(vx + 3, ry, vw - 6, cardH, 4, 4);
+
+				string header = "[TRÙNG IP] " + e.username + " (" + e.charName + ")";
+				if (!string.IsNullOrEmpty(e.ownerNote))
+				{
+					header += " - " + e.ownerNote;
+				}
+				mFont.tahoma_7b_red.drawString(g, TrimText(header, headerMaxW), vx + 6, ry + 4, 0);
+
+				g.fillRoundRectAlpha(revokeX, ry + 3, revokeW, revokeH, 4, 0xA61D24, 0.98f);
 				g.setColor(0xFF7875);
-				g.drawRoundRect(revokeX, ry + 5, revokeW, revokeH, 4, 4);
-				mFont.tahoma_7b_white.drawStringVCenter(g, "Thu hồi", revokeX + revokeW / 2, ry + 5, revokeH, mFont.CENTER);
+				g.drawRoundRect(revokeX, ry + 3, revokeW, revokeH, 4, 4);
+				mFont.tahoma_7b_white.drawStringVCenter(g, vw < 150 ? "Huỷ" : "Thu hồi", revokeX + revokeW / 2, ry + 3, revokeH, mFont.CENTER);
 			}
 			else
 			{
-				g.fillRoundRectAlpha(vx + 3, ry, vw - 6, rowH - 2, 4, sel ? 0x4A3214 : Paint.OBSIDIAN_HEADER_BG, 0.92f);
-				if (sel)
+				g.fillRoundRectAlpha(vx + 3, ry, vw - 6, cardH, 4, sel ? 0x4A3214 : Paint.OBSIDIAN_HEADER_BG, 0.92f);
+				g.setColor(sel ? 0xE8BC58 : 0x3A4A63);
+				g.drawRoundRect(vx + 3, ry, vw - 6, cardH, 4, 4);
+
+				string header = (i + 1) + ". " + e.username + " (" + e.charName + ")";
+				if (!string.IsNullOrEmpty(e.ownerNote))
 				{
-					g.setColor(0xE8BC58);
-					g.drawRoundRect(vx + 3, ry, vw - 6, rowH - 2, 4, 4);
+					header += " - " + e.ownerNote;
 				}
-				string line1 = (i + 1) + ". " + e.username + " (" + e.charName + ") - " + e.ownerNote;
-				string line2 = "GKK: " + NinjaUtil.numberToString(e.coinGkk.ToString()) + " | Coin: " + NinjaUtil.numberToString(e.coin.ToString()) + " | IP: " + e.lastIp;
-				mFont.tahoma_7b_yellow.drawString(g, TrimText(line1, textMaxW), vx + 6, ry + 3, 0);
-				mFont.tahoma_7_grey.drawString(g, TrimText(line2, textMaxW), vx + 6, ry + 15, 0);
-				PaintOcdBtn(g, "Thu hồi", revokeX, ry + 5, revokeW, revokeH, false);
+				mFont.tahoma_7b_yellow.drawString(g, TrimText(header, headerMaxW), vx + 6, ry + 4, 0);
+				PaintOcdBtn(g, vw < 150 ? "Huỷ" : "Thu hồi", revokeX, ry + 3, revokeW, revokeH, false);
 			}
+
+			string meta = (e.activated ? "KH: Đã KH" : "KH: Chưa KH")
+				+ " | GKK: " + NinjaUtil.numberToString(e.coinGkk.ToString())
+				+ " | Coin: " + NinjaUtil.numberToString(e.coin.ToString());
+			(e.activated ? mFont.tahoma_7_grey : mFont.tahoma_7_yellow).drawString(g, TrimText(meta, fullLineMaxW), vx + 6, ry + 20, 0);
+
+			for (int k = 0; k < ipLines.Count; k++)
+			{
+				string rawLine = ipLines[k];
+				bool isConflict = rawLine.Length > 0 && rawLine[0] == '!';
+				string disp = (isConflict ? "! " : "- ") + (rawLine.Length > 1 ? rawLine.Substring(1) : rawLine);
+				mFont ipFont = isConflict ? mFont.tahoma_7_red : mFont.tahoma_7_white;
+				ipFont.drawString(g, TrimText(disp, fullLineMaxW), vx + 6, ry + 33 + k * 12, 0);
+			}
+
+			curY += cardH + 4;
 		}
 		GameScr.resetTranslate(g);
 	}
@@ -1532,13 +2061,20 @@ public class AdminPanel : IActionListener
 		{
 			int bx, bw;
 			SystemButtonRect(vx, vw, i, out bx, out bw);
-			string label = bw < 30 ? (i == 0 ? "TK" : (i == 1 ? "GC" : "Reset")) : SystemTitles[i];
+			string label = bw < 36
+				? (i == 0 ? "TK" : (i == 1 ? "GC" : (i == 2 ? "RS" : "Top")))
+				: SystemTitles[i];
 			PaintOcdBtn(g, label, bx, y, bw, 18, _sysSubMode == i);
 		}
 		y += 21;
 		if (_sysSubMode == 2)
 		{
 			PaintAdminReset(g, vx, y, vw, vy + vh);
+			return;
+		}
+		if (_sysSubMode == 3)
+		{
+			PaintAdminRace(g, vx, y, vw, vy + vh);
 			return;
 		}
 
@@ -1570,6 +2106,153 @@ public class AdminPanel : IActionListener
 			y += 21;
 			PaintOcdBtn(g, "TẠO NHANH GIFTCODE", vx, y, vw, 21, true);
 			PaintLogArea(g, vx, y + 23, vw, System.Math.Max(20, vy + vh - (y + 23)));
+		}
+	}
+
+	private static void PaintAdminRace(mGraphics g, int vx, int y, int vw, int bottom)
+	{
+		int halfW = (vw - 4) / 2;
+		PaintOcdBtn(g, "Top Level", vx, y, halfW, 17, _raceTypeIdx == 0);
+		PaintOcdBtn(g, "Top Dame", vx + halfW + 4, y, vw - halfW - 4, 17, _raceTypeIdx == 1);
+		y += 19;
+
+		int r = _raceTypeIdx;
+		string stName = (_raceStatus[r] == 1) ? "Đã chốt" : ((_raceStatus[r] == 2) ? "Đã đóng" : "Đang đua");
+		int cap = (r == 0) ? 10 : 18;
+		string countText = (_raceStatus[r] == 0)
+			? ("Live: " + _raceTotalSlots[r] + "/" + cap)
+			: ("Nhận: " + _raceClaimedCount[r] + "/" + _raceTotalSlots[r]);
+		string statusLine = _raceLoaded[r]
+			? ("Mùa " + _raceSeasonId[r] + " | " + stName + " | " + countText)
+			: "Bấm [Xem DS] để tải trạng thái Đua Top...";
+		g.fillRoundRectAlpha(vx, y, vw, 15, 4, Paint.OBSIDIAN_SLOT_BG, 0.94f);
+		g.setColor(_raceStatus[r] == 1 ? 0xD8AD52 : 0x41526B);
+		g.drawRoundRect(vx, y, vw, 15, 4, 4);
+		(_raceStatus[r] == 1 ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white)
+			.drawStringVCenter(g, PhucLoi.TrimText(statusLine, vw - 8), vx + vw / 2, y, 15, mFont.CENTER);
+		y += 17;
+
+		int saveW = 40;
+		PaintFieldBox(g, "TB:", _raceBannerInput[r], "Banner mặc định", vx, y, vw - saveW - 3, 18);
+		PaintOcdBtn(g, "Lưu", vx + vw - saveW, y, saveW, 18, false);
+		y += 20;
+
+		int b1W = (vw - 6) * 30 / 100;
+		int b2W = (vw - 6) * 38 / 100;
+		int b3W = vw - 6 - b1W - b2W;
+		PaintOcdBtn(g, "Xem DS", vx, y, b1W, 18, false);
+		PaintOcdBtn(g, "Chốt & Mở", vx + b1W + 3, y, b2W, 18, _raceStatus[r] == 0);
+		PaintOcdBtn(g, "Hoàn tác", vx + b1W + b2W + 6, y, b3W, 18, _raceStatus[r] == 1 && _raceClaimedCount[r] == 0);
+		y += 20;
+
+		PaintOcdBtn(g, "Đóng SK", vx, y, halfW, 18, _raceStatus[r] != 2);
+		PaintOcdBtn(g, "Mở Mùa Mới", vx + halfW + 4, y, vw - halfW - 4, 18, _raceStatus[r] == 2);
+		y += 20;
+
+		if (bottom - y >= 18)
+		{
+			PaintLogArea(g, vx, y, vw, bottom - y);
+		}
+	}
+
+	private static void UpdateAdminRace(int vx, int y, int vw, int bottom)
+	{
+		int halfW = (vw - 4) / 2;
+		if (IsTap(vx, y, halfW, 17))
+		{
+			if (_raceTypeIdx != 0)
+			{
+				_raceTypeIdx = 0;
+				_logScroll.clear();
+			}
+			Service.gI().sendAdminRaceOp(0, 0, string.Empty, false);
+			return;
+		}
+		if (IsTap(vx + halfW + 4, y, vw - halfW - 4, 17))
+		{
+			if (_raceTypeIdx != 1)
+			{
+				_raceTypeIdx = 1;
+				_logScroll.clear();
+			}
+			Service.gI().sendAdminRaceOp(0, 1, string.Empty, false);
+			return;
+		}
+		y += 19 + 17;
+
+		int r = _raceTypeIdx;
+		string raceName = (r == 0) ? "Đua Top Level 160" : "Đua Top Dame 6 Phái";
+		int saveW = 40;
+		if (IsTap(vx, y, vw - saveW - 3, 18))
+		{
+			OpenInput("Nhập dòng Banner cho " + raceName + " (để trống = mặc định)", _raceBannerInput[r], TField.INPUT_TYPE_ANY, ACT_INPUT_RACE_BANNER);
+			return;
+		}
+		if (IsTap(vx + vw - saveW, y, saveW, 18))
+		{
+			Service.gI().sendAdminRaceOp(5, (sbyte)r, _raceBannerInput[r], false);
+			return;
+		}
+		y += 20;
+
+		int b1W = (vw - 6) * 30 / 100;
+		int b2W = (vw - 6) * 38 / 100;
+		int b3W = vw - 6 - b1W - b2W;
+		if (IsTap(vx, y, b1W, 18))
+		{
+			Service.gI().sendAdminRaceOp(0, (sbyte)r, string.Empty, false);
+			return;
+		}
+		if (IsTap(vx + b1W + 3, y, b2W, 18))
+		{
+			Command yes = new Command("Chốt & Mở", _listener, ACT_CONFIRM_RACE_LOCK, (sbyte)r);
+			Command no = new Command(mResources.CANCEL, GameCanvas.gI(), 8882, null);
+			GameCanvas.startYesNoDlg(
+				"Xác nhận CHỐT TOP & MỞ NHẬN cho " + raceName + " (Mùa " + _raceSeasonId[r] + ")?\n"
+					+ "Hệ thống sẽ đóng đinh danh sách đạt giải và thông báo toàn máy chủ.",
+				yes, no);
+			return;
+		}
+		if (IsTap(vx + b1W + b2W + 6, y, b3W, 18))
+		{
+			Command yes = new Command("Hoàn tác", _listener, ACT_CONFIRM_RACE_UNDO, (sbyte)r);
+			Command no = new Command(mResources.CANCEL, GameCanvas.gI(), 8882, null);
+			GameCanvas.startYesNoDlg(
+				"Xác nhận HOÀN TÁC CHỐT " + raceName + " về trạng thái [Đang đua]?\n"
+					+ "(Chỉ thực hiện được khi chưa có nhân vật nào bấm Nhận thưởng)",
+				yes, no);
+			return;
+		}
+		y += 20;
+
+		if (IsTap(vx, y, halfW, 18))
+		{
+			Command yes = new Command("Đóng SK", _listener, ACT_CONFIRM_RACE_CLOSE, (sbyte)r);
+			Command no = new Command(mResources.CANCEL, GameCanvas.gI(), 8882, null);
+			GameCanvas.startYesNoDlg(
+				"Xác nhận ĐÓNG sự kiện " + raceName + " (Mùa " + _raceSeasonId[r] + ")?\n"
+					+ "Đã nhận: " + _raceClaimedCount[r] + "/" + _raceTotalSlots[r] + ". Sau khi đóng không thể bấm Nhận nữa.",
+				yes, no);
+			return;
+		}
+		if (IsTap(vx + halfW + 4, y, vw - halfW - 4, 18))
+		{
+			int unclaimed = System.Math.Max(0, _raceTotalSlots[r] - _raceClaimedCount[r]);
+			string warn = (_raceStatus[r] != 0 && unclaimed > 0)
+				? ("\nCẢNH BÁO: Mùa hiện tại còn " + unclaimed + " suất CHƯA NHẬN quà!")
+				: string.Empty;
+			Command yes = new Command("Mở mùa mới", _listener, ACT_CONFIRM_RACE_NEW_SEASON, (sbyte)r);
+			Command no = new Command(mResources.CANCEL, GameCanvas.gI(), 8882, null);
+			GameCanvas.startYesNoDlg(
+				"Xác nhận MỞ MÙA MỚI (Mùa " + (_raceSeasonId[r] + 1) + ") cho " + raceName + "?" + warn,
+				yes, no);
+			return;
+		}
+		y += 20;
+
+		if (bottom - y >= 18)
+		{
+			UpdateLogScrollArea(vx, y, vw, bottom - y);
 		}
 	}
 
@@ -1646,6 +2329,7 @@ public class AdminPanel : IActionListener
 		{
 			return;
 		}
+		EnsureDetailWrappedForWidth(w);
 		g.fillRoundRectAlpha(x, y, w, h, 6, Paint.OBSIDIAN_SLOT_BG, 0.94f);
 		g.setColor(0x3B4961);
 		g.drawRoundRect(x, y, w, h, 6, 6);
@@ -1758,10 +2442,14 @@ public class AdminPanel : IActionListener
 		return false;
 	}
 
-	private static void OpenInput(string prompt, string initialValue, int inputType, int actionId)
+	private static void OpenInput(string prompt, string initialValue, int inputType, int actionId, int maxLen = 500)
 	{
 		Command ok = new Command(mResources.ACCEPT, _listener, actionId, null);
 		GameCanvas.inputDlg.show(prompt, ok, inputType);
+		if (maxLen > 500)
+		{
+			GameCanvas.inputDlg.tfInput.setMaxTextLenght(maxLen);
+		}
 		GameCanvas.inputDlg.tfInput.setText(initialValue ?? string.Empty);
 		if (!Main.isPC)
 		{
@@ -1909,6 +2597,14 @@ public class AdminPanel : IActionListener
 				_aucQueueId = (int)ParsePositiveLong(txt, _aucQueueId, 2000000000L);
 				GameCanvas.endDlg();
 				break;
+			case ACT_INPUT_RACE_BANNER:
+				_raceBannerInput[_raceTypeIdx] = txt;
+				GameCanvas.endDlg();
+				break;
+			case ACT_INPUT_ACTIVATE_TARGETS:
+				_activateTargetsInput = txt;
+				GameCanvas.endDlg();
+				break;
 			case ACT_CONFIRM_DEPOSIT:
 				GameCanvas.endDlg();
 				Service.gI().sendAdminDepositCoin(_targetCharOrUser, _depositCoinAmount, _depositAddTongNap);
@@ -1966,6 +2662,46 @@ public class AdminPanel : IActionListener
 					Service.gI().sendAdminAuctionQueueOp(_aucQueueId, 4);
 				}
 				break;
+			case ACT_CONFIRM_RACE_LOCK:
+				GameCanvas.endDlg();
+				Service.gI().sendAdminRaceOp(1, (p is sbyte rl) ? rl : (sbyte)_raceTypeIdx, string.Empty, false);
+				break;
+			case ACT_CONFIRM_RACE_FORCE_LOCK:
+				GameCanvas.endDlg();
+				Service.gI().sendAdminRaceOp(1, (p is sbyte rfl) ? rfl : (sbyte)_raceTypeIdx, string.Empty, true);
+				break;
+			case ACT_CONFIRM_RACE_UNDO:
+				GameCanvas.endDlg();
+				Service.gI().sendAdminRaceOp(3, (p is sbyte ru) ? ru : (sbyte)_raceTypeIdx, string.Empty, false);
+				break;
+			case ACT_CONFIRM_RACE_CLOSE:
+				GameCanvas.endDlg();
+				Service.gI().sendAdminRaceOp(2, (p is sbyte rc) ? rc : (sbyte)_raceTypeIdx, string.Empty, false);
+				break;
+			case ACT_CONFIRM_RACE_NEW_SEASON:
+				GameCanvas.endDlg();
+				Service.gI().sendAdminRaceOp(4, (p is sbyte rn) ? rn : (sbyte)_raceTypeIdx, string.Empty, false);
+				break;
+			case ACT_CONFIRM_ACTIVATE_BATCH:
+			{
+				GameCanvas.endDlg();
+				string batchAct = (p as string) ?? _activateTargetsInput;
+				if (!string.IsNullOrEmpty(batchAct))
+				{
+					Service.gI().sendAdminAccountActivation(1, batchAct);
+				}
+				break;
+			}
+			case ACT_CONFIRM_DEACTIVATE_BATCH:
+			{
+				GameCanvas.endDlg();
+				string batchDeact = (p as string) ?? _activateTargetsInput;
+				if (!string.IsNullOrEmpty(batchDeact))
+				{
+					Service.gI().sendAdminAccountActivation(2, batchDeact);
+				}
+				break;
+			}
 		}
 	}
 }

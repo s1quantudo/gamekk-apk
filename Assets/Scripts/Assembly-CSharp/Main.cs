@@ -27,6 +27,9 @@ public class Main : MonoBehaviour
 
     // Tách riêng tracking để tránh duplicate event
     private bool wasMouseDown = false;
+    private int lastScreenW = -1;
+    private int lastScreenH = -1;
+    private Rect lastSafeArea = default(Rect);
 
     public const int ORIENTATION_LANDSCAPE_LEFT = 0;
     public const int ORIENTATION_LANDSCAPE_RIGHT = 1;
@@ -95,6 +98,11 @@ public class Main : MonoBehaviour
             Screen.orientation = ScreenOrientation.LandscapeLeft;
     }
 
+    public static int GetMobileOrientationMode()
+    {
+        return LoadMobileOrientationMode();
+    }
+
     public static void ApplyMobileOrientation()
     {
         ApplyMobileOrientationDirect(LoadMobileOrientationMode());
@@ -102,6 +110,7 @@ public class Main : MonoBehaviour
 
     public static void SetMobileOrientationMode(int mode)
     {
+        if (X6Manager.IsResetting) return;
         RMS.saveRMSInt("mobileOrientationMode", NormalizeOrientationMode(mode));
         ApplyMobileOrientation();
     }
@@ -204,11 +213,15 @@ public class Main : MonoBehaviour
         // Tăng fixedDeltaTime để FixedUpdate không chạy quá thường (mặc định 0.02 = 50/s)
         // Đổi thành ~33ms = 30/s, đồng bộ với targetFrameRate
         Time.fixedDeltaTime = 0.033f;
+        lastScreenW = Screen.width;
+        lastScreenH = Screen.height;
+        lastSafeArea = Screen.safeArea;
         started = true;
     }
 
     public static void SavePcResolution(int sw, int sh)
     {
+        if (X6Manager.IsResetting) return;
         if (sw <= 0 || sh <= 0)
         {
             sw = 1024;
@@ -228,13 +241,10 @@ public class Main : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    public static void LoadPcResolution(out int sw, out int sh)
+    public static void GetSavedPcResolution(out int sw, out int sh)
     {
         sw = PlayerPrefs.GetInt("pc_screen_w", -1);
         sh = PlayerPrefs.GetInt("pc_screen_h", -1);
-
-        // Tự migrate dữ liệu cũ nếu trước đó đã lưu nhầm bằng RMS.saveRMSInt.
-        // Dữ liệu cũ có thể bị tràn byte nên chỉ dùng khi còn hợp lệ.
         if (sw <= 0 || sh <= 0)
         {
             int oldW = RMS.loadRMSInt("screenW");
@@ -245,12 +255,16 @@ public class Main : MonoBehaviour
                 sh = oldH;
             }
         }
-
         if (!IsValidPcResolution(sw, sh))
         {
             sw = 1024;
             sh = 600;
         }
+    }
+
+    public static void LoadPcResolution(out int sw, out int sh)
+    {
+        GetSavedPcResolution(out sw, out sh);
         SavePcResolution(sw, sh);
     }
 
@@ -288,10 +302,52 @@ public class Main : MonoBehaviour
         }
     }
 
+    private void CheckScreenMetricsChanged()
+    {
+        int sw = Screen.width;
+        int sh = Screen.height;
+        if (sw <= 0 || sh <= 0) return;
+        Rect sa = Screen.safeArea;
+        bool sizeChanged = (sw != lastScreenW || sh != lastScreenH);
+        bool safeAreaChanged = !isPC && (
+            Mathf.Abs(sa.x - lastSafeArea.x) >= 1f
+            || Mathf.Abs(sa.y - lastSafeArea.y) >= 1f
+            || Mathf.Abs(sa.width - lastSafeArea.width) >= 1f
+            || Mathf.Abs(sa.height - lastSafeArea.height) >= 1f);
+        if (sizeChanged || safeAreaChanged)
+        {
+            lastScreenW = sw;
+            lastScreenH = sh;
+            lastSafeArea = sa;
+            X6Manager.SyncScreenMetricsAllTabs();
+        }
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus || !started || X6Manager.IsResetting) return;
+        NsoFPS.ReapplyRuntime();
+        if (!isPC)
+        {
+            ApplyMobileOrientation();
+        }
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus || !started || X6Manager.IsResetting) return;
+        NsoFPS.ReapplyRuntime();
+        if (!isPC)
+        {
+            ApplyMobileOrientation();
+        }
+    }
+
     // Update: mouse input + network drain — chạy đúng 1 lần/frame, KHÔNG dùng Event.current
     private void Update()
     {
         if (!started || canvas == null) return;
+        CheckScreenMetricsChanged();
         checkMouseInput();
         X6Manager.UpdateNetworkAll();
     }
@@ -507,29 +563,31 @@ public class Main : MonoBehaviour
             return;
         }
 
+        int zoom = X6Manager.GetActiveZoomLevel();
+
         if (Input.GetMouseButtonDown(0))
         {
             Vector3 mp = Input.mousePosition;
-            int x = (int)(mp.x / mGraphics.zoomLevel);
-            int y = (int)((Screen.height - mp.y) / mGraphics.zoomLevel);
+            int x = (int)(mp.x / zoom);
+            int y = (int)((Screen.height - mp.y) / zoom);
             X6Manager.PointerPressed(x, y);
-            lastMousePos.Set(mp.x / mGraphics.zoomLevel, mp.y / mGraphics.zoomLevel);
+            lastMousePos.Set(mp.x / zoom, mp.y / zoom);
             wasMouseDown = true;
         }
         else if (Input.GetMouseButton(0) && wasMouseDown)
         {
             Vector3 mp = Input.mousePosition;
-            int x = (int)(mp.x / mGraphics.zoomLevel);
-            int y = (int)((Screen.height - mp.y) / mGraphics.zoomLevel);
+            int x = (int)(mp.x / zoom);
+            int y = (int)((Screen.height - mp.y) / zoom);
             X6Manager.PointerDragged(x, y);
-            lastMousePos.Set(mp.x / mGraphics.zoomLevel, mp.y / mGraphics.zoomLevel);
+            lastMousePos.Set(mp.x / zoom, mp.y / zoom);
         }
         else if (Input.GetMouseButtonUp(0) && wasMouseDown)
         {
             Vector3 mp = Input.mousePosition;
             X6Manager.PointerReleased(
-                (int)(mp.x / mGraphics.zoomLevel),
-                (int)((Screen.height - mp.y) / mGraphics.zoomLevel));
+                (int)(mp.x / zoom),
+                (int)((Screen.height - mp.y) / zoom));
             wasMouseDown = false;
         }
     }

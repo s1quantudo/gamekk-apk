@@ -3802,6 +3802,34 @@ public class Service
 		finally { if (message != null) message.cleanup(); }
 	}
 
+	public void sendHoatDongClaimTopLevel()
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(2);
+			message.writer().writeByte(5);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
+	public void sendHoatDongClaimTopDame()
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(2);
+			message.writer().writeByte(6);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
 	public void requestHoatDongData(int tab, int sub)
 	{
 		requestHoatDongAll();
@@ -4081,6 +4109,22 @@ public class Service
 		finally { if (message != null) message.cleanup(); }
 	}
 
+	public void sendAdminAccountActivation(sbyte subOp, string targetsRaw)
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(Cmd.ADMIN_PANEL_FEATURE);
+			message.writer().writeByte(11); // ACT_ACCOUNT_ACTIVATION
+			message.writer().writeByte(subOp);
+			message.writer().writeUTF(targetsRaw ?? string.Empty);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
 	public void sendAdminSystemAccount(sbyte sysOp, string param1, string param2, int intParam1, int intParam2, bool flagParam = true)
 	{
 		Message message = null;
@@ -4190,6 +4234,24 @@ public class Service
 			message.writer().writeByte(4);
 			message.writer().writeInt(queueId);
 			message.writer().writeByte(queueAct);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
+	public void sendAdminRaceOp(sbyte subOp, sbyte raceType, string textParam, bool flagParam)
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(Cmd.ADMIN_PANEL_FEATURE);
+			message.writer().writeByte(10); // ACT_RACE_ADMIN
+			message.writer().writeByte(subOp);
+			message.writer().writeByte(raceType);
+			message.writer().writeUTF(textParam ?? string.Empty);
+			message.writer().writeBoolean(flagParam);
 			session.sendMessage(message);
 		}
 		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }

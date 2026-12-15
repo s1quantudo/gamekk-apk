@@ -29,7 +29,11 @@ public class MotherCanvas
 		mSystem.setScale();
 		w = getWidth();
 		h = getHeight();
-		int num = RMS.loadRMSInt("lastZoomlevel");
+		int num = global::mGraphics.zoomLevel;
+		if (num < 1 || num > 4)
+		{
+			num = RMS.loadRMSInt("lastZoomlevel");
+		}
 		bool flag = num >= 1 && num <= 4;
 		if (flag)
 		{
@@ -66,6 +70,8 @@ public class MotherCanvas
 		{
 			Main.main.doClearRMS();
 		}
+		addR = 0;
+		addL = 0;
 		if (mGraphics.zoomLevel == 3)
 		{
 			addR = 1;
@@ -75,6 +81,26 @@ public class MotherCanvas
 		{
 			addR = 0;
 			addL = 1;
+		}
+	}
+
+	public void RecalculateSize()
+	{
+		w = getWidth();
+		h = getHeight();
+		if (zoomLevel < 1)
+		{
+			zoomLevel = (mGraphics.zoomLevel >= 1) ? mGraphics.zoomLevel : 1;
+		}
+		if (zoomLevel > 1)
+		{
+			newWidth = w / zoomLevel + 2;
+			newHeight = h / zoomLevel + 2;
+		}
+		else
+		{
+			newWidth = w;
+			newHeight = h;
 		}
 	}
 

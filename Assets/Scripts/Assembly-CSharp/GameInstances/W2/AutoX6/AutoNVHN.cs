@@ -26,12 +26,17 @@ namespace W2.AutoX6
             textNpc = new String[] { "Hôm nay con đã làm hết nhiệm vụ ta giao. Hãy quay lại vào ngày hôm sau.", "Đây là lần nhận nhiệm vụ thứ ", " trong ngày hôm nay. Mỗi ngày được nhận tối đa 20 lần con nhé." };
         }
 
+        private const string TEXT_DONE_20 = "Con đã hoàn thành đủ 20 nhiệm vụ hằng ngày hôm nay rồi.";
+
         public static void checkText(String var0)
         {
-            UnityEngine.Debug.LogError("Check text " + var0);
+            if (string.IsNullOrEmpty(var0))
+            {
+                return;
+            }
 
-            // Kiểm tra chuỗi đầu tiên
-            if (var0.Equals(textNpc[0]))
+            // Kiểm tra chuỗi hoàn thành hết nhiệm vụ ngày
+            if (var0.Equals(textNpc[0]) || var0.Equals(TEXT_DONE_20))
             {
                 countNv = 21;
                 Clock.CancelLock();
@@ -168,9 +173,11 @@ namespace W2.AutoX6
                             Handle.Paint("Nhiệm vụ " + countNv + "/20:" + this.taskOder.count + "/" + this.taskOder.maxCount + " " + mobName);
                             start = false;
                         }
+                        return;
                     }
 
                 }
+                Go(1, -2);
 
             }
             else
@@ -185,6 +192,14 @@ namespace W2.AutoX6
             lock (objSleep)
             {
                 Monitor.Wait(objSleep, milisSeconds);
+            }
+        }
+
+        public static void WakeSleep()
+        {
+            lock (objSleep)
+            {
+                Monitor.PulseAll(objSleep);
             }
         }
         public override string ToString()
