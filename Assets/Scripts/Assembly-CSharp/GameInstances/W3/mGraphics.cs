@@ -351,6 +351,14 @@ public class mGraphics
         EndClipIfNeeded();
     }
 
+    public bool drawGkkDamage(string text, int x, int y, int colorCode, int flyState)
+    {
+        return global::GkkDamageFont.Paint(
+            zoomLevel, isTranslate, translateX, translateY,
+            isClip, clipX, clipY, clipW, clipH, clipTX, clipTY,
+            text, x, y, colorCode, flyState);
+    }
+
     public void drawTextureRegionTinted(Texture2D tex, float x, float y, float w, float h, float u0, float v0, float uSpan, float vSpan, Color tint)
     {
         if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;

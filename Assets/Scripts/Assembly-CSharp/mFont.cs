@@ -28,6 +28,12 @@ public class mFont
 
 	public static int FATAL_ME = 8;
 
+	public static int PVP_NORMAL = 9;
+
+	public static int PVP_FATAL = 10;
+
+	public static int PVP_MISS = 11;
+
 	private int space;
 
 	private Image imgFont;

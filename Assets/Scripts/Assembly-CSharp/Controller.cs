@@ -1022,16 +1022,16 @@ public class Controller : IMessageHandler
 				num12 += num13;
 				if (num12 == 0)
 				{
-					GameScr.startFlyText(string.Empty, obj4.cx, obj4.cy - obj4.ch, 0, -2, mFont.MISS);
+					GameScr.startFlyText(string.Empty, obj4.cx, obj4.cy - obj4.ch, 0, -2, mFont.PVP_MISS);
 				}
 				else if (num12 < 0)
 				{
 					num12 *= -1;
-					GameScr.startFlyText("-" + num12, obj4.cx, obj4.cy - obj4.ch, 0, -2, mFont.FATAL);
+					GameScr.startFlyText("-" + num12, obj4.cx, obj4.cy - obj4.ch, 0, -2, mFont.PVP_FATAL);
 				}
 				else
 				{
-					GameScr.startFlyText("-" + num12, obj4.cx, obj4.cy - obj4.ch, 0, -2, mFont.ORANGE);
+					GameScr.startFlyText("-" + num12, obj4.cx, obj4.cy - obj4.ch, 0, -2, mFont.PVP_NORMAL);
 				}
 				break;
 			}
@@ -1139,6 +1139,10 @@ public class Controller : IMessageHandler
 				Char.getMyChar().cy = msg.reader().readShort();
 				Char.getMyChar().cxSend = Char.getMyChar().cx;
 				Char.getMyChar().cySend = Char.getMyChar().cy;
+				Char.getMyChar().cvx = 0;
+				Char.getMyChar().cvy = 0;
+				Char.getMyChar().statusMe = 1;
+				Service.gI().syncLastMove(Char.getMyChar().cx, Char.getMyChar().cy);
 				break;
 			case -29:
 				messageNotLogin(msg);
@@ -5613,8 +5617,13 @@ public class Controller : IMessageHandler
 					}
 					Char.getMyChar().cx = msg.reader().readShort();
 					Char.getMyChar().cy = msg.reader().readShort();
+					Char.getMyChar().cxSend = Char.getMyChar().cx;
+					Char.getMyChar().cySend = Char.getMyChar().cy;
+					Char.getMyChar().cvx = 0;
+					Char.getMyChar().cvy = 0;
 					Char.getMyChar().statusMe = 1;
 					Char.getMyChar().isLockMove = true;
+					Service.gI().syncLastMove(Char.getMyChar().cx, Char.getMyChar().cy);
 					ServerEffect.addServerEffectWithTime(76, Char.getMyChar(), effect3.timeLenght);
 				}
 				else if (effect3.template.type == 1)
@@ -5630,9 +5639,14 @@ public class Controller : IMessageHandler
 					}
 					Char.getMyChar().cx = msg.reader().readShort();
 					Char.getMyChar().cy = msg.reader().readShort();
+					Char.getMyChar().cxSend = Char.getMyChar().cx;
+					Char.getMyChar().cySend = Char.getMyChar().cy;
+					Char.getMyChar().cvx = 0;
+					Char.getMyChar().cvy = 0;
 					Char.getMyChar().statusMe = 1;
 					Char.getMyChar().isLockMove = true;
 					Char.getMyChar().isLockAttack = true;
+					Service.gI().syncLastMove(Char.getMyChar().cx, Char.getMyChar().cy);
 				}
 				else if (effect3.template.type == 3)
 				{
@@ -5643,8 +5657,13 @@ public class Controller : IMessageHandler
 					}
 					Char.getMyChar().cx = msg.reader().readShort();
 					Char.getMyChar().cy = msg.reader().readShort();
+					Char.getMyChar().cxSend = Char.getMyChar().cx;
+					Char.getMyChar().cySend = Char.getMyChar().cy;
+					Char.getMyChar().cvx = 0;
+					Char.getMyChar().cvy = 0;
 					Char.getMyChar().statusMe = 1;
 					Char.isLockKey = true;
+					Service.gI().syncLastMove(Char.getMyChar().cx, Char.getMyChar().cy);
 					ServerEffect.addServerEffectWithTime(43, Char.getMyChar(), effect3.timeLenght);
 				}
 				break;

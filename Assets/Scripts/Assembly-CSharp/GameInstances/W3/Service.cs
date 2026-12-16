@@ -581,6 +581,12 @@ public class Service
 		}
 	}
 
+	public void syncLastMove(int x, int y)
+	{
+		xx = x;
+		yy = y;
+	}
+
 	public void charMove(int xSend, int ySend)
     {
         try

@@ -326,7 +326,7 @@ namespace W2.AutoX6
         protected void Attack(int templateId, int mobID)
         {
             Char myChar = Char.getMyChar();
-            if (myChar == null || myChar.myskill == null)
+            if (myChar == null || myChar.myskill == null || myChar.isLockAttack || myChar.isLockMove || Char.isLockKey)
             {
                 return;
             }

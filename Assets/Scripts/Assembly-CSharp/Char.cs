@@ -1582,9 +1582,13 @@ public class Char : MainObject
 	{
 		if (me && cHP > 0)
 		{
+			if (isLockMove || Char.isLockKey)
+			{
+				return;
+			}
 			int distance = getDistance(cxSend, cx);
 			int distance2 = getDistance(cySend, cy);
-			if ((distance > 0 || distance2 > 0) && mSystem.currentTimeMillis() - timeSendmove >= 250 || Handle.isHackGiay)
+			if ((distance > 0 || distance2 > 0) && (mSystem.currentTimeMillis() - timeSendmove >= 250 || Handle.isHackGiay))
 			{
 				isSendMove = true;
 			}
@@ -5417,6 +5421,10 @@ public class Char : MainObject
 	public static bool Move(int cxSend, int cySend)
     {
         Char @char = getMyChar();
+        if (@char == null || @char.isLockMove || Char.isLockKey)
+        {
+            return false;
+        }
         if (cxSend == -1)
         {
             cxSend = @char.cx;
@@ -5450,6 +5458,10 @@ public class Char : MainObject
         Service.gI().charMove(cxSend, cySend);
         @char.cx = (@char.cxSend = cxSend);
         @char.cy = (@char.cySend = cySend);
+        @char.cvx = 0;
+        @char.cvy = 0;
+        @char.statusMe = 1;
+        @char.timeSendmove = mSystem.currentTimeMillis();
         return true;
     }
 
@@ -13259,12 +13271,12 @@ public class Char : MainObject
 			}
 			else
 			{
-				GameScr.startFlyText(string.Empty, cx, cy - ch, 0, -2, mFont.MISS);
+				GameScr.startFlyText(string.Empty, cx, cy - ch, 0, -2, mFont.PVP_MISS);
 			}
 		}
 		else
 		{
-			GameScr.startFlyText("-" + HPShow, cx, cy - ch, 0, -2, mFont.RED);
+			GameScr.startFlyText("-" + HPShow, cx, cy - ch, 0, -2, me ? mFont.RED : mFont.PVP_NORMAL);
 		}
 		if (HPShow > 0)
 		{

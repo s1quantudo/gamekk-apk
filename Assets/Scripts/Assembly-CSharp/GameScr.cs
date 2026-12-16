@@ -2200,14 +2200,14 @@ public class GameScr : mScreen, IChatable, IActionListener
 		isItemNearMe = false;
 		typeLucky_Draw = 0;
 		indexBijuuMenu = 0;
-		flyTextX = new int[5];
-		flyTextY = new int[5];
-		flyTextDx = new int[5];
-		flyTextDy = new int[5];
-		flyTextState = new int[5];
-		flyTextString = new string[5];
-		flyTextColor = new int[8];
-		for (int i = 0; i < 5; i++)
+		flyTextX = new int[20];
+		flyTextY = new int[20];
+		flyTextDx = new int[20];
+		flyTextDy = new int[20];
+		flyTextState = new int[20];
+		flyTextString = new string[20];
+		flyTextColor = new int[20];
+		for (int i = 0; i < 20; i++)
 		{
 			flyTextState[i] = -1;
 		}
@@ -7246,7 +7246,6 @@ public class GameScr : mScreen, IChatable, IActionListener
 			}
 		}
 		GameCanvas.debug("PA9", 1);
-		paintFlyText(g);
 		paintLanterns(g);
 		paintSplash(g);
 		GameCanvas.debug("PA10", 1);
@@ -7327,6 +7326,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			}
 		}
 		GameCanvas.debug("PA16", 1);
+		paintFlyText(g);
 		paintArrowPointToNPC(g);
 		GameCanvas.debug("PA17", 1);
 		if (hideInterface)
@@ -10062,35 +10062,63 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	public static void startFlyText(string flyString, int x, int y, int dx, int dy, int color)
 	{
+		int len = flyTextState.Length;
 		int num = -1;
-		for (int i = 0; i < 5; i++)
+		int oldestIdx = 0;
+		int oldestState = -1;
+		for (int i = 0; i < len; i++)
 		{
 			if (flyTextState[i] == -1)
 			{
 				num = i;
 				break;
 			}
+			if (flyTextState[i] > oldestState)
+			{
+				oldestState = flyTextState[i];
+				oldestIdx = i;
+			}
 		}
-		if (num != -1)
+		if (num == -1)
 		{
-			flyTextColor[num] = color;
-			flyTextString[num] = flyString;
-			flyTextX[num] = x;
-			flyTextY[num] = y;
-			flyTextDx[num] = dx;
-			flyTextDy[num] = dy;
-			flyTextState[num] = 0;
+			num = oldestIdx;
 		}
+		int adjY = y;
+		for (int step = 0; step < 3; step++)
+		{
+			bool clash = false;
+			for (int j = 0; j < len; j++)
+			{
+				if (j != num && flyTextState[j] >= 0 && flyTextState[j] < 10 && Res.abs(flyTextX[j] - x) < 26 && Res.abs(flyTextY[j] - adjY) < 14)
+				{
+					clash = true;
+					break;
+				}
+			}
+			if (!clash)
+			{
+				break;
+			}
+			adjY -= 13;
+		}
+		flyTextColor[num] = color;
+		flyTextString[num] = flyString;
+		flyTextX[num] = x;
+		flyTextY[num] = adjY;
+		flyTextDx[num] = dx;
+		flyTextDy[num] = dy;
+		flyTextState[num] = 0;
 	}
 
 	public static void updateFlyText()
 	{
-		for (int i = 0; i < 5; i++)
+		int len = flyTextState.Length;
+		for (int i = 0; i < len; i++)
 		{
 			if (flyTextState[i] != -1)
 			{
 				flyTextState[i] += Res.abs(flyTextDy[i]);
-				if (flyTextState[i] > 30)
+				if (flyTextState[i] > 40)
 				{
 					flyTextState[i] = -1;
 				}
@@ -10102,10 +10130,15 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	public static void paintFlyText(mGraphics g)
 	{
-		for (int i = 0; i < 5; i++)
+		int len = flyTextState.Length;
+		for (int i = 0; i < len; i++)
 		{
 			if (flyTextState[i] != -1 && GameCanvas.isPaint(flyTextX[i], flyTextY[i]))
 			{
+				if (g.drawGkkDamage(flyTextString[i], flyTextX[i], flyTextY[i], flyTextColor[i], flyTextState[i]))
+				{
+					continue;
+				}
 				if (flyTextColor[i] == mFont.RED)
 				{
 					mFont.bigNumber_red.drawString(g, flyTextString[i], flyTextX[i], flyTextY[i], mFont.CENTER);
@@ -10118,7 +10151,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 				{
 					mFont.bigNumber_green.drawString(g, flyTextString[i], flyTextX[i], flyTextY[i], mFont.CENTER);
 				}
-				else if (flyTextColor[i] == mFont.FATAL)
+				else if (flyTextColor[i] == mFont.FATAL || flyTextColor[i] == mFont.PVP_FATAL)
 				{
 					mFont.bigNumber_red.drawString(g, flyTextString[i], flyTextX[i], flyTextY[i], mFont.CENTER);
 				}
@@ -10126,11 +10159,11 @@ public class GameScr : mScreen, IChatable, IActionListener
 				{
 					mFont.bigNumber_While.drawString(g, flyTextString[i], flyTextX[i], flyTextY[i], mFont.CENTER, mFont.numberb_red);
 				}
-				else if (flyTextColor[i] == mFont.MISS)
+				else if (flyTextColor[i] == mFont.MISS || flyTextColor[i] == mFont.PVP_MISS)
 				{
 					mFont.bigNumber_blue.drawString(g, "Né", flyTextX[i], flyTextY[i], mFont.CENTER);
 				}
-				else if (flyTextColor[i] == mFont.ORANGE)
+				else if (flyTextColor[i] == mFont.ORANGE || flyTextColor[i] == mFont.PVP_NORMAL)
 				{
 					mFont.bigNumber_orange.drawString(g, flyTextString[i], flyTextX[i], flyTextY[i], mFont.CENTER);
 				}
