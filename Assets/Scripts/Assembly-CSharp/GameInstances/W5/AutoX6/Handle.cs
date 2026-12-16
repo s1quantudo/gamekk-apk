@@ -1527,38 +1527,6 @@ namespace W5.AutoX6
                             T.Run();
                         }
                         autoDell();
-                        if (GameScr.isAutoUseItem && var3 != null && var3.statusMe != 14 && var3.statusMe != 5 && var3.cHP > 0 && mSystem.currentTimeMillis() - GameScr.lastimeAutouse > 2000)
-                        {
-                            int var9;
-                            int var7;
-                            int var5;
-                            Effect var10;
-                            for (var9 = 0; var9 < GameScr.ItemAutoUse.size(); ++var9)
-                            {
-                                var7 = (int)GameScr.ItemAutoUse.elementAt(var9);
-                                ItemTemplate var27 = ItemTemplates.get((short)(var7));
-                                if (var27 != null && Char.checkItem(var7))
-                                {
-                                    bool effectExists = false;
-                                    for (var5 = 0; var5 < var3.vEff.size(); ++var5)
-                                    {
-                                        if ((var10 = (Effect)var3.vEff.elementAt(var5)) != null && var10.template != null && var10.template.iconId == var27.iconID)
-                                        {
-                                            effectExists = true;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!effectExists && (var5 = Char.checkIndexBag(var7)) >= 0)
-                                    {
-                                        Service.gI().useItem(var5);
-                                        continue;
-                                    }
-                                }
-                            }
-
-                            GameScr.lastimeAutouse = mSystem.currentTimeMillis();
-                        }
                     }
                     catch (Exception)
                     {

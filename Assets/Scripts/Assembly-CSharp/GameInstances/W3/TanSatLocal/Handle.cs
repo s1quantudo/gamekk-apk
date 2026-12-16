@@ -16,7 +16,7 @@ namespace W3.TanSatLocal
         {
             if (!Session_ME.connected || !(GameCanvas.currentScreen is GameScr) || GameCanvas.isLoading || Char.ischangingMap) return false;
             Char me = Char.getMyChar();
-            if (me == null || !me.isHuman) return false;
+            if (me == null) return false;
             actor = me;
             actorRevision = Session_ME.CombatActorRevision;
             nextTick = manualUntil = 0;
@@ -69,7 +69,7 @@ namespace W3.TanSatLocal
             bool nativeKeyLock = Char.isLockKey || actor.isLockAttack;
             bool hardBlock = blocksFarm || actor.isCaptcha || InfoDlg.isLock;
             long now = Now;
-            if (screen.TabFarmManualZoneUi() || (gameOwnsInput && !hardBlock && !nativeKeyLock && ManualKeys()))
+            if (screen.TabFarmManualZoneUi())
             {
                 ManualOverride();
                 return;
@@ -77,7 +77,7 @@ namespace W3.TanSatLocal
             if (now < nextTick || now < manualUntil) return;
             nextTick = now + 100;
             if (farm.AdvancePending(!hardBlock && !nativeKeyLock && !dead)) return;
-            if (hardBlock || (!dead && nativeKeyLock) || (dead && uiOwnsInput)) return;
+            if (hardBlock || (!dead && nativeKeyLock)) return;
             farm.Run();
         }
 

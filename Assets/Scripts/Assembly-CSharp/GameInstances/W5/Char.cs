@@ -360,6 +360,148 @@ public class Char : MainObject
 
 	public static bool isANoPick;
 
+	public static bool cfgLootGood = true;
+
+	public static bool cfgLootAll = false;
+
+	public static bool cfgLootById = false;
+
+	public static string cfgLootItemIds = string.Empty;
+
+	private static int[] _parsedLootItemIds = new int[0];
+
+	private static string _parsedLootItemIdsSrc = null;
+
+	private static void ensureParsedLootItemIds()
+	{
+		string cur = cfgLootItemIds ?? string.Empty;
+		if (string.Equals(_parsedLootItemIdsSrc, cur, StringComparison.Ordinal))
+		{
+			return;
+		}
+		_parsedLootItemIdsSrc = cur;
+		if (string.IsNullOrEmpty(cur))
+		{
+			_parsedLootItemIds = new int[0];
+			return;
+		}
+		string[] parts = cur.Split(new char[] { ',', ';', ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+		int[] tmp = new int[parts.Length > 64 ? 64 : parts.Length];
+		int count = 0;
+		for (int i = 0; i < parts.Length && count < tmp.Length; i++)
+		{
+			int val;
+			if (int.TryParse(parts[i].Trim(), out val) && val >= 0)
+			{
+				bool dup = false;
+				for (int j = 0; j < count; j++)
+				{
+					if (tmp[j] == val) { dup = true; break; }
+				}
+				if (!dup)
+				{
+					tmp[count++] = val;
+				}
+			}
+		}
+		if (count == tmp.Length)
+		{
+			_parsedLootItemIds = tmp;
+		}
+		else
+		{
+			int[] exact = new int[count];
+			Array.Copy(tmp, 0, exact, 0, count);
+			_parsedLootItemIds = exact;
+		}
+	}
+
+	public static bool containsOnlineLootItemId(int itemId)
+	{
+		ensureParsedLootItemIds();
+		for (int i = 0; i < _parsedLootItemIds.Length; i++)
+		{
+			if (_parsedLootItemIds[i] == itemId)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static bool isSpecialLowLevelEquip(int id)
+	{
+		return id == 712 || id == 713 || (id >= 746 && id <= 759) || id == 715 || id == 716;
+	}
+
+	private static bool isMountEquipItem(int id, int type)
+	{
+		if (type >= 29 && type <= 32)
+		{
+			return true;
+		}
+		return (id >= 439 && id <= 442) || (id >= 486 && id <= 489);
+	}
+
+	private static bool isExcludedWolfOrBikeExpItem(int id)
+	{
+		if (id == 778)
+		{
+			return false;
+		}
+		return id == 444 || (id >= 449 && id <= 453) || (id >= 469 && id <= 473) || (id >= 573 && id <= 578);
+	}
+
+	private static bool isSkillBookItemId(int id)
+	{
+		return (id >= 40 && id <= 93)
+			|| (id >= 311 && id <= 316)
+			|| (id >= 375 && id <= 380)
+			|| (id >= 547 && id <= 563)
+			|| (id >= 839 && id <= 844)
+			|| (id >= 1125 && id <= 1130);
+	}
+
+	public static bool isGoodLootTemplate(ItemTemplate tpl)
+	{
+		if (tpl == null)
+		{
+			return false;
+		}
+		int id = tpl.id;
+		int t = tpl.type;
+		int lv = tpl.level & 0xFF;
+		if (id == 778)
+		{
+			return true;
+		}
+		if (t == Item.TYPE_HP || t == Item.TYPE_MP || t == Item.TYPE_EAT)
+		{
+			return false;
+		}
+		if (id >= 0 && id <= 6)
+		{
+			return false;
+		}
+		if (t >= 0 && t <= 9 && lv < 90 && !isSpecialLowLevelEquip(id))
+		{
+			return false;
+		}
+		if (isMountEquipItem(id, t))
+		{
+			return false;
+		}
+		if (isExcludedWolfOrBikeExpItem(id))
+		{
+			return false;
+		}
+		if (isSkillBookItemId(id) && lv < 100)
+		{
+			return false;
+		}
+		return true;
+	}
+
 	public static bool shouldPickItemMap(ItemMap itemMap)
 	{
 		if (itemMap == null || itemMap.template == null)
@@ -370,23 +512,17 @@ public class Char : MainObject
 		{
 			return false;
 		}
-		int t = itemMap.template.type;
-		short id = itemMap.template.id;
-		if (t == Item.TYPE_MONEY)
+		if (cfgLootAll)
 		{
-			return isAPickYen;
+			return true;
 		}
-		if (t == Item.TYPE_HP || t == Item.TYPE_MP)
+		if (cfgLootGood && isGoodLootTemplate(itemMap.template))
 		{
-			return false;
+			return true;
 		}
-		if (isAPickNL)
+		if (cfgLootById && containsOnlineLootItemId(itemMap.template.id))
 		{
-			if (t == Item.TYPE_CRYSTAL)
-			{
-				return id >= 7;
-			}
-			return t != Item.TYPE_EAT;
+			return true;
 		}
 		return false;
 	}
@@ -1751,7 +1887,7 @@ public class Char : MainObject
 				}
 			}
 		}
-		if (me && !GameScr.TabFarmOwnsPotions() && (Handle.T == null) && isAFood && GameCanvas.gameTick % 10 == 0 && !GameScr.isPaintAuto && statusMe != 14 && statusMe != 5 && cHP > 0)
+		if (me && !GameScr.TabFarmOwnsPotions() && (Handle.T == null) && isAFood && GameCanvas.gameTick % 10 == 0 && statusMe != 14 && statusMe != 5 && cHP > 0)
 		{
 			if (vEff.size() == 0)
 			{
@@ -1871,7 +2007,7 @@ public class Char : MainObject
 					Service.gI().sendUseSkillMyBuff();
 					skill.lastTimeUseThisSkill = mSystem.currentTimeMillis();
 					skill.paintCanNotUseSkill = true;
-					if (GameScr.auto == 0 && !Auto.Actions.HideSkill && GameScr.sks != null && skill.template.id >= 0 && skill.template.id < GameScr.sks.Length && GameScr.sks[skill.template.id] != null)
+					if (GameScr.IsTabVisible() && !GameScr.TabFarmOwnsPotions() && Handle.T == null && GameScr.auto == 0 && !Auto.Actions.HideSkill && GameScr.sks != null && skill.template.id >= 0 && skill.template.id < GameScr.sks.Length && GameScr.sks[skill.template.id] != null)
 					{
 						setAutoSkillPaint(GameScr.sks[skill.template.id], ((TileMap.tileTypeAtPixel(cx, cy) & TileMap.T_TOP) != TileMap.T_TOP) ? 1 : 0);
 					}
@@ -2870,6 +3006,10 @@ public class Char : MainObject
 			{
 				saveLoadPreviousSkill();
 			}
+		}
+		if (skillPaint != null && !GameScr.IsTabVisible())
+		{
+			indexSkill++;
 		}
 	}
 

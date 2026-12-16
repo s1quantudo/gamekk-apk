@@ -1266,22 +1266,26 @@ public class Controller : IMessageHandler
 			{
 				GameCanvas.debug("SA38", 2);
 				int num8 = msg.reader().readByte();
-				if (Char.getMyChar().arrItemBag[num8].template.type == 16)
+				if (Char.getMyChar().arrItemBag != null && num8 >= 0 && num8 < Char.getMyChar().arrItemBag.Length && Char.getMyChar().arrItemBag[num8] != null)
 				{
-					GameScr.hpPotion -= Char.getMyChar().arrItemBag[num8].quantity;
+					if (Char.getMyChar().arrItemBag[num8].template.type == 16)
+					{
+						GameScr.hpPotion -= Char.getMyChar().arrItemBag[num8].quantity;
+					}
+					if (Char.getMyChar().arrItemBag[num8].template.type == 17)
+					{
+						GameScr.mpPotion -= Char.getMyChar().arrItemBag[num8].quantity;
+					}
+					Char.getMyChar().arrItemBag[num8] = null;
 				}
-				if (Char.getMyChar().arrItemBag[num8].template.type == 17)
+				if (GameScr.isPaintInfoMe)
 				{
-					GameScr.mpPotion -= Char.getMyChar().arrItemBag[num8].quantity;
+					GameScr.gI().setLCR();
 				}
-				Char.getMyChar().arrItemBag[num8] = null;
-				if (GameScr.gI().isPaintUI())
+				else if (GameScr.gI().isPaintUI())
 				{
 					GameScr.gI().left = (GameScr.gI().center = null);
-				}
-				else
-				{
-					GameScr.gI().resetButton();
+					GameScr.gI().updateCommandForUI();
 				}
 				break;
 			}
@@ -2213,6 +2217,7 @@ public class Controller : IMessageHandler
 					if (itemMap5 != null && itemMap5.itemMapID == num18)
 					{
 						GameScr.vItemMap.removeElementAt(num53);
+						ItemMap.d();
 						break;
 					}
 				}
@@ -2244,6 +2249,7 @@ public class Controller : IMessageHandler
 					{
 						InfoMe.addInfo(mResources.RECEIVE + " " + itemMap3.template.name, 15, mFont.tahoma_7_yellow);
 					}
+					ItemMap.d();
 					break;
 				}
 				break;
@@ -2273,6 +2279,7 @@ public class Controller : IMessageHandler
 					{
 						obj4.cdir = 1;
 					}
+					ItemMap.d();
 					break;
 				}
 				break;
@@ -2866,9 +2873,19 @@ public class Controller : IMessageHandler
 				{
 					Char.getMyChar().arrItemBag[item.indexUI] = null;
 				}
-				GameScr.gI().left = (GameScr.gI().center = null);
-				GameScr.gI().updateCommandForUI();
-				GameCanvas.endDlg();
+				if (GameScr.isPaintInfoMe)
+				{
+					GameScr.gI().setLCR();
+				}
+				else if (GameScr.gI().isPaintUI())
+				{
+					GameScr.gI().left = (GameScr.gI().center = null);
+					GameScr.gI().updateCommandForUI();
+				}
+				if (GameCanvas.msgdlg != null && GameCanvas.currentDialog == GameCanvas.msgdlg && GameCanvas.msgdlg.isWait)
+				{
+					GameCanvas.endDlg();
+				}
 				break;
 			}
 			case -18:
@@ -5589,8 +5606,11 @@ public class Controller : IMessageHandler
 				}
 				else if (effect3.template.type == 14)
 				{
-					GameCanvas.clearKeyPressed();
-					GameCanvas.clearKeyHold();
+					if (!GameScr.gI().isPaintPopup() && !GameCanvas.menu.showMenu && GameCanvas.currentDialog == null && !ChatTextField.gI().isShow)
+					{
+						GameCanvas.clearKeyPressed();
+						GameCanvas.clearKeyHold();
+					}
 					Char.getMyChar().cx = msg.reader().readShort();
 					Char.getMyChar().cy = msg.reader().readShort();
 					Char.getMyChar().statusMe = 1;
@@ -5603,8 +5623,11 @@ public class Controller : IMessageHandler
 				}
 				else if (effect3.template.type == 2)
 				{
-					GameCanvas.clearKeyPressed();
-					GameCanvas.clearKeyHold();
+					if (!GameScr.gI().isPaintPopup() && !GameCanvas.menu.showMenu && GameCanvas.currentDialog == null && !ChatTextField.gI().isShow)
+					{
+						GameCanvas.clearKeyPressed();
+						GameCanvas.clearKeyHold();
+					}
 					Char.getMyChar().cx = msg.reader().readShort();
 					Char.getMyChar().cy = msg.reader().readShort();
 					Char.getMyChar().statusMe = 1;
@@ -5613,8 +5636,11 @@ public class Controller : IMessageHandler
 				}
 				else if (effect3.template.type == 3)
 				{
-					GameCanvas.clearKeyPressed();
-					GameCanvas.clearKeyHold();
+					if (!GameScr.gI().isPaintPopup() && !GameCanvas.menu.showMenu && GameCanvas.currentDialog == null && !ChatTextField.gI().isShow)
+					{
+						GameCanvas.clearKeyPressed();
+						GameCanvas.clearKeyHold();
+					}
 					Char.getMyChar().cx = msg.reader().readShort();
 					Char.getMyChar().cy = msg.reader().readShort();
 					Char.getMyChar().statusMe = 1;
@@ -5693,10 +5719,6 @@ public class Controller : IMessageHandler
 						break;
 					}
 				}
-				if (!GameScr.isPaintInfoMe)
-				{
-					GameScr.gI().resetButton();
-				}
 				break;
 			}
 			case -97:
@@ -5744,6 +5766,10 @@ public class Controller : IMessageHandler
 						Char.getMyChar().vEff.removeElementAt(num26);
 						break;
 					}
+				}
+				if (effect == null)
+				{
+					break;
 				}
 				if (effect.template.type == 0 || effect.template.type == 12)
 				{

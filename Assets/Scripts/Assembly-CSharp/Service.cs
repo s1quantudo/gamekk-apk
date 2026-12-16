@@ -620,6 +620,36 @@ public class Service
         }
     }
 
+	public void syncOnlineLootFilter(bool lootNothing, bool lootGood, bool lootAll, bool lootById, string lootItemIds)
+	{
+		Message message = null;
+		try
+		{
+			if (session == null || !session.isConnected())
+			{
+				return;
+			}
+			message = new Message((sbyte)(-124));
+			message.writer().writeByte(12);
+			message.writer().writeBoolean(lootNothing);
+			message.writer().writeBoolean(lootGood);
+			message.writer().writeBoolean(lootAll);
+			message.writer().writeBoolean(lootById);
+			message.writer().writeUTF(lootItemIds ?? string.Empty);
+			session.sendMessage(message);
+		}
+		catch (Exception)
+		{
+		}
+		finally
+		{
+			if (message != null)
+			{
+				message.cleanup();
+			}
+		}
+	}
+
 	public void charMove(string pos, int xSend, int ySend)
 	{
 		try

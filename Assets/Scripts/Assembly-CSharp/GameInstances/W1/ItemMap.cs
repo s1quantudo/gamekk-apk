@@ -43,6 +43,8 @@ public class ItemMap
 
 	public bool isWait;
 
+	public long lastPickRequestTime;
+
 	public ItemMap(short itemMapID, short itemTemplateID, int x, int y, int xEnd, int yEnd)
 	{
 		this.itemMapID = itemMapID;
@@ -133,6 +135,10 @@ public class ItemMap
 
 	public void paint(mGraphics g)
 	{
+		if (x < GameScr.cmx - 32 || x > GameScr.cmx + GameScr.gW + 32 || y < GameScr.cmy - 32 || y > GameScr.cmy + GameScr.gH + 48)
+		{
+			return;
+		}
 		if (imgCaptcha != null && imgCaptcha.img != null)
 		{
 			int num = 0;
@@ -161,11 +167,25 @@ public class ItemMap
 
 	public static void s(int milisSeconds = 1000)
 	{
+		if (Thread.CurrentThread.Name == Main.mainThreadName)
+		{
+			return;
+		}
+		int waitMs = milisSeconds;
+		if (waitMs <= 0)
+		{
+			return;
+		}
+		if (waitMs > 300)
+		{
+			waitMs = 300;
+		}
 		isb = true;
 		lock (b)
 		{
-			Monitor.Wait(b, milisSeconds);
+			Monitor.Wait(b, waitMs);
 		}
+		isb = false;
 	}
 
 	public static void d()

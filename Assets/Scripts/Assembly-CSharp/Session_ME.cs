@@ -376,6 +376,10 @@ public class Session_ME : ISession
 
 	public static MyVector recieveMsg = new MyVector();
 
+	private static readonly object recieveLock = new object();
+
+	private static readonly Queue<Message> recieveQueue = new Queue<Message>();
+
 	private static object lockAuto;
 
 	public static sbyte serverLogin;
@@ -685,27 +689,47 @@ public class Session_ME : ISession
 		}
 		else
 		{
-			recieveMsg.addElement(msg);
+			lock (recieveLock)
+			{
+				recieveQueue.Enqueue(msg);
+			}
 		}
 	}
 
 	public static void update()
 	{
-		while (recieveMsg.size() > 0)
+		int processed = 0;
+		while (true)
 		{
-			Message message = (Message)recieveMsg.elementAt(0);
-			if (message == null)
+			Message message = null;
+			int remaining = 0;
+			lock (recieveLock)
 			{
-				recieveMsg.removeElementAt(0);
+				if (recieveQueue.Count == 0)
+				{
+					break;
+				}
+				message = recieveQueue.Dequeue();
+				remaining = recieveQueue.Count;
+			}
+			if (message != null)
+			{
+				messageHandler.onMessage(message);
+			}
+			processed++;
+			if (processed >= 120 && remaining < 300)
+			{
 				break;
 			}
-			messageHandler.onMessage(message);
-			recieveMsg.removeElementAt(0);
 		}
 	}
 
 	public void close()
 	{
+		lock (recieveLock)
+		{
+			recieveQueue.Clear();
+		}
 		recieveMsg.removeAllElements();
 		cleanNetwork();
 	}

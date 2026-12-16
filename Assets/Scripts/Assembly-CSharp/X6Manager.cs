@@ -241,11 +241,11 @@ public static class X6Manager
         }
     }
 
-    private static void BootW1(){ W1.Main.mainThreadName=Main.mainThreadName; W1.Main.isPC=Main.isPC; W1.Main.isMayTinh=Main.isMayTinh; W1.Main.isCompactDevice=Main.isCompactDevice; W1.Main.IMEI=Main.IMEI; W1.Main.level=Main.level; W1.ScaleGUI.initScaleGUI(); W1.Main.g=new W1.mGraphics(); W1.Main.midlet=new W1.GameMidlet(); W1.Main.canvas=new W1.GameCanvas(); W1.TileMap.loadTileMapArr(); W1.SplashScr.gI().switchToMe(); W1.Sound.init(); W1.Main.started=true; }
-    private static void BootW2(){ W2.Main.mainThreadName=Main.mainThreadName; W2.Main.isPC=Main.isPC; W2.Main.isMayTinh=Main.isMayTinh; W2.Main.isCompactDevice=Main.isCompactDevice; W2.Main.IMEI=Main.IMEI; W2.Main.level=Main.level; W2.ScaleGUI.initScaleGUI(); W2.Main.g=new W2.mGraphics(); W2.Main.midlet=new W2.GameMidlet(); W2.Main.canvas=new W2.GameCanvas(); W2.TileMap.loadTileMapArr(); W2.SplashScr.gI().switchToMe(); W2.Sound.init(); W2.Main.started=true; }
-    private static void BootW3(){ W3.Main.mainThreadName=Main.mainThreadName; W3.Main.isPC=Main.isPC; W3.Main.isMayTinh=Main.isMayTinh; W3.Main.isCompactDevice=Main.isCompactDevice; W3.Main.IMEI=Main.IMEI; W3.Main.level=Main.level; W3.ScaleGUI.initScaleGUI(); W3.Main.g=new W3.mGraphics(); W3.Main.midlet=new W3.GameMidlet(); W3.Main.canvas=new W3.GameCanvas(); W3.TileMap.loadTileMapArr(); W3.SplashScr.gI().switchToMe(); W3.Sound.init(); W3.Main.started=true; }
-    private static void BootW4(){ W4.Main.mainThreadName=Main.mainThreadName; W4.Main.isPC=Main.isPC; W4.Main.isMayTinh=Main.isMayTinh; W4.Main.isCompactDevice=Main.isCompactDevice; W4.Main.IMEI=Main.IMEI; W4.Main.level=Main.level; W4.ScaleGUI.initScaleGUI(); W4.Main.g=new W4.mGraphics(); W4.Main.midlet=new W4.GameMidlet(); W4.Main.canvas=new W4.GameCanvas(); W4.TileMap.loadTileMapArr(); W4.SplashScr.gI().switchToMe(); W4.Sound.init(); W4.Main.started=true; }
-    private static void BootW5(){ W5.Main.mainThreadName=Main.mainThreadName; W5.Main.isPC=Main.isPC; W5.Main.isMayTinh=Main.isMayTinh; W5.Main.isCompactDevice=Main.isCompactDevice; W5.Main.IMEI=Main.IMEI; W5.Main.level=Main.level; W5.ScaleGUI.initScaleGUI(); W5.Main.g=new W5.mGraphics(); W5.Main.midlet=new W5.GameMidlet(); W5.Main.canvas=new W5.GameCanvas(); W5.TileMap.loadTileMapArr(); W5.SplashScr.gI().switchToMe(); W5.Sound.init(); W5.Main.started=true; }
+    private static void BootW1(){ W1.Main.mainThreadName=Main.mainThreadName; W1.Main.isPC=Main.isPC; W1.Main.isMayTinh=Main.isMayTinh; W1.Main.isCompactDevice=Main.isCompactDevice; W1.Main.IMEI=Main.IMEI; W1.Main.level=Main.level; W1.ScaleGUI.initScaleGUI(); W1.Main.g=new W1.mGraphics(); W1.Main.midlet=new W1.GameMidlet(); W1.Main.canvas=new W1.GameCanvas(); W1.TileMap.loadTileMapArr(); W1.SplashScr.gI().switchToMe(); W1.Sound.init(); W1.GameScr.LoadAutoSettings(); W1.Main.started=true; }
+    private static void BootW2(){ W2.Main.mainThreadName=Main.mainThreadName; W2.Main.isPC=Main.isPC; W2.Main.isMayTinh=Main.isMayTinh; W2.Main.isCompactDevice=Main.isCompactDevice; W2.Main.IMEI=Main.IMEI; W2.Main.level=Main.level; W2.ScaleGUI.initScaleGUI(); W2.Main.g=new W2.mGraphics(); W2.Main.midlet=new W2.GameMidlet(); W2.Main.canvas=new W2.GameCanvas(); W2.TileMap.loadTileMapArr(); W2.SplashScr.gI().switchToMe(); W2.Sound.init(); W2.GameScr.LoadAutoSettings(); W2.Main.started=true; }
+    private static void BootW3(){ W3.Main.mainThreadName=Main.mainThreadName; W3.Main.isPC=Main.isPC; W3.Main.isMayTinh=Main.isMayTinh; W3.Main.isCompactDevice=Main.isCompactDevice; W3.Main.IMEI=Main.IMEI; W3.Main.level=Main.level; W3.ScaleGUI.initScaleGUI(); W3.Main.g=new W3.mGraphics(); W3.Main.midlet=new W3.GameMidlet(); W3.Main.canvas=new W3.GameCanvas(); W3.TileMap.loadTileMapArr(); W3.SplashScr.gI().switchToMe(); W3.Sound.init(); W3.GameScr.LoadAutoSettings(); W3.Main.started=true; }
+    private static void BootW4(){ W4.Main.mainThreadName=Main.mainThreadName; W4.Main.isPC=Main.isPC; W4.Main.isMayTinh=Main.isMayTinh; W4.Main.isCompactDevice=Main.isCompactDevice; W4.Main.IMEI=Main.IMEI; W4.Main.level=Main.level; W4.ScaleGUI.initScaleGUI(); W4.Main.g=new W4.mGraphics(); W4.Main.midlet=new W4.GameMidlet(); W4.Main.canvas=new W4.GameCanvas(); W4.TileMap.loadTileMapArr(); W4.SplashScr.gI().switchToMe(); W4.Sound.init(); W4.GameScr.LoadAutoSettings(); W4.Main.started=true; }
+    private static void BootW5(){ W5.Main.mainThreadName=Main.mainThreadName; W5.Main.isPC=Main.isPC; W5.Main.isMayTinh=Main.isMayTinh; W5.Main.isCompactDevice=Main.isCompactDevice; W5.Main.IMEI=Main.IMEI; W5.Main.level=Main.level; W5.ScaleGUI.initScaleGUI(); W5.Main.g=new W5.mGraphics(); W5.Main.midlet=new W5.GameMidlet(); W5.Main.canvas=new W5.GameCanvas(); W5.TileMap.loadTileMapArr(); W5.SplashScr.gI().switchToMe(); W5.Sound.init(); W5.GameScr.LoadAutoSettings(); W5.Main.started=true; }
 
 
     // Scale động theo mGraphics.zoomLevel để nút X6 đồng nhất tỷ lệ trên mọi điện thoại Android (x2..x4)
@@ -955,15 +955,29 @@ public static class X6Manager
         if (booted[5]) W5.Session_ME.update();
     }
 
+    private static bool IsTabActiveInGame(int tab)
+    {
+        switch (tab)
+        {
+            case 1: return W1.Session_ME.connected && W1.GameCanvas.currentScreen is W1.GameScr;
+            case 2: return W2.Session_ME.connected && W2.GameCanvas.currentScreen is W2.GameScr;
+            case 3: return W3.Session_ME.connected && W3.GameCanvas.currentScreen is W3.GameScr;
+            case 4: return W4.Session_ME.connected && W4.GameCanvas.currentScreen is W4.GameScr;
+            case 5: return W5.Session_ME.connected && W5.GameCanvas.currentScreen is W5.GameScr;
+            default: return Session_ME.connected && GameCanvas.currentScreen is GameScr;
+        }
+    }
+
     public static void FixedUpdateAll()
     {
         logicTick++;
-        // Tab đang nhìn update đủ. Tab ẩn update theo nhịp nhẹ hơn để giảm lag nhưng vẫn giữ session xử lý packet.
+        // Tab đang nhìn update đủ. Tab ẩn đang trong game cũng chạy đủ nhịp logic (đã bỏ phần vẽ/hiệu ứng thừa) để auto chạy mượt khi chuyển tab.
         FixedUpdateTab(currentTab);
-        if ((logicTick % 3) == 0)
+        for (int i = 0; i < MAX_TAB; i++)
         {
-            for (int i = 0; i < MAX_TAB; i++)
-                if (i != currentTab && booted[i]) FixedUpdateTab(i);
+            if (i == currentTab || !booted[i]) continue;
+            if (IsTabActiveInGame(i) || (logicTick % 2) == 0)
+                FixedUpdateTab(i);
         }
     }
 

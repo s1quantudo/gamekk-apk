@@ -381,7 +381,7 @@ namespace W1.TanSatLocal
             if (!queued) return;
             myskill.lastTimeUseThisSkill = mSystem.currentTimeMillis();
             myskill.paintCanNotUseSkill = true;
-            if (!Actions.HideSkill) PaintLocal(myskill, myChar);
+            if (!Actions.HideSkill && GameScr.IsTabVisible()) PaintLocal(myskill, myChar);
         }
 
         protected void Q(Mob mob)
@@ -1078,10 +1078,15 @@ namespace W1.TanSatLocal
                 return;
             }
             bool bagFull = GameScr.gI().isBagFull();
+            long now = mSystem.currentTimeMillis();
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {
                 ItemMap itemMap = (ItemMap)GameScr.vItemMap.elementAt(i);
-                if (itemMap == null || itemMap.template == null || (itemMap.isWait && !itemMap.isNoMyItem()))
+                if (itemMap == null || itemMap.template == null || itemMap.status == 2 || (itemMap.isWait && !itemMap.isNoMyItem()))
+                {
+                    continue;
+                }
+                if (now - itemMap.lastPickRequestTime < 500L)
                 {
                     continue;
                 }
@@ -1100,8 +1105,8 @@ namespace W1.TanSatLocal
                         Char.Move(itemMap.x, itemMap.y);
                         myChar.itemFocus = itemMap;
                     }
+                    itemMap.lastPickRequestTime = now;
                     Service.gI().pickItem(itemMap.itemMapID);
-                    ItemMap.s();
                     break;
                 }
             }

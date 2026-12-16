@@ -835,10 +835,15 @@ namespace W2.AutoX6
             try
             {
                 int count = GameScr.vItemMap.size();
+                long now = mSystem.currentTimeMillis();
                 for (int i = 0; i < count; i++)
                 {
                     ItemMap itemMap = GameScr.vItemMap.elementAt(i) as ItemMap;
-                    if (itemMap == null || itemMap.template == null || (itemMap.isWait && !itemMap.isNoMyItem()))
+                    if (itemMap == null || itemMap.template == null || itemMap.status == 2 || (itemMap.isWait && !itemMap.isNoMyItem()))
+                    {
+                        continue;
+                    }
+                    if (now - itemMap.lastPickRequestTime < 500L)
                     {
                         continue;
                     }
@@ -857,8 +862,9 @@ namespace W2.AutoX6
                             Char.Move(itemMap.x, itemMap.y);
                             myChar.itemFocus = itemMap;
                         }
+                        itemMap.lastPickRequestTime = now;
                         Service.gI().pickItem(itemMap.itemMapID);
-                        ItemMap.s(500);
+                        ItemMap.s(250);
                         return true;
                     }
                 }

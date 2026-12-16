@@ -754,10 +754,15 @@ namespace W5.AutoX6
                 return;
             }
             bool bagFull = GameScr.gI().isBagFull();
+            long now = mSystem.currentTimeMillis();
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {
                 ItemMap itemMap = (ItemMap)GameScr.vItemMap.elementAt(i);
-                if (itemMap == null || itemMap.template == null || (itemMap.isWait && !itemMap.isNoMyItem()))
+                if (itemMap == null || itemMap.template == null || itemMap.status == 2 || (itemMap.isWait && !itemMap.isNoMyItem()))
+                {
+                    continue;
+                }
+                if (now - itemMap.lastPickRequestTime < 500L)
                 {
                     continue;
                 }
@@ -776,8 +781,9 @@ namespace W5.AutoX6
                         Char.Move(itemMap.x, itemMap.y);
                         myChar.itemFocus = itemMap;
                     }
+                    itemMap.lastPickRequestTime = now;
                     Service.gI().pickItem(itemMap.itemMapID);
-                    ItemMap.s();
+                    ItemMap.s(250);
                     break;
                 }
             }
@@ -785,18 +791,20 @@ namespace W5.AutoX6
 
         public void PickDa()
         {
+            long now = mSystem.currentTimeMillis();
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {
                 ItemMap itemMap = (ItemMap)GameScr.vItemMap.elementAt(i);
-                if (itemMap != null && itemMap.template.id == 11 && (!itemMap.isWait || itemMap.isNoMyItem()))
+                if (itemMap != null && itemMap.template != null && itemMap.status != 2 && itemMap.template.id == 11 && (!itemMap.isWait || itemMap.isNoMyItem()) && now - itemMap.lastPickRequestTime >= 500L)
                 {
                     if (global::W5.Math.abs(itemMap.x - Char.getMyChar().cx) > 22 || global::W5.Math.abs(itemMap.y - Char.getMyChar().cy) > 22)
                     {
                         Char.Move(itemMap.x, itemMap.y);
                         Char.getMyChar().itemFocus = itemMap;
                     }
+                    itemMap.lastPickRequestTime = now;
                     Service.gI().pickItem(itemMap.itemMapID);
-                    ItemMap.s();
+                    ItemMap.s(250);
                     break;
                 }
             }
@@ -832,18 +840,20 @@ namespace W5.AutoX6
         }
         public void PickHpMp()
         {
+            long now = mSystem.currentTimeMillis();
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {
                 ItemMap itemMap = (ItemMap)GameScr.vItemMap.elementAt(i);
-                if (itemMap != null && (itemMap.template.type == 16 || itemMap.template.type == 17) && (!itemMap.isWait || itemMap.isNoMyItem()))
+                if (itemMap != null && itemMap.template != null && itemMap.status != 2 && (itemMap.template.type == 16 || itemMap.template.type == 17) && (!itemMap.isWait || itemMap.isNoMyItem()) && now - itemMap.lastPickRequestTime >= 500L)
                 {
                     if (global::W5.Math.abs(itemMap.x - Char.getMyChar().cx) <= 150)
                     {
                         Char.Move(itemMap.x, itemMap.y);
                         Char.getMyChar().itemFocus = itemMap;
                     }
+                    itemMap.lastPickRequestTime = now;
                     Service.gI().pickItem(itemMap.itemMapID);
-                    ItemMap.s();
+                    ItemMap.s(250);
                     break;
                 }
             }
@@ -851,18 +861,20 @@ namespace W5.AutoX6
 
         public void PickNlsk()
         {
+            long now = mSystem.currentTimeMillis();
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {
                 ItemMap itemMap = (ItemMap)GameScr.vItemMap.elementAt(i);
-                if (itemMap != null && (itemMap.template.type == 27 || itemMap.template.id == 12) && (!itemMap.isWait || itemMap.isNoMyItem()))
+                if (itemMap != null && itemMap.template != null && itemMap.status != 2 && (itemMap.template.type == 27 || itemMap.template.id == 12) && (!itemMap.isWait || itemMap.isNoMyItem()) && now - itemMap.lastPickRequestTime >= 500L)
                 {
                     if (global::W5.Math.abs(itemMap.x - Char.getMyChar().cx) <= 150)
                     {
                         Char.Move(itemMap.x, itemMap.y);
                         Char.getMyChar().itemFocus = itemMap;
                     }
+                    itemMap.lastPickRequestTime = now;
                     Service.gI().pickItem(itemMap.itemMapID);
-                    ItemMap.s();
+                    ItemMap.s(250);
                     break;
                 }
             }

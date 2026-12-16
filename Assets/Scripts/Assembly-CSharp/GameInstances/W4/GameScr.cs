@@ -328,6 +328,11 @@ public class GameScr : mScreen, IChatable, IActionListener
 		return string.IsNullOrEmpty(typeof(GameScr).Namespace);
 	}
 
+	public static bool IsTabVisible()
+	{
+		return global::X6Manager.currentTab == 4;
+	}
+
 	public static bool IsAutoActiveState()
 	{
 		if (TabFarmActive() || auto > 0 || isTudanh)
@@ -361,9 +366,17 @@ public class GameScr : mScreen, IChatable, IActionListener
 		if (Char.aFoodValue <= 0) Char.aFoodValue = 70;
 		if (Char.isANoPick)
 		{
-			Char.isAPickYen = false;
-			Char.isAPickNL = false;
+			Char.cfgLootGood = false;
+			Char.cfgLootAll = false;
+			Char.cfgLootById = false;
 		}
+		if (Char.cfgLootItemIds == null)
+		{
+			Char.cfgLootItemIds = string.Empty;
+		}
+		bool anyOnlineLoot = !Char.isANoPick && (Char.cfgLootGood || Char.cfgLootAll || Char.cfgLootById);
+		Char.isAPickYen = anyOnlineLoot;
+		Char.isAPickNL = anyOnlineLoot;
 		if (autoAcceptPartyClass < -1 || autoAcceptPartyClass > 6)
 		{
 			autoAcceptPartyClass = -1;
@@ -402,6 +415,21 @@ public class GameScr : mScreen, IChatable, IActionListener
         Auto.Actions.PriorityPlayer = cfgPriorityPlayer;
         Auto.Actions.HideSkill = cfgHideSkill;
         Auto.Actions.SanBoss = false;
+		SyncOnlineLootFilterToServer();
+	}
+
+	public static void SyncOnlineLootFilterToServer()
+	{
+		try
+		{
+			if (Session_ME.gI() != null && Session_ME.gI().isConnected() && Char.getMyChar() != null)
+			{
+				Service.gI().syncOnlineLootFilter(Char.isANoPick, Char.cfgLootGood, Char.cfgLootAll, Char.cfgLootById, Char.cfgLootItemIds);
+			}
+		}
+		catch (Exception)
+		{
+		}
 	}
 
 	private static void ResetDefaultAutoSettings()
@@ -459,6 +487,10 @@ public class GameScr : mScreen, IChatable, IActionListener
 		Char.isAPickYen = true;
 		Char.isAPickNL = true;
 		Char.isANoPick = false;
+		Char.cfgLootGood = true;
+		Char.cfgLootAll = false;
+		Char.cfgLootById = false;
+		Char.cfgLootItemIds = string.Empty;
 		HutVatPham = false;
 		cfgAutoSellItem = false;
 		cfgArrItemDell = CreateEmptyItemDellArray(120);
@@ -484,7 +516,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 		DataOutputStream dos = new DataOutputStream();
 		try
 		{
-			dos.writeByte(3);
+			dos.writeByte(4);
 			// Tab 1
 			dos.writeBoolean(Sound.isSound);
 			dos.writeBoolean(isNightMode);
@@ -569,6 +601,12 @@ public class GameScr : mScreen, IChatable, IActionListener
 			// v3: Tắt thanh thông báo (InfoMe)
 			dos.writeBoolean(isHideNotifyBar);
 
+			// v4: Bộ lọc nhặt đồ Online đồng bộ Treo Off
+			dos.writeBoolean(Char.cfgLootGood);
+			dos.writeBoolean(Char.cfgLootAll);
+			dos.writeBoolean(Char.cfgLootById);
+			dos.writeUTF(Char.cfgLootItemIds ?? string.Empty);
+
 			return dos.toByteArray();
 		}
 		catch (Exception ex)
@@ -595,7 +633,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 		{
 			myReader dis = disStream.r;
 			sbyte ver = dis.readByte();
-			if (ver != 2 && ver != 3)
+			if (ver != 2 && ver != 3 && ver != 4)
 			{
 				ResetDefaultAutoSettings();
 				ApplyAutoSettingsRuntime();
@@ -687,6 +725,20 @@ public class GameScr : mScreen, IChatable, IActionListener
 			else
 			{
 				isHideNotifyBar = (RMS.loadRMSInt("hideNotifyBar") == 1);
+			}
+			if (ver >= 4)
+			{
+				Char.cfgLootGood = dis.readBoolean();
+				Char.cfgLootAll = dis.readBoolean();
+				Char.cfgLootById = dis.readBoolean();
+				Char.cfgLootItemIds = dis.readUTF() ?? string.Empty;
+			}
+			else
+			{
+				Char.cfgLootGood = !Char.isANoPick;
+				Char.cfgLootAll = false;
+				Char.cfgLootById = false;
+				Char.cfgLootItemIds = string.Empty;
 			}
 		}
 		catch (Exception ex)
@@ -841,12 +893,54 @@ public class GameScr : mScreen, IChatable, IActionListener
 		SaveAutoSettings();
 	}
 
+	private static bool hasActiveAutoUseEffect(Char me, ItemTemplate tpl)
+	{
+		if (me == null || me.vEff == null || tpl == null)
+		{
+			return false;
+		}
+		int id = tpl.id;
+		for (int e = 0; e < me.vEff.size(); e++)
+		{
+			Effect eff = (Effect)me.vEff.elementAt(e);
+			if (eff == null || eff.template == null)
+			{
+				continue;
+			}
+			if (eff.template.iconId == tpl.iconID)
+			{
+				return true;
+			}
+			if (tpl.type == Item.TYPE_EAT && eff.template.type == 0)
+			{
+				return true;
+			}
+			if (id == 248 && (eff.template.id == 22 || eff.template.id == 32 || eff.template.id == 33 || eff.template.type == 18))
+			{
+				return true;
+			}
+			if (id == 539 && (eff.template.id == 32 || eff.template.id == 33))
+			{
+				return true;
+			}
+			if (id == 540 && eff.template.id == 33)
+			{
+				return true;
+			}
+			if (id == 537 && eff.template.id == 40)
+			{
+				return true;
+			}
+			if (id == 538 && eff.template.id == 41)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static void updateLocalAutoUseAndSell()
 	{
-		if (IsRootTab())
-		{
-			return;
-		}
 		try
 		{
 			Char me = Char.getMyChar();
@@ -855,7 +949,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 				return;
 			}
 			long now = mSystem.currentTimeMillis();
-			if (cfgAutoSellItem && (auto > 0 || isTudanh) && now - _lastLocalAutoSellMs >= 60)
+			if (!IsRootTab() && cfgAutoSellItem && (auto > 0 || isTudanh || TabFarmActive()) && now - _lastLocalAutoSellMs >= 60)
 			{
 				for (int i = 0; i < me.arrItemBag.Length; i++)
 				{
@@ -878,29 +972,25 @@ public class GameScr : mScreen, IChatable, IActionListener
 					}
 				}
 			}
-			if (isAutoUseItem && me.statusMe != 14 && me.statusMe != 5 && me.cHP > 0 && now - lastimeAutouse > 2000)
+			if (isAutoUseItem && ItemAutoUse.size() > 0 && me.statusMe != 14 && me.statusMe != 5 && me.cHP > 0 && now - lastimeAutouse > 2500)
 			{
 				for (int i = 0; i < ItemAutoUse.size(); i++)
 				{
 					int tplId = (int)ItemAutoUse.elementAt(i);
 					ItemTemplate tpl = ItemTemplates.get((short)tplId);
-					if (tpl != null && Char.checkItem(tplId))
+					if (tpl == null)
 					{
-						bool hasEff = false;
-						for (int e = 0; e < me.vEff.size(); e++)
-						{
-							Effect eff = (Effect)me.vEff.elementAt(e);
-							if (eff != null && eff.template != null && eff.template.iconId == tpl.iconID)
-							{
-								hasEff = true;
-								break;
-							}
-						}
-						int bagIdx;
-						if (!hasEff && (bagIdx = Char.checkIndexBag(tplId)) >= 0)
-						{
-							Service.gI().useItem(bagIdx);
-						}
+						continue;
+					}
+					if (hasActiveAutoUseEffect(me, tpl))
+					{
+						continue;
+					}
+					int bagIdx = Char.checkIndexBag(tplId);
+					if (bagIdx >= 0 && bagIdx < me.arrItemBag.Length && me.arrItemBag[bagIdx] != null && me.arrItemBag[bagIdx].template != null && me.arrItemBag[bagIdx].template.id == tplId)
+					{
+						Service.gI().useItem(bagIdx);
+						break;
 					}
 				}
 				lastimeAutouse = now;
@@ -2082,6 +2172,11 @@ public class GameScr : mScreen, IChatable, IActionListener
 		isPaintItemDell = false;
 		isPaintNpcList = false;
 		isPaintAutoUseConfig = false;
+		_lastBagTapIndex = -1;
+		_lastBagTapMs = 0L;
+		_lastShopTapIndex = -1;
+		_lastShopTapMenu = -1;
+		_lastShopTapMs = 0L;
 		isPaintAoNam = false;
 		isPaintAoNu = false;
 		isPaintGangTayNam = false;
@@ -3352,6 +3447,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 	public override void switchToMe()
 	{
 		LoadAutoSettings();
+		SyncOnlineLootFilterToServer();
 		TileMap.loadMusicBackground();
         Session_ME.isRelogin = false;
         Session_ME.huyLock();
@@ -4293,6 +4389,11 @@ public class GameScr : mScreen, IChatable, IActionListener
 		isPaintItemDell = false;
 		isPaintNpcList = false;
 		isPaintAutoUseConfig = false;
+		_lastBagTapIndex = -1;
+		_lastBagTapMs = 0L;
+		_lastShopTapIndex = -1;
+		_lastShopTapMenu = -1;
+		_lastShopTapMs = 0L;
 		isPaintGangTayNu = false;
 		isPaintQuanNam = false;
 		isPaintQuanNu = false;
@@ -4352,6 +4453,71 @@ public class GameScr : mScreen, IChatable, IActionListener
 		base.keyPress(keyCode);
 	}
 
+	private const long DOUBLE_CLICK_WINDOW_MS = 380L;
+
+	private static int _lastBagTapIndex = -1;
+
+	private static long _lastBagTapMs = 0L;
+
+	private static int _lastShopTapIndex = -1;
+
+	private static int _lastShopTapMenu = -1;
+
+	private static long _lastShopTapMs = 0L;
+
+	private static int _lastWorldNpcId = -1;
+
+	private static long _lastWorldNpcTapMs = 0L;
+
+	private bool isPaintNpcShopWithBagTab()
+	{
+		return isPaintGrocery || isPaintGroceryLock || isPaintStack || isPaintStackLock
+			|| isPaintNonNam || isPaintNonNu || isPaintAoNam || isPaintAoNu
+			|| isPaintGangTayNam || isPaintGangTayNu || isPaintQuanNam || isPaintQuanNu
+			|| isPaintGiayNam || isPaintGiayNu || isPaintWeapon || isPaintLien
+			|| isPaintNhan || isPaintNgocBoi || isPaintPhu;
+	}
+
+	private int getCurrentNpcShopBuyTypeUI()
+	{
+		if (isPaintEliteShop)
+		{
+			return (indexMenu == 0) ? 35 : -1;
+		}
+		if (isPaintStore)
+		{
+			if (indexMenu == 0) return 14;
+			if (indexMenu == 1) return 15;
+			if (indexMenu == 2 || indexMenu == 52) return 32;
+			if (indexMenu == 3) return 34;
+			return -1;
+		}
+		if (indexMenu != 0)
+		{
+			return -1;
+		}
+		if (isPaintNonNam) return 20;
+		if (isPaintNonNu) return 21;
+		if (isPaintAoNam) return 22;
+		if (isPaintAoNu) return 23;
+		if (isPaintGangTayNam) return 24;
+		if (isPaintGangTayNu) return 25;
+		if (isPaintQuanNam) return 26;
+		if (isPaintQuanNu) return 27;
+		if (isPaintGiayNam) return 28;
+		if (isPaintGiayNu) return 29;
+		if (isPaintWeapon) return 2;
+		if (isPaintLien) return 16;
+		if (isPaintNhan) return 17;
+		if (isPaintNgocBoi) return 18;
+		if (isPaintPhu) return 19;
+		if (isPaintStack) return 6;
+		if (isPaintStackLock) return 7;
+		if (isPaintGrocery) return 8;
+		if (isPaintGroceryLock) return 9;
+		return -1;
+	}
+
 	private void doFocusbyTouch()
 	{
 		if (isPaintPopup() || isPaintUI() || isOpenUI() || !GameCanvas.isPointerClick)
@@ -4363,6 +4529,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			Mob mob = (Mob)vMob.elementAt(i);
 			if (mob.isPaint() && GameCanvas.isPointerInGame(mob.x - mob.w / 2, mob.y - mob.h, mob.w, mob.h) && GameCanvas.isPointerJustRelease)
 			{
+				_lastWorldNpcId = -1;
 				Char.getMyChar().mobFocus = mob;
 				Char.getMyChar().deFocusNPC();
 				Char.getMyChar().charFocus = null;
@@ -4374,8 +4541,23 @@ public class GameScr : mScreen, IChatable, IActionListener
 		for (int i = 0; i < vNpc.size(); i++)
 		{
 			Npc npc = (Npc)vNpc.elementAt(i);
-			if (npc.isPaint() && GameCanvas.isPointerInGame(npc.cx - npc.cw / 2, npc.cy - npc.ch, npc.cw, npc.ch) && GameCanvas.isPointerJustRelease)
+			int hitW = (npc.cw > 28) ? npc.cw : 36;
+			int hitH = (npc.ch > 36) ? npc.ch : 48;
+			if (npc.isPaint() && GameCanvas.isPointerInGame(npc.cx - hitW / 2, npc.cy - hitH, hitW, hitH) && GameCanvas.isPointerJustRelease)
 			{
+				int npcKey = (npc.template != null) ? npc.template.npcTemplateId : npc.npcId;
+				long now = mSystem.currentTimeMillis();
+				if (npcKey == _lastWorldNpcId && now - _lastWorldNpcTapMs <= DOUBLE_CLICK_WINDOW_MS)
+				{
+					_lastWorldNpcId = -1;
+					_lastWorldNpcTapMs = 0L;
+					GameCanvas.isPointerClick = false;
+					GameCanvas.isPointerJustRelease = false;
+					selectAndFlyToNpc(npc);
+					return;
+				}
+				_lastWorldNpcId = npcKey;
+				_lastWorldNpcTapMs = now;
 				Char.getMyChar().mobFocus = null;
 				Char.getMyChar().deFocusNPC();
 				Char.getMyChar().npcFocus = npc;
@@ -4396,6 +4578,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 				}
 				if (GameCanvas.isPointerInGame(obj.cx - obj.cw / 2, obj.cy - obj.ch, obj.cw, obj.ch) && GameCanvas.isPointerJustRelease)
 				{
+					_lastWorldNpcId = -1;
 					Char.getMyChar().mobFocus = null;
 					Char.getMyChar().deFocusNPC();
 					Char.getMyChar().charFocus = obj;
@@ -4410,6 +4593,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			ItemMap itemMap = (ItemMap)vItemMap.elementAt(i);
 			if (GameCanvas.isPointerInGame(itemMap.x - itemMap.sizeItem / 2, itemMap.y - itemMap.sizeItem, itemMap.sizeItem, itemMap.sizeItem) && GameCanvas.isPointerJustRelease)
 			{
+				_lastWorldNpcId = -1;
 				Char.getMyChar().mobFocus = null;
 				Char.getMyChar().deFocusNPC();
 				Char.getMyChar().charFocus = null;
@@ -5116,7 +5300,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			return;
 		}
 		long currentTimeMillis = mSystem.getCurrentTimeMillis();
-		if ((GameCanvas.keyPressedz[Key.NUM2] || GameCanvas.keyPressedz[Key.NUM4] || GameCanvas.keyPressedz[Key.NUM6] || GameCanvas.keyPressedz[14] || GameCanvas.keyPressedz[15] || GameCanvas.keyPressedz[22] || GameCanvas.keyPressedz[23] || GameCanvas.keyPressedz[24]) && !ChatTextField.gI().isShow)
+		if ((GameCanvas.keyPressedz[Key.NUM2] || GameCanvas.keyPressedz[Key.NUM4] || GameCanvas.keyPressedz[Key.NUM6] || GameCanvas.keyPressedz[14] || GameCanvas.keyPressedz[15] || GameCanvas.keyPressedz[22] || GameCanvas.keyPressedz[23] || GameCanvas.keyPressedz[24]) && !ChatTextField.gI().isShow && !isPaintPopup() && !GameCanvas.menu.showMenu && GameCanvas.currentDialog == null)
 		{
 			auto = 0;
 			if (lockAutoMove)
@@ -6248,15 +6432,16 @@ public class GameScr : mScreen, IChatable, IActionListener
 				mScreen.keyTouch = 20;
 				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
 				{
-					bool turnOn = !TabFarmActive();
+					bool turnOn = !IsAutoActiveState();
 					StopTabFarmNow();
+					Handle.Abort();
 					auto = 0;
 					lockAutoMove = false;
 					isTudanh = false;
 					if (turnOn && wFarm.Start())
 						ChatPopup.addChatPopupMultiLine("[NSO] Bật Tàn Sát", 1000, Char.getMyChar());
 					else if (!turnOn)
-						ChatPopup.addChatPopupMultiLine("[NSO] Tắt Tàn Sát", 1000, Char.getMyChar());
+						ChatPopup.addChatPopupMultiLine("[NSO] Tắt Auto", 1000, Char.getMyChar());
 					else
 						ChatPopup.addChatPopupMultiLine("[NSO] Chưa sẵn sàng Tàn Sát", 1000, Char.getMyChar());
 					Sound.play(Sound.MBClick, 0.5f);
@@ -6434,7 +6619,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			for (int i = 0; i < vItemMap.size(); i++)
 			{
 				ItemMap itemMap = (ItemMap)vItemMap.elementAt(i);
-				if (itemMap == null || itemMap.template == null || (itemMap.isWait && !itemMap.isNoMyItem()))
+				if (itemMap == null || itemMap.template == null || itemMap.status == 2 || (itemMap.isWait && !itemMap.isNoMyItem()))
 				{
 					continue;
 				}
@@ -6650,8 +6835,7 @@ public class GameScr : mScreen, IChatable, IActionListener
         Char me = Char.getMyChar();
         if (!isTudanh || !Session_ME.connected || Char.ischangingMap || GameCanvas.isLoading
             || me == null || me.myskill == null || me.cHP <= 0 || me.statusMe == 14 || me.statusMe == 5
-            || me.isLockAttack || Char.isLockKey || InfoDlg.isLock || me.isBlinking || AkSkillPaintBusy(me)
-            || (instance != null && instance.isLockKey) || GameCanvas.currentDialog != null || GameCanvas.menu.showMenu)
+            || me.isLockAttack || Char.isLockKey || InfoDlg.isLock || me.isBlinking || AkSkillPaintBusy(me))
         {
             return;
         }
@@ -6781,7 +6965,11 @@ public class GameScr : mScreen, IChatable, IActionListener
 		{
 			runArrow = 0;
 		}
-		updateCamera();
+		bool tabVisible = IsTabVisible();
+		if (tabVisible)
+		{
+			updateCamera();
+		}
 		if (indexMenu == 4 && GameCanvas.isTouch && mScreen.getCmdPointerLast(cmdTrangbi2) && cmdTrangbi2 != null)
 		{
 			GameCanvas.isPointerJustRelease = false;
@@ -6794,9 +6982,12 @@ public class GameScr : mScreen, IChatable, IActionListener
 			Char.SetRemove();
 		}
 		ChatTextField.gI().update();
-		TileMap.updateCmMiniMap();
-		GameCanvas.gI().updateBallEffect();
-		TileMap.updateMusic();
+		if (tabVisible)
+		{
+			TileMap.updateCmMiniMap();
+			GameCanvas.gI().updateBallEffect();
+			TileMap.updateMusic();
+		}
 		if (GameCanvas.isGPRS)
 		{
 			MyVector myVector = new MyVector();
@@ -6863,13 +7054,16 @@ public class GameScr : mScreen, IChatable, IActionListener
 			}
 		}
 		GameCanvas.debug("E7", 0);
-		GameCanvas.gI().updateDust();
-		GameCanvas.debug("E8", 0);
-		updateFlyText();
-		updateLanterns();
-		updateSplash();
-		updateSS();
-		GameCanvas.updateBG();
+		if (tabVisible)
+		{
+			GameCanvas.gI().updateDust();
+			GameCanvas.debug("E8", 0);
+			updateFlyText();
+			updateLanterns();
+			updateSplash();
+			updateSS();
+			GameCanvas.updateBG();
+		}
 		GameCanvas.debug("E9", 0);
 		for (int i = 0; i < vMobAttack.size(); i++)
 		{
@@ -6906,7 +7100,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			}
 		}
 		GameCanvas.debug("E12", 0);
-		if ((TileMap.tmw * TileMap.sizeMiniMap >= TileMap.wMiniMap || TileMap.tmh * TileMap.sizeMiniMap >= TileMap.hMiniMap) && mSystem.getCurrentTimeMillis() / 100 - TileMap.timeTranMini > 20)
+		if (tabVisible && (TileMap.tmw * TileMap.sizeMiniMap >= TileMap.wMiniMap || TileMap.tmh * TileMap.sizeMiniMap >= TileMap.hMiniMap) && mSystem.getCurrentTimeMillis() / 100 - TileMap.timeTranMini > 20)
 		{
 			TileMap.updateMiniMap();
 		}
@@ -7511,9 +7705,18 @@ public class GameScr : mScreen, IChatable, IActionListener
 		else if (_autoTabIndex == 2)
 		{
 			indexRowMax = 5;
-			paintCheckBoxAt(g, mResources.AUTO_TEXT[4], Char.isAPickYen, string.Empty, xstart, ystart + 0 * AUTO_UI_ROW_STEP, 92, 25);
-			paintCheckBoxAt(g, "Nhặt N.Liệu", Char.isAPickNL, string.Empty, xstart, ystart + 1 * AUTO_UI_ROW_STEP, 92, 25);
-			paintCheckBoxAt(g, mResources.AUTO_TEXT[7], Char.isANoPick, string.Empty, xstart, ystart + 2 * AUTO_UI_ROW_STEP, 92, 25);
+			int col2X = popupX + popupW / 2 + 4;
+			paintCheckBoxAt(g, "Không nhặt gì", Char.isANoPick, string.Empty, xstart, ystart + 0 * AUTO_UI_ROW_STEP, 108, 25);
+			paintCheckBoxAt(g, "Nhặt đồ xịn", Char.cfgLootGood, string.Empty, xstart, ystart + 1 * AUTO_UI_ROW_STEP, 92, 25);
+			paintCheckBoxAt(g, "Nhặt tất cả", Char.cfgLootAll, string.Empty, col2X, ystart + 1 * AUTO_UI_ROW_STEP, 92, 25);
+			int yById = ystart + 2 * AUTO_UI_ROW_STEP;
+			paintCheckBoxAt(g, "Nhặt theo ID", Char.cfgLootById, string.Empty, xstart, yById, 92, 25);
+			paintOcdMiniBtn(g, "Nhập ID", xstart + 94, yById - 1, 52, 15, !Char.isANoPick);
+			if (!string.IsNullOrEmpty(Char.cfgLootItemIds))
+			{
+				string idPreview = Char.cfgLootItemIds.Length > 18 ? (Char.cfgLootItemIds.Substring(0, 18) + "...") : Char.cfgLootItemIds;
+				mFont.tahoma_7_yellow.drawString(g, idPreview, xstart + 152, yById + 1, 0);
+			}
 			paintCheckBoxAt(g, "Hút vật phẩm", HutVatPham, string.Empty, xstart, ystart + 3 * AUTO_UI_ROW_STEP, 92, 25);
 			int ySell = ystart + 4 * AUTO_UI_ROW_STEP;
 			paintCheckBoxAt(g, "Auto Bán Item", cfgAutoSellItem, string.Empty, xstart, ySell, 92, 25);
@@ -7907,7 +8110,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			return;
 		}
 		ScrollResult sr = scrMain.updateKey();
-		if (sr.isFinish && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease && !scrMain.isDownWhenRunning)
+		if (sr.isFinish && !scrMain.isDownWhenRunning)
 		{
 			int rw = listW - 8;
 			if (GameCanvas.px >= listX + rw - 24 && GameCanvas.px <= listX + rw + 4 && GameCanvas.py >= listY && GameCanvas.py <= listY + listH)
@@ -12498,6 +12701,8 @@ if (Handle.T is GoAuto)
 			}
 			indexTitle = 1;
 			indexSelect = -1;
+			_lastBagTapIndex = -1;
+			_lastBagTapMs = 0L;
 			doMiniMenuInforMe();
 		}
 		if (isPaintItemInfo)
@@ -12544,6 +12749,27 @@ if (Handle.T is GoAuto)
 				}
 			}
 			indexTitle = 1;
+			if (scrollResult2.isFinish && scrollResult2.selected >= 0)
+			{
+				int sel = scrollResult2.selected;
+				long now = mSystem.currentTimeMillis();
+				if (sel == _lastBagTapIndex && now - _lastBagTapMs <= DOUBLE_CLICK_WINDOW_MS)
+				{
+					_lastBagTapIndex = -1;
+					_lastBagTapMs = 0L;
+					indexSelect = sel;
+					if (getItemFocus(3) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						actBagUseItem();
+					}
+				}
+				else
+				{
+					_lastBagTapIndex = sel;
+					_lastBagTapMs = now;
+				}
+			}
 		}
 		else if (indexMenu == 1)
 		{
@@ -13523,46 +13749,17 @@ if (Handle.T is GoAuto)
 
     internal void TabFarmUiState(out bool gameOwnsInput, out bool uiOwnsInput, out bool blocksFarm)
     {
-        bool presentation = isPaintItemInfo || (isPaintInfoMe && indexMenu == 0) || isPaintStore || isPaintWeapon ||
-            isPaintNonNam || isPaintNonNu || isPaintAoNam || isPaintAoNu ||
-            isPaintGangTayNam || isPaintGangTayNu || isPaintQuanNam || isPaintQuanNu ||
-            isPaintGiayNam || isPaintGiayNu || isPaintLien || isPaintNhan ||
-            isPaintNgocBoi || isPaintPhu || isPaintStack || isPaintStackLock ||
-            isPaintGrocery || isPaintGroceryLock || isPaintBox || isPaintPhucLoi;
-        bool guardedPopup = isPaintRankedList || isPaintLuckySpin || isPaintEliteShop || isPaintAuctionBuy ||
-            isPaintUpGrade || isPaintAuctionSale || isPaintConvert || isPaintSplit ||
-            isPaintTinhluyen || isPaintDichChuyen || isPaintUpPearl || isPaintLuyenThach ||
-            isPaintTrade || isPaintAlert || isPaintZone || isPaintAuto ||
-            isPaintTeam || isPaintClanList || isPaintClan || isPaintFindTeam ||
-            isPaintTask || isPaintFriend || isPaintList || isPaintEnemies ||
-            isPaintCharInMap || isPaintLucky_Draw || DCTK.isShow || isPaintLuyenNgoc ||
-            isPaintKhamNgoc || isPaintGiaoDo || isPaintGotNgoc || isPaintThaoNgoc ||
-            isDauGia || isPaintHoatDong || isPaintRanking || isPaintAdminPanel ||
-            isPaintDameLog || isPaintOfflineAuto || isPaintOfflineAutoReport || isPaintTinNhan ||
-            isPaintItemDell || isPaintNpcList || isPaintAutoUseConfig || (isPaintInfoMe && indexMenu != 0);
         Dialog dialog = GameCanvas.currentDialog;
-        MsgDlg note = dialog as MsgDlg;
-        Command ok = note != null ? note.center : null;
-        bool passiveOk = note != null && !note.isWait && !note.isIpad &&
-            !note.isPaintBlackBg && note.left == null && note.right == null && ok != null &&
-            ok.idAction == 8882 && ok.p == null && ok.actionChat == null &&
-            global::System.Object.ReferenceEquals(ok.actionListener, GameCanvas.instance) &&
-            ok.caption == mResources.OK;
-
         Menu menu = GameCanvas.menu;
         bool menuOpen = menu != null && menu.showMenu;
-        bool guardedMenu = menuOpen && (menu.disableClose || menu.showbyServer || TabFarmManualZoneUi());
         ChatTextField chat = ChatTextField.gI();
         bool chatOwns = (chat != null && chat.isShow) || (isPaintAuctionSale && tfText != null && tfText.isFocus) ||
             ChatPopup.currentMultilineChatPopup != null;
         bool popup = isPaintPopup();
-        bool nativeConfirmation =
-            (left != null && (left.idAction == 130011 || left.idAction == 130012)) ||
-            (right != null && (right.idAction == 130011 || right.idAction == 130012));
         uiOwnsInput = dialog != null || menuOpen || chatOwns || popup;
         gameOwnsInput = !uiOwnsInput && !isLockKey;
-        blocksFarm = nativeConfirmation || guardedPopup || guardedMenu || chatOwns ||
-            (dialog != null && !passiveOk) || (popup && !presentation) || (isLockKey && !presentation);
+        // Cho phép auto vẫn chạy khi mở hành trang, cộng kỹ năng/tiềm năng, xem thông tin, shop, cài auto... chỉ tạm dừng khi đang giao dịch.
+        blocksFarm = isPaintTrade;
     }
 
 	public bool isPaintPopup()
@@ -14794,28 +14991,94 @@ if (Handle.T is GoAuto)
 				if (_autoTabIndex == 2)
 				{
 					int cx = popupX + 17;
+					int col2X = popupX + popupW / 2 + 4;
 					for (int i = 0; i < 5; i++)
 					{
 						int yy = yBase + i * AUTO_UI_ROW_STEP - scrMain.cmy;
 						if (GameCanvas.py < yy - 2 || GameCanvas.py > yy + 17) continue;
 
-						if (i == 4 && GameCanvas.px >= cx + 92 && GameCanvas.px <= cx + 154)
+						if (i == 0 && GameCanvas.px >= cx && GameCanvas.px <= cx + 120)
 						{
-							right = new Command(mResources.CLOSE, gI(), 11087, null);
-							indexMenu = 0;
-							isPaintAuto = false;
-							isPaintItemDell = true;
-							setPopupSize(FRAME_M_W, FRAME_M_H);
+							Char.isANoPick = !Char.isANoPick;
+							if (Char.isANoPick)
+							{
+								Char.cfgLootGood = false;
+								Char.cfgLootAll = false;
+								Char.cfgLootById = false;
+							}
+							else if (!Char.cfgLootGood && !Char.cfgLootAll && !Char.cfgLootById)
+							{
+								Char.cfgLootGood = true;
+							}
+							SaveAutoSettings();
 							GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
 							return;
 						}
-						if (GameCanvas.px >= cx && GameCanvas.px <= cx + 90)
+						if (i == 1)
 						{
-							indexRow = i;
-							indexTitle = 1;
-							doAutoSelect();
+							if (GameCanvas.px >= cx && GameCanvas.px <= col2X - 8)
+							{
+								Char.isANoPick = false;
+								Char.cfgLootGood = !Char.cfgLootGood;
+								if (Char.cfgLootGood) Char.cfgLootAll = false;
+								SaveAutoSettings();
+								GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+								return;
+							}
+							if (GameCanvas.px >= col2X && GameCanvas.px <= popupX + popupW - 12)
+							{
+								Char.isANoPick = false;
+								Char.cfgLootAll = !Char.cfgLootAll;
+								if (Char.cfgLootAll) Char.cfgLootGood = false;
+								SaveAutoSettings();
+								GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+								return;
+							}
+						}
+						if (i == 2)
+						{
+							if (GameCanvas.px >= cx + 92 && GameCanvas.px <= cx + 150)
+							{
+								GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+								GameCanvas.inputDlg.show("Nhập danh sách ID vật phẩm cần nhặt (cách nhau dấu phẩy):", new Command(mResources.OK, 15164), TField.INPUT_TYPE_ANY);
+								GameCanvas.inputDlg.tfInput.setText(Char.cfgLootItemIds ?? string.Empty);
+								return;
+							}
+							if (GameCanvas.px >= cx && GameCanvas.px <= cx + 90)
+							{
+								Char.isANoPick = false;
+								Char.cfgLootById = !Char.cfgLootById;
+								SaveAutoSettings();
+								GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+								return;
+							}
+						}
+						if (i == 3 && GameCanvas.px >= cx && GameCanvas.px <= cx + 120)
+						{
+							HutVatPham = !HutVatPham;
+							SaveAutoSettings();
 							GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
 							return;
+						}
+						if (i == 4)
+						{
+							if (GameCanvas.px >= cx + 92 && GameCanvas.px <= cx + 154)
+							{
+								right = new Command(mResources.CLOSE, gI(), 11087, null);
+								indexMenu = 0;
+								isPaintAuto = false;
+								isPaintItemDell = true;
+								setPopupSize(FRAME_M_W, FRAME_M_H);
+								GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+								return;
+							}
+							if (GameCanvas.px >= cx && GameCanvas.px <= cx + 90)
+							{
+								cfgAutoSellItem = !cfgAutoSellItem;
+								SaveAutoSettings();
+								GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+								return;
+							}
 						}
 					}
 					return;
@@ -14868,6 +15131,54 @@ if (Handle.T is GoAuto)
 					Sound.play(Sound.MBClick, 0.5f);
 				}
 				updateCommandForUI();
+			}
+			if (scrollResult3.isFinish && scrollResult3.selected >= 0 && !isPaintBox && !isPaintItemDell)
+			{
+				int sel = scrollResult3.selected;
+				long now = mSystem.currentTimeMillis();
+				if (sel == _lastShopTapIndex && indexMenu == _lastShopTapMenu && now - _lastShopTapMs <= DOUBLE_CLICK_WINDOW_MS)
+				{
+					_lastShopTapIndex = -1;
+					_lastShopTapMenu = -1;
+					_lastShopTapMs = 0L;
+					indexTitle = 1;
+					indexSelect = sel;
+					if (isPaintNpcShopWithBagTab() && indexMenu == 1)
+					{
+						Item bagItem = getItemFocus(3);
+						if (bagItem != null)
+						{
+							if (!bagItem.isdontSale())
+							{
+								Service.gI().saleItem2(bagItem.indexUI, 1);
+								Sound.play(Sound.MBClick, 0.5f);
+							}
+							else
+							{
+								InfoMe.addInfo("Vật phẩm này không thể bán!", 20, mFont.tahoma_7_yellow);
+							}
+						}
+					}
+					else
+					{
+						int buyTypeUI = getCurrentNpcShopBuyTypeUI();
+						if (buyTypeUI >= 0)
+						{
+							Item shopItem = getItemFocus(buyTypeUI);
+							if (shopItem != null)
+							{
+								Service.gI().buyItem(shopItem.typeUI, shopItem.indexUI, 1);
+								Sound.play(Sound.MBClick, 0.5f);
+							}
+						}
+					}
+				}
+				else
+				{
+					_lastShopTapIndex = sel;
+					_lastShopTapMenu = indexMenu;
+					_lastShopTapMs = now;
+				}
 			}
 		}
 		else if (isPaintTrade)
@@ -24394,7 +24705,44 @@ if (Handle.T is GoAuto)
 					}
 				}
 			}
+			if (ItemAutoUse.size() > 0)
+			{
+				isAutoUseItem = true;
+			}
 			SaveAutoSettings();
+			break;
+		}
+		case 15164:
+		{
+			string rawLootIds = GameCanvas.inputDlg.tfInput.getText();
+			GameCanvas.endDlg();
+			string normalized = string.Empty;
+			if (!string.IsNullOrEmpty(rawLootIds))
+			{
+				string[] toks = rawLootIds.Split(new char[] { ' ', ',', ';', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+				MyVector uniq = new MyVector();
+				for (int ti = 0; ti < toks.Length && uniq.size() < 64; ti++)
+				{
+					int parsed;
+					if (int.TryParse(toks[ti].Trim(), out parsed) && parsed >= 0 && !uniq.contains(parsed))
+					{
+						uniq.addElement(parsed);
+					}
+				}
+				for (int ti = 0; ti < uniq.size(); ti++)
+				{
+					if (ti > 0) normalized += ",";
+					normalized += uniq.elementAt(ti).ToString();
+				}
+			}
+			Char.cfgLootItemIds = normalized;
+			if (!string.IsNullOrEmpty(normalized))
+			{
+				Char.isANoPick = false;
+				Char.cfgLootById = true;
+			}
+			SaveAutoSettings();
+			InfoMe.addInfo("Đã lưu danh sách ID nhặt đồ!", 20, mFont.tahoma_7_yellow);
 			break;
 		}
 		case 15161:
@@ -24756,26 +25104,26 @@ if (Handle.T is GoAuto)
 			switch (indexRow)
 			{
 				case 0:
-					Char.isAPickYen = !Char.isAPickYen;
-					if (Char.isAPickYen)
-					{
-						Char.isANoPick = false;
-					}
-					break;
-				case 1:
-					Char.isAPickNL = !Char.isAPickNL;
-					if (Char.isAPickNL)
-					{
-						Char.isANoPick = false;
-					}
-					break;
-				case 2:
 					Char.isANoPick = !Char.isANoPick;
 					if (Char.isANoPick)
 					{
-						Char.isAPickYen = false;
-						Char.isAPickNL = false;
+						Char.cfgLootGood = false;
+						Char.cfgLootAll = false;
+						Char.cfgLootById = false;
 					}
+					else if (!Char.cfgLootGood && !Char.cfgLootAll && !Char.cfgLootById)
+					{
+						Char.cfgLootGood = true;
+					}
+					break;
+				case 1:
+					Char.isANoPick = false;
+					Char.cfgLootGood = !Char.cfgLootGood;
+					if (Char.cfgLootGood) Char.cfgLootAll = false;
+					break;
+				case 2:
+					Char.isANoPick = false;
+					Char.cfgLootById = !Char.cfgLootById;
 					break;
 				case 3:
 					HutVatPham = !HutVatPham;
@@ -26510,13 +26858,20 @@ if (Handle.T is GoAuto)
         if (!ItemAutoUse.contains(var0))
         {
             ItemAutoUse.addElement(var0);
-            SaveAutoSettings();
         }
+        isAutoUseItem = true;
+        SaveAutoSettings();
+        ItemTemplate tpl = ItemTemplates.get((short)var0);
+        string nm = (tpl != null && !string.IsNullOrEmpty(tpl.name)) ? tpl.name : ("ID " + var0);
+        InfoMe.addInfo("Đã bật Tự dùng: " + nm, 20, mFont.tahoma_7_yellow);
     }
     public static void removeAutoUse(int var0)
     {
         ItemAutoUse.removeElement(var0);
         SaveAutoSettings();
+        ItemTemplate tpl = ItemTemplates.get((short)var0);
+        string nm = (tpl != null && !string.IsNullOrEmpty(tpl.name)) ? tpl.name : ("ID " + var0);
+        InfoMe.addInfo("Đã tắt Tự dùng: " + nm, 20, mFont.tahoma_7_yellow);
     }
 
     public static void StartAutoUseThread(Item item)
