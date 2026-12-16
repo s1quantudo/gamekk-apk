@@ -239,7 +239,7 @@ public class AdminPanel : IActionListener
 		string target = (_targetCharOrUser ?? string.Empty).Trim();
 		if (target.Length == 0 || target.Length > 64)
 		{
-			AdminX6Fail("Nhập đúng tên nhân vật đang online, không dùng tên tài khoản.");
+			AdminX6Fail("Nhập đúng Tên TK (username) đang online.");
 			return;
 		}
 		if (mask == 0 && (_buffAbsValue < 1 || _buffAbsValue > 160))
@@ -305,7 +305,7 @@ public class AdminPanel : IActionListener
 	{
 		if (IsTap(vx, y, vw, 18))
 		{
-			OpenInput("Nhập đúng tên nhân vật đang online", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			OpenInput("Nhập đúng Tên TK (username) đang online", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
 			return;
 		}
 		y += 20;
@@ -338,7 +338,7 @@ public class AdminPanel : IActionListener
 
 	private static void PaintAdminReset(mGraphics g, int vx, int y, int vw, int bottom)
 	{
-		PaintFieldBox(g, "NV:", _targetCharOrUser, "Tên NV", vx, y, vw, 18);
+		PaintFieldBox(g, "TK:", _targetCharOrUser, "Tên TK online", vx, y, vw, 18);
 		y += 20;
 		if (vw >= 190)
 		{
@@ -814,7 +814,7 @@ public class AdminPanel : IActionListener
 		int y = vy + 18;
 		if (IsTap(vx, y, vw, 22))
 		{
-			OpenInput("Nhập Tên NV hoặc Tài khoản nhận Coin", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			OpenInput("Nhập Tên TK (username) nhận Coin", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
 			return;
 		}
 		y += 26;
@@ -858,7 +858,7 @@ public class AdminPanel : IActionListener
 		{
 			if (string.IsNullOrEmpty(_targetCharOrUser))
 			{
-				InfoMe.addInfo("Vui lòng nhập Tên NV hoặc Tài khoản!", 25, mFont.tahoma_7_red);
+				InfoMe.addInfo("Vui lòng nhập Tên TK (username)!", 25, mFont.tahoma_7_red);
 				return;
 			}
 			if (_depositCoinAmount <= 0)
@@ -882,7 +882,7 @@ public class AdminPanel : IActionListener
 		int y = vy + 18;
 		if (IsTap(vx, y, vw, 21))
 		{
-			OpenInput(_buffTypeIdx == 4 ? "Nhập đúng tên nhân vật đang online" : "Nhập Tên NV hoặc Tài khoản cần Buff", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			OpenInput(_buffTypeIdx == 4 ? "Nhập đúng Tên TK (username) đang online" : "Nhập Tên TK (username) cần Buff", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
 			return;
 		}
 		y += 24;
@@ -929,7 +929,7 @@ public class AdminPanel : IActionListener
 		{
 			if (string.IsNullOrEmpty(_targetCharOrUser))
 			{
-				InfoMe.addInfo("Vui lòng nhập Tên NV hoặc Tài khoản!", 25, mFont.tahoma_7_red);
+				InfoMe.addInfo("Vui lòng nhập Tên TK (username)!", 25, mFont.tahoma_7_red);
 				return;
 			}
 			if (_buffAbsValue <= 0)
@@ -957,10 +957,10 @@ public class AdminPanel : IActionListener
 		int leftW = (vw - halfGap) * 58 / 100;
 		int rightW = vw - halfGap - leftW;
 
-		// Hàng 1: Tên NV + Item ID
+		// Hàng 1: Tên TK + Item ID
 		if (IsTap(vx, y, leftW, 21))
 		{
-			OpenInput("Nhập Tên nhân vật nhận vật phẩm (đang online)", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			OpenInput("Nhập Tên TK (username) nhận vật phẩm (đang online)", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
 			return;
 		}
 		if (IsTap(vx + leftW + halfGap, y, rightW, 21))
@@ -1000,7 +1000,7 @@ public class AdminPanel : IActionListener
 		{
 			if (string.IsNullOrEmpty(_targetCharOrUser))
 			{
-				InfoMe.addInfo("Vui lòng nhập Tên nhân vật nhận đồ!", 25, mFont.tahoma_7_red);
+				InfoMe.addInfo("Vui lòng nhập Tên TK (username) nhận đồ!", 25, mFont.tahoma_7_red);
 				return;
 			}
 			Service.gI().sendAdminSendItem(
@@ -1188,7 +1188,7 @@ public class AdminPanel : IActionListener
 	{
 		if (IsTap(vx, y, vw, 21))
 		{
-			OpenInput("Nhập 1 hoặc nhiều TK/NV (cách nhau bằng dấu cách hoặc dấu phẩy)", _activateTargetsInput, TField.INPUT_TYPE_ANY, ACT_INPUT_ACTIVATE_TARGETS, 1000);
+			OpenInput("Nhập 1 hoặc nhiều Tên TK (cách bằng dấu cách/phẩy; K.Tra hỗ trợ cả NV)", _activateTargetsInput, TField.INPUT_TYPE_ANY, ACT_INPUT_ACTIVATE_TARGETS, 1000);
 			return;
 		}
 		y += 24;
@@ -1209,7 +1209,7 @@ public class AdminPanel : IActionListener
 		{
 			if (string.IsNullOrEmpty(rawInput))
 			{
-				InfoMe.addInfo("Vui lòng nhập Tên TK hoặc Tên NV cần kích hoạt!", 25, mFont.tahoma_7_red);
+				InfoMe.addInfo("Vui lòng nhập Tên TK (username) cần kích hoạt!", 25, mFont.tahoma_7_red);
 				return;
 			}
 			List<string> items = SplitBatchTargetsPreview(rawInput);
@@ -1230,7 +1230,7 @@ public class AdminPanel : IActionListener
 		{
 			if (string.IsNullOrEmpty(rawInput))
 			{
-				InfoMe.addInfo("Vui lòng nhập Tên TK hoặc Tên NV cần huỷ kích hoạt!", 25, mFont.tahoma_7_red);
+				InfoMe.addInfo("Vui lòng nhập Tên TK (username) cần huỷ kích hoạt!", 25, mFont.tahoma_7_red);
 				return;
 			}
 			List<string> items = SplitBatchTargetsPreview(rawInput);
@@ -1260,7 +1260,7 @@ public class AdminPanel : IActionListener
 
 		if (IsTap(vx, y, targetW, 20))
 		{
-			OpenInput("Nhập Tên NV hoặc Tài khoản (1 Người = 1 Acc)", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
+			OpenInput("Nhập Tên TK (username) — 1 Người = 1 TK (Quét IP hỗ trợ cả NV)", _targetCharOrUser, TField.INPUT_TYPE_ANY, ACT_INPUT_TARGET);
 			return;
 		}
 		if (IsTap(vx + targetW + gap, y, noteW, 20))
@@ -1289,7 +1289,7 @@ public class AdminPanel : IActionListener
 		{
 			if (string.IsNullOrEmpty(_targetCharOrUser))
 			{
-				InfoMe.addInfo("Nhập Tên NV / Tài khoản cần cấp quyền Đúc!", 25, mFont.tahoma_7_red);
+				InfoMe.addInfo("Nhập Tên TK (username) cần cấp quyền Đúc!", 25, mFont.tahoma_7_red);
 				return;
 			}
 			if (string.IsNullOrEmpty(_mintOwnerNote))
@@ -1305,7 +1305,7 @@ public class AdminPanel : IActionListener
 		{
 			if (string.IsNullOrEmpty(_targetCharOrUser))
 			{
-				InfoMe.addInfo("Chọn hoặc nhập Tài khoản cần thu hồi!", 25, mFont.tahoma_7_red);
+				InfoMe.addInfo("Chọn hoặc nhập Tên TK (username) cần thu hồi!", 25, mFont.tahoma_7_red);
 				return;
 			}
 			_mintShowLogView = false;
@@ -1410,7 +1410,7 @@ public class AdminPanel : IActionListener
 		{
 			if (IsTap(vx, y, vw, 21))
 			{
-				OpenInput("Nhập Nội dung Thông báo SV hoặc Tên NV/Tài khoản", _broadcastOrTarget, TField.INPUT_TYPE_ANY, ACT_INPUT_SYS_TEXT);
+				OpenInput("Nhập Nội dung Thông báo SV hoặc Tên TK (username)", _broadcastOrTarget, TField.INPUT_TYPE_ANY, ACT_INPUT_SYS_TEXT);
 				return;
 			}
 			y += 24;
@@ -1444,7 +1444,7 @@ public class AdminPanel : IActionListener
 				string t = !string.IsNullOrEmpty(_broadcastOrTarget) ? _broadcastOrTarget : _targetCharOrUser;
 				if (string.IsNullOrEmpty(t))
 				{
-					InfoMe.addInfo("Nhập Tên NV/Tài khoản cần Khoá!", 25, mFont.tahoma_7_red);
+					InfoMe.addInfo("Nhập Tên TK (username) cần Khoá!", 25, mFont.tahoma_7_red);
 					return;
 				}
 				Command yes = new Command("Khoá ngay", _listener, ACT_CONFIRM_LOCK_ACC, t);
@@ -1813,7 +1813,7 @@ public class AdminPanel : IActionListener
 	private static void PaintTabDeposit(mGraphics g, int vx, int vy, int vw, int vh)
 	{
 		int y = vy + 18;
-		PaintFieldBox(g, "NV / Acc:", _targetCharOrUser, "Chạm nhập tên NV hoặc Acc", vx, y, vw, 22);
+		PaintFieldBox(g, "Tên TK:", _targetCharOrUser, "Chạm nhập Tên TK (username)", vx, y, vw, 22);
 		y += 26;
 		PaintFieldBox(g, "Coin:", NinjaUtil.numberToString(_depositCoinAmount.ToString()), "Nhập số Coin", vx, y, vw, 22);
 		y += 25;
@@ -1837,7 +1837,7 @@ public class AdminPanel : IActionListener
 	private static void PaintTabBuff(mGraphics g, int vx, int vy, int vw, int vh)
 	{
 		int y = vy + 18;
-		PaintFieldBox(g, _buffTypeIdx == 4 || vw < 125 ? "NV:" : "NV / Acc:", _targetCharOrUser, _buffTypeIdx == 4 ? "Tên NV online" : "Tên NV/Acc", vx, y, vw, 21);
+		PaintFieldBox(g, vw < 125 ? "TK:" : "Tên TK:", _targetCharOrUser, _buffTypeIdx == 4 ? "Tên TK online" : "Tên TK (username)", vx, y, vw, 21);
 		y += 24;
 
 		int pGap = 2;
@@ -1875,7 +1875,7 @@ public class AdminPanel : IActionListener
 		int leftW = (vw - halfGap) * 58 / 100;
 		int rightW = vw - halfGap - leftW;
 
-		PaintFieldBox(g, "NV:", _targetCharOrUser, "Tên NV online", vx, y, leftW, 21);
+		PaintFieldBox(g, "TK:", _targetCharOrUser, "Tên TK online", vx, y, leftW, 21);
 		PaintFieldBox(g, "ID:", _sendItemId.ToString(), "Item ID", vx + leftW + halfGap, y, rightW, 21);
 		y += 24;
 
@@ -1929,7 +1929,7 @@ public class AdminPanel : IActionListener
 
 	private static void PaintSubTabAccountActivate(mGraphics g, int vx, int y, int vw, int bottom)
 	{
-		PaintFieldBox(g, "TK/NV:", _activateTargetsInput, "tk1 tk2 hoặc tk1,tk2...", vx, y, vw, 21);
+		PaintFieldBox(g, "Tên TK:", _activateTargetsInput, "tk1 tk2 hoặc tk1,tk2...", vx, y, vw, 21);
 		y += 24;
 
 		int btnW = (vw - 6) / 3;
@@ -1953,7 +1953,7 @@ public class AdminPanel : IActionListener
 		int targetW = (vw - gap) * 44 / 100;
 		int noteW = vw - gap - targetW;
 
-		PaintFieldBox(g, "Acc:", _targetCharOrUser, "NV/Acc", vx, y, targetW, 20);
+		PaintFieldBox(g, "TK:", _targetCharOrUser, "Tên TK", vx, y, targetW, 20);
 		PaintFieldBox(g, "Chủ:", _mintOwnerNote, "Tên/Zalo/FB", vx + targetW + gap, y, noteW, 20);
 		y += 22;
 
@@ -2008,7 +2008,7 @@ public class AdminPanel : IActionListener
 				g.setColor(0xFF4D4F);
 				g.drawRoundRect(vx + 3, ry, vw - 6, cardH, 4, 4);
 
-				string header = "[TRÙNG IP] " + e.username + " (" + e.charName + ")";
+				string header = "[TRÙNG IP] TK: " + e.username + " | NV: " + e.charName;
 				if (!string.IsNullOrEmpty(e.ownerNote))
 				{
 					header += " - " + e.ownerNote;
@@ -2026,7 +2026,7 @@ public class AdminPanel : IActionListener
 				g.setColor(sel ? 0xE8BC58 : 0x3A4A63);
 				g.drawRoundRect(vx + 3, ry, vw - 6, cardH, 4, 4);
 
-				string header = (i + 1) + ". " + e.username + " (" + e.charName + ")";
+				string header = (i + 1) + ". TK: " + e.username + " | NV: " + e.charName;
 				if (!string.IsNullOrEmpty(e.ownerNote))
 				{
 					header += " - " + e.ownerNote;
@@ -2080,15 +2080,15 @@ public class AdminPanel : IActionListener
 
 		if (_sysSubMode == 0)
 		{
-			PaintFieldBox(g, "Mục tiêu/TB:", _broadcastOrTarget, "Tên NV/Acc hoặc Nội dung TB", vx, y, vw, 21);
+			PaintFieldBox(g, "TK / TB:", _broadcastOrTarget, "Tên TK (username) hoặc Nội dung TB", vx, y, vw, 21);
 			y += 24;
 			int bW = (vw - 6) / 3;
 			PaintOcdBtn(g, "Thông Báo SV", vx, y, bW, 20, true);
 			PaintOcdBtn(g, "Xem Online", vx + bW + 3, y, bW, 20, false);
 			PaintOcdBtn(g, "Lưu Data", vx + (bW + 3) * 2, y, vw - (bW + 3) * 2, 20, true);
 			y += 23;
-			PaintOcdBtn(g, "Kick NV", vx, y, bW, 20, false);
-			PaintOcdBtn(g, "Khoá Acc", vx + bW + 3, y, bW, 20, false);
+			PaintOcdBtn(g, "Kick TK", vx, y, bW, 20, false);
+			PaintOcdBtn(g, "Khoá TK", vx + bW + 3, y, bW, 20, false);
 			PaintOcdBtn(g, "Mở Khoá", vx + (bW + 3) * 2, y, vw - (bW + 3) * 2, 20, false);
 			PaintLogArea(g, vx, y + 23, vw, System.Math.Max(22, vy + vh - (y + 23)));
 		}
