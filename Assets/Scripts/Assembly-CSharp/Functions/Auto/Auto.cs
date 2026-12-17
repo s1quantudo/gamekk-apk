@@ -215,9 +215,9 @@ namespace Functions.Auto
             {
                 return false;
             }
-            if (mob.levelBoss == 3 && !Actions.PriorityBoss)
+            if (mob.isBoss || mob.levelBoss == 3)
             {
-                return false;
+                return Actions.PriorityBoss;
             }
             if (Actions.SanBoss && mob.levelBoss <= 0)
             {
@@ -278,7 +278,7 @@ namespace Functions.Auto
                         continue;
                     }
                     int dist = Math.abs(myChar.cx - mob.xFirst) + Math.abs(myChar.cy - mob.yFirst);
-                    int bossBonus = (mob.levelBoss > 0) ? (mob.levelBoss * 2000) : 0;
+                    int bossBonus = (mob.isBoss || mob.levelBoss == 3) ? 6000 : ((mob.levelBoss > 0) ? (mob.levelBoss * 2000) : 0);
                     int clusterBonus = 0;
                     if (maxFight > 1)
                     {

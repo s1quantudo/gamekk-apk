@@ -4189,6 +4189,7 @@ public class GameScr : mScreen, IChatable, IActionListener
 			}
 			if (isPaintUpGrade)
 			{
+				AutoUpgrade.Stop(null);
 				if (itemUpGrade != null)
 				{
 					Char.getMyChar().arrItemBag[itemUpGrade.indexUI] = itemUpGrade;
@@ -6927,6 +6928,7 @@ public class GameScr : mScreen, IChatable, IActionListener
             HutVP();
         }
 		AutoLatHinh.Update();
+		AutoUpgrade.Update();
 		updateLocalAutoUseAndSell();
 		updateTime();
 		VoiceChat.UpdateAutoPlay();
@@ -10144,7 +10146,7 @@ if (Handle.T is GoAuto)
 			bool clash = false;
 			for (int j = 0; j < len; j++)
 			{
-				if (j != num && flyTextState[j] >= 0 && flyTextState[j] < 10 && Res.abs(flyTextX[j] - x) < 26 && Res.abs(flyTextY[j] - adjY) < 14)
+				if (j != num && flyTextState[j] >= 0 && flyTextState[j] < 10 && Res.abs(flyTextX[j] - x) < 20 && Res.abs(flyTextY[j] - adjY) < 10)
 				{
 					clash = true;
 					break;
@@ -10154,7 +10156,7 @@ if (Handle.T is GoAuto)
 			{
 				break;
 			}
-			adjY -= 13;
+			adjY -= 9;
 		}
 		flyTextColor[num] = color;
 		flyTextString[num] = flyString;
@@ -16509,6 +16511,12 @@ if (Handle.T is GoAuto)
 		}
 		else if (isPaintUpGrade)
 		{
+			if (AutoUpgrade.isRunning)
+			{
+				left = new Command("Dừng Auto", 111025);
+				center = null;
+				return;
+			}
 			if (indexMenu == 0)
 			{
 				if (indexTitle == 1)
@@ -18215,6 +18223,7 @@ if (Handle.T is GoAuto)
 							mFont.tahoma_7_yellow.drawString(g, mResources.PERCENT + ": " + num5 + "%", xstart, ystart + rows * indexSize + 29, mFont.LEFT);
 					}
 				}
+				AutoUpgrade.PaintStatus(g, xstart, ystart + rows * indexSize + 41);
 			}
 			else
 			{
@@ -24015,6 +24024,21 @@ if (Handle.T is GoAuto)
 		case 11102:
 			actUpgrade_HanhTrang();
 			break;
+		case 111021:
+			actUpgrade_HanhTrang_Manual();
+			break;
+		case 111022:
+			AutoUpgrade.PromptTargetLevel(p as Item);
+			break;
+		case 111023:
+			AutoUpgrade.OnTargetLevelInput(p as Item);
+			break;
+		case 111024:
+			AutoUpgrade.ConfirmStartUnlocked();
+			break;
+		case 111025:
+			AutoUpgrade.Stop("Đã dừng Auto nâng cấp.");
+			break;
 		case 11103:
 			actSplitItem();
 			break;
@@ -25931,6 +25955,26 @@ if (Handle.T is GoAuto)
 
 	private void actUpgrade_HanhTrang()
 	{
+		Item sel = (Char.getMyChar() != null && Char.getMyChar().arrItemBag != null && indexSelect >= 0 && indexSelect < Char.getMyChar().arrItemBag.Length)
+			? Char.getMyChar().arrItemBag[indexSelect]
+			: null;
+		if (sel == null)
+		{
+			return;
+		}
+		if (AutoUpgrade.CanAutoUpgradeItem(sel))
+		{
+			MyVector menu = new MyVector();
+			menu.addElement(new Command("Đập tay", 111021));
+			menu.addElement(new Command("Auto đập", 111022, sel));
+			GameCanvas.menu.startAt(menu, 0);
+			return;
+		}
+		actUpgrade_HanhTrang_Manual();
+	}
+
+	private void actUpgrade_HanhTrang_Manual()
+	{
 		if (Char.getMyChar().arrItemBag[indexSelect].isTypeBody())
 		{
 			if (Char.getMyChar().arrItemBag[indexSelect].template.level < 10 || Char.getMyChar().arrItemBag[indexSelect].template.type >= 10)
@@ -27316,7 +27360,7 @@ if (Handle.T is GoAuto)
 			if (i != index && fardistandsX[i] < rangeSearch && fardistandsY[i] < rangeSearch && Char.getMyChar().mobFocus == null)
 			{
 				Mob mob = (Mob)vMob.elementAt(i);
-				if (mob.status != 0 && mob.status != 1 && mob.levelBoss != 3)
+				if (mob.status != 0 && mob.status != 1 && ((!mob.isBoss && mob.levelBoss != 3) || cfgPriorityBoss))
 				{
 					ServerEffect.addServerEffect(141, Char.getMyChar().cx, Char.getMyChar().cy, 2);
 					Char.getMyChar().cx = mob.xFirst;

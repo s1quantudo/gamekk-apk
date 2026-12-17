@@ -1973,7 +1973,12 @@ public class GameCanvas : IActionListener
 			input2Dlg.tfInput.setMaxTextLenght(500);
 			input2Dlg.tfInput2.setMaxTextLenght(500);
 		}
-		msgdlg.isIpad = false;
+		if (msgdlg != null)
+		{
+			msgdlg.isIpad = false;
+			msgdlg.isWait = false;
+			msgdlg.timeShow = 0;
+		}
 		currentDialog = null;
 	}
 
@@ -2010,10 +2015,10 @@ public class GameCanvas : IActionListener
 
 	public static void startWaitDlgWithoutCancel()
 	{
-		msgdlg.timeShow = 500;
 		msgdlg.setInfo(mResources.PLEASEWAIT, null, null, null);
-		currentDialog = msgdlg;
+		msgdlg.timeShow = 500;
 		msgdlg.isWait = true;
+		currentDialog = msgdlg;
 	}
 
 	public void openWeb(string strLeft, string strRight, string url, string str)

@@ -44,6 +44,9 @@ public class MsgDlg : Dialog
 	public void pleasewait()
 	{
 		setInfo(mResources.PLEASEWAIT, null, null, null);
+		isWait = true;
+		timeShow = 250;
+		computeHeight();
 		GameCanvas.currentDialog = this;
 	}
 
@@ -97,6 +100,7 @@ public class MsgDlg : Dialog
 			}
 		}
 		isWait = false;
+		timeShow = 0;
 		computeHeight();
 	}
 
@@ -150,6 +154,7 @@ public class MsgDlg : Dialog
 		base.center = center;
 		base.right = right;
 		isWait = false;
+		timeShow = 0;
 		computeHeight();
 		this.isIpad = isIpad;
 	}

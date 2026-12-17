@@ -1328,6 +1328,37 @@ public class Service
 		}
 	}
 
+	public void upgradeItemAuto(Item item, Item[] items, bool isGold)
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)21);
+			message.writer().writeBoolean(isGold);
+			message.writer().writeByte(item.indexUI);
+			for (int i = 0; i < items.Length; i++)
+			{
+				if (items[i] != null)
+				{
+					message.writer().writeByte(items[i].indexUI);
+				}
+			}
+			message.writer().writeByte((sbyte)(-1));
+			session.sendMessage(message);
+		}
+		catch (Exception ex)
+		{
+			Out.println(ex.Message + ex.StackTrace);
+		}
+		finally
+		{
+			if (message != null)
+			{
+				message.cleanup();
+			}
+		}
+	}
+
 	public void crystalCollectLock(Item[] items)
 	{
 		GameCanvas.msgdlg.pleasewait();

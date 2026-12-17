@@ -656,6 +656,7 @@ public class Controller : IMessageHandler
                     GameCanvas.debug("SA2", 2);
                     string var91 = msg.reader().readUTF();
                     GameCanvas.startOKDlg(var91);
+                    AutoUpgrade.OnServerError(var91);
                     bool var153 = false;
                     bool var105 = false;
                     int var3 = 0;
@@ -1457,6 +1458,7 @@ public class Controller : IMessageHandler
 					InfoMe.addInfo(mResources.TYPEUPGRADE[1] + GameScr.itemUpGrade.upgrade, 20, mFont.tahoma_7_red);
 					break;
 				}
+				AutoUpgrade.OnUpgradeResponse(num50 == 1);
 				break;
 			}
 			case 112:
@@ -2853,7 +2855,7 @@ public class Controller : IMessageHandler
 			}
 			case 14:
 			{
-				Item item = Char.getMyChar().arrItemBag[msg.reader().readByte()];
+				int bagIdx = msg.reader().readUnsignedByte();
 				Char.getMyChar().yen = msg.reader().readLong();
 				int num4 = 0;
 				try
@@ -2864,18 +2866,23 @@ public class Controller : IMessageHandler
 				{
 					num4 = 1;
 				}
-				item.quantity -= num4;
-				if (item.template.type == 16)
+				Item[] bagArr = Char.getMyChar().arrItemBag;
+				Item item = (bagArr != null && bagIdx >= 0 && bagIdx < bagArr.Length) ? bagArr[bagIdx] : null;
+				if (item != null)
 				{
-					GameScr.hpPotion -= num4;
-				}
-				if (item.template.type == 17)
-				{
-					GameScr.mpPotion -= num4;
-				}
-				if (item.quantity <= 0)
-				{
-					Char.getMyChar().arrItemBag[item.indexUI] = null;
+					item.quantity -= num4;
+					if (item.template != null && item.template.type == 16)
+					{
+						GameScr.hpPotion -= num4;
+					}
+					if (item.template != null && item.template.type == 17)
+					{
+						GameScr.mpPotion -= num4;
+					}
+					if (item.quantity <= 0)
+					{
+						bagArr[bagIdx] = null;
+					}
 				}
 				if (GameScr.isPaintInfoMe)
 				{
@@ -2886,7 +2893,7 @@ public class Controller : IMessageHandler
 					GameScr.gI().left = (GameScr.gI().center = null);
 					GameScr.gI().updateCommandForUI();
 				}
-				if (GameCanvas.msgdlg != null && GameCanvas.currentDialog == GameCanvas.msgdlg && GameCanvas.msgdlg.isWait)
+				if (GameCanvas.msgdlg != null && GameCanvas.currentDialog == GameCanvas.msgdlg && (GameCanvas.msgdlg.isWait || (GameCanvas.msgdlg.left == null && GameCanvas.msgdlg.center == null && GameCanvas.msgdlg.right == null)))
 				{
 					GameCanvas.endDlg();
 				}
@@ -6198,6 +6205,7 @@ public class Controller : IMessageHandler
 				InfoDlg.hide();
 				GameCanvas.endDlg();
 				TileMap.HuyLockMap();
+				AutoUpgrade.OnServerError(null);
 				break;
 			case -87:
 			{
