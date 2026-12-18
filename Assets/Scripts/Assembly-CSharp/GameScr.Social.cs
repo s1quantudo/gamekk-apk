@@ -957,11 +957,11 @@ public partial class GameScr
 			}
 		}
 
-		// Khung bảng xanh đen obsidian + bo góc + viền vàng đồng chuẩn X6 Tab
-		g.fillRoundRectAlpha(cardX, cardY + 1, cardW, cardH, 7, 0x000000, 0.46f);
-		g.fillRoundRectAlpha(cardX, cardY, cardW, cardH, 7, Paint.OBSIDIAN_BG, 0.93f);
-		g.fillRoundRectAlpha(cardX + 1, cardY + 1, cardW - 2, 13, 6, Paint.OBSIDIAN_HEADER_BG, 0.78f);
-		g.setColor(Paint.OBSIDIAN_GOLD_BORDER);
+		// Khung bảng xanh đen obsidian làm mờ nền 70% để thoáng màn hình
+		g.fillRoundRectAlpha(cardX, cardY + 1, cardW, cardH, 7, 0x000000, 0.14f);
+		g.fillRoundRectAlpha(cardX, cardY, cardW, cardH, 7, Paint.OBSIDIAN_BG, 0.28f);
+		g.fillRoundRectAlpha(cardX + 1, cardY + 1, cardW - 2, 13, 6, Paint.OBSIDIAN_HEADER_BG, 0.24f);
+		g.setColor(Paint.OBSIDIAN_GOLD_BORDER, 0.36f);
 		g.drawRoundRect(cardX, cardY, cardW, cardH, 7, 7);
 
 		string headerStr = "Trong khu (" + count + ")";
@@ -969,11 +969,11 @@ public partial class GameScr
 		{
 			headerStr = "Khu (" + count + ")";
 		}
-		mFont.tahoma_7_yellow.drawStringVCenter2(g, headerStr, cardX + cardW / 2, cardY + 1, 13, mFont.CENTER, 5.9f);
+		mFont.tahoma_7_yellow.drawStringVCenter2(g, headerStr, cardX + cardW / 2, cardY + 1, 13, mFont.CENTER, mFont.tahoma_7_grey, 5.9f);
 
 		if (hudCharScroll == null) hudCharScroll = new Scroll();
 		hudCharScroll.suppressScrollbar = true;
-		hudCharScroll.setStyle(count, rowPitch, listX, listY, listW, listH, true, 1);
+		hudCharScroll.setStyle(count, rowPitch, cardX, listY, cardW, listH, true, 1);
 		hudCharScroll.setClip(g, listX, listY, listW, listH);
 
 		bool needScrollBar = (count * rowPitch > listH);
@@ -993,16 +993,16 @@ public partial class GameScr
 			bool isFocused = (myChar != null && myChar.charFocus != null && myChar.charFocus.charID == c.charID);
 			if (isFocused)
 			{
-				g.fillRoundRectAlpha(listX, ry, pillW, pillH, 4, 0x2E2312, 0.96f);
-				g.setColor(0xFAD161);
+				g.fillRoundRectAlpha(listX, ry, pillW, pillH, 4, 0x2E2312, 0.38f);
+				g.setColor(0xFAD161, 0.72f);
 				g.drawRoundRect(listX, ry, pillW, pillH, 4, 4);
 			}
 			else
 			{
-				g.fillRoundRectAlpha(listX, ry, pillW, pillH, 4, 0x181E2C, 0.88f);
-				g.setColor(c.getClassColor());
+				g.fillRoundRectAlpha(listX, ry, pillW, pillH, 4, 0x181E2C, 0.26f);
+				g.setColor(c.getClassColor(), 0.78f);
 				g.fillRect(listX + 2, ry + 3, 2, pillH - 6);
-				g.setColor(0x525F78);
+				g.setColor(0x525F78, 0.30f);
 				g.drawRoundRect(listX, ry, pillW, pillH, 4, 4);
 			}
 
@@ -1015,7 +1015,7 @@ public partial class GameScr
 				displayLine = trimNhiemVuDoiText(rowFont, rawName, System.Math.Max(14, pillW - 10));
 			}
 			int textX = isFocused ? (listX + 3) : (listX + 6);
-			rowFont.drawStringVCenter2(g, displayLine, textX, ry, pillH, 0, 5.6f);
+			rowFont.drawStringVCenter2(g, displayLine, textX, ry, pillH, 0, mFont.tahoma_7_grey, 5.6f);
 		}
 
 		resetTranslate(g);
@@ -1049,15 +1049,14 @@ public partial class GameScr
 		}
 
 		if (hudCharScroll == null) hudCharScroll = new Scroll();
-		hudCharScroll.setStyle(filtered.size(), rowPitch, listX, listY, listW, listH, true, 1);
+		hudCharScroll.setStyle(filtered.size(), rowPitch, cardX, listY, cardW, listH, true, 1);
 
 		bool pointerInside = GameCanvas.isPointerHoldIn(cardX, cardY, cardW, cardH);
 		ScrollResult sr = hudCharScroll.updateKey();
 		if (pointerInside || sr.isDowning || sr.isFinish)
 		{
 			flag = true;
-			if (sr.isFinish && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease
-				&& sr.selected >= 0 && sr.selected < filtered.size())
+			if (sr.isFinish && sr.selected >= 0 && sr.selected < filtered.size())
 			{
 				Char target = (Char)filtered.elementAt(sr.selected);
 				if (target != null)

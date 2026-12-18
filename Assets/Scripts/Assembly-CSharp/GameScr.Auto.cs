@@ -1344,7 +1344,7 @@ public partial class GameScr
 
 	private void paintUIAutoPortrait(mGraphics g, int boxX, int boxY, int boxW, int boxH)
 	{
-		int rowCount = (_autoTabIndex == 0) ? 19 : ((_autoTabIndex == 1) ? 12 : ((_autoTabIndex == 2) ? 6 : 7));
+		int rowCount = (_autoTabIndex == 0) ? 20 : ((_autoTabIndex == 1) ? 12 : ((_autoTabIndex == 2) ? 6 : 7));
 		scrMain.setStyle(rowCount, PORTRAIT_AUTO_ROW_STEP, boxX + 1, boxY + 1, boxW - 2, boxH - 2, true, 1);
 		scrMain.setClip(g, boxX + 1, boxY + 1, boxW - 2, boxH - 2);
 
@@ -1368,14 +1368,11 @@ public partial class GameScr
 				paintOcdMiniBtn(g, "Chỉnh", rightEdge - 42, yJoy - 1, 42, 16, true);
 			}
 
-			int yLoad = y0 + 5 * PORTRAIT_AUTO_ROW_STEP;
-			paintOcdMiniBtn(g, "LoadSetting (Tab 1)", lx + 2, yLoad - 2, System.Math.Min(150, boxW - 20), 18, true);
+			paintCheckBoxAt(g, "Voice riêng", isVoicePrivate, string.Empty, lx, y0 + 5 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Voice công cộng", isVoicePublic, string.Empty, lx, y0 + 6 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Voice thế giới", isVoiceWorld, string.Empty, lx, y0 + 7 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
 
-			paintCheckBoxAt(g, "Voice riêng", isVoicePrivate, string.Empty, lx, y0 + 6 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Voice công cộng", isVoicePublic, string.Empty, lx, y0 + 7 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Voice thế giới", isVoiceWorld, string.Empty, lx, y0 + 8 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-
-			int yPk = y0 + 9 * PORTRAIT_AUTO_ROW_STEP;
+			int yPk = y0 + 8 * PORTRAIT_AUTO_ROW_STEP;
 			bool pkHold = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(lx, yPk - 2, 110, 18);
 			GameCanvas.paintz.paintCheckPass(g, lx + 2, yPk + 2, isAutoPK, pkHold);
 			(isAutoPK ? mFont.tahoma_7_white : mFont.tahoma_7_silver).drawString(g, "Auto PK", lx + 18, yPk, 0);
@@ -1386,16 +1383,20 @@ public partial class GameScr
 				paintOcdMiniBtn(g, modes[modeIdx], rightEdge - 56, yPk - 1, 56, 16, false);
 			}
 
-			paintCheckBoxAt(g, "Bật nhân vật", nhanvat, string.Empty, lx, y0 + 10 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "SP next map", true, spNextMap + string.Empty, lx, y0 + 11 * PORTRAIT_AUTO_ROW_STEP, rightEdge - lx - 38, 38);
+			paintCheckBoxAt(g, "Bật nhân vật", nhanvat, string.Empty, lx, y0 + 9 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "SP next map", true, spNextMap + string.Empty, lx, y0 + 10 * PORTRAIT_AUTO_ROW_STEP, rightEdge - lx - 38, 38);
 
-			paintCheckBoxAt(g, "Ẩn người chơi", isHidePlayer, string.Empty, lx, y0 + 12 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Ẩn tin nhắn", !isPaintChatSummary, string.Empty, lx, y0 + 13 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Ẩn VK thời trang", isHideWeaponFashion, string.Empty, lx, y0 + 14 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Ẩn mặt nạ", isHideMask, string.Empty, lx, y0 + 15 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Ẩn trang phục", isHideFashion, string.Empty, lx, y0 + 16 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Ẩn thú cưỡi", isHideMount, string.Empty, lx, y0 + 17 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Tắt thanh thông báo", isHideNotifyBar, string.Empty, lx, y0 + 18 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn người chơi", isHidePlayer, string.Empty, lx, y0 + 11 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn tin nhắn", !isPaintChatSummary, string.Empty, lx, y0 + 12 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn VK thời trang", isHideWeaponFashion, string.Empty, lx, y0 + 13 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn mặt nạ", isHideMask, string.Empty, lx, y0 + 14 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn trang phục", isHideFashion, string.Empty, lx, y0 + 15 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn thú cưỡi", isHideMount, string.Empty, lx, y0 + 16 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Tắt thanh thông báo", isHideNotifyBar, string.Empty, lx, y0 + 17 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+
+			int yLoad = y0 + 18 * PORTRAIT_AUTO_ROW_STEP;
+			int loadW = System.Math.Min(156, boxW - 20);
+			paintOcdMiniBtn(g, "LoadSetting (Tab 1)", boxX + (boxW - loadW) / 2, yLoad, loadW, 18, true);
 		}
 		else if (_autoTabIndex == 1)
 		{

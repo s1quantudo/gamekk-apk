@@ -932,12 +932,7 @@ public partial class GameScr
 							resetButton();
 							global::TouchKeyLayout.OpenEditor();
 						}
-						else if (row == 5)
-						{
-							LoadSettingFromTab1();
-							Sound.play(Sound.MBClick, 0.5f);
-						}
-						else if (row == 9 && isAutoPK && GameCanvas.px >= rightEdge - 60)
+						else if (row == 8 && isAutoPK && GameCanvas.px >= rightEdge - 60)
 						{
 							autoPkMode = (autoPkMode + 1) % 3;
 							RMS.saveRMSInt("autoPkMode", autoPkMode);
@@ -945,9 +940,14 @@ public partial class GameScr
 							Service.gI().changePk(desiredPk);
 							SaveAutoSettings();
 						}
-						else if (row == 11)
+						else if (row == 10)
 						{
 							GameCanvas.inputDlg.show("Tốc độ NextMap (milisecond)", new Command("Đặt", 1100075), TField.INPUT_TYPE_NUMERIC);
+						}
+						else if (row == 18)
+						{
+							LoadSettingFromTab1();
+							Sound.play(Sound.MBClick, 0.5f);
 						}
 						else
 						{
@@ -991,10 +991,10 @@ public partial class GameScr
 								isTouchKey = !isTouchKey;
 								RMS.saveRMSInt("isSoftKey", isTouchKey ? 1 : 2);
 								break;
-							case 6: isVoicePrivate = !isVoicePrivate; break;
-							case 7: isVoicePublic = !isVoicePublic; break;
-							case 8: isVoiceWorld = !isVoiceWorld; break;
-							case 9:
+							case 5: isVoicePrivate = !isVoicePrivate; break;
+							case 6: isVoicePublic = !isVoicePublic; break;
+							case 7: isVoiceWorld = !isVoiceWorld; break;
+							case 8:
 								isAutoPK = !isAutoPK;
 								RMS.saveRMSInt("isAutoPK", isAutoPK ? 1 : 0);
 								if (isAutoPK)
@@ -1005,14 +1005,14 @@ public partial class GameScr
 								}
 								else _autoPkSyncedOnce = false;
 								break;
-							case 10: nhanvat = !nhanvat; break;
-							case 12: isHidePlayer = !isHidePlayer; break;
-							case 13: isPaintChatSummary = !isPaintChatSummary; break;
-							case 14: isHideWeaponFashion = !isHideWeaponFashion; break;
-							case 15: isHideMask = !isHideMask; break;
-							case 16: isHideFashion = !isHideFashion; break;
-							case 17: doToggleHideMount(); break;
-							case 18:
+							case 9: nhanvat = !nhanvat; break;
+							case 11: isHidePlayer = !isHidePlayer; break;
+							case 12: isPaintChatSummary = !isPaintChatSummary; break;
+							case 13: isHideWeaponFashion = !isHideWeaponFashion; break;
+							case 14: isHideMask = !isHideMask; break;
+							case 15: isHideFashion = !isHideFashion; break;
+							case 16: doToggleHideMount(); break;
+							case 17:
 								isHideNotifyBar = !isHideNotifyBar;
 								if (isHideNotifyBar) InfoMe.clearDisplay();
 								break;
