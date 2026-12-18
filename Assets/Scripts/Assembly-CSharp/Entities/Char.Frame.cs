@@ -148,7 +148,7 @@ public partial class Char
 				}
 			}
 		}
-		if (me && (!GameScr.IsRootTab() || Handle.T == null) && isAHP && cHP < cMaxHP * aHpValue / 100 && mSystem.currentTimeMillis() - lastUseHP > 5000 && statusMe != 14 && statusMe != 5 && cHP > 0)
+		if (me && Handle.T == null && isAHP && cHP < cMaxHP * aHpValue / 100 && mSystem.currentTimeMillis() - lastUseHP > 5000 && statusMe != 14 && statusMe != 5 && cHP > 0)
 		{
 			if (vEff.size() == 0)
 			{
@@ -180,7 +180,7 @@ public partial class Char
 				}
 			}
 		}
-		if (me && (!GameScr.IsRootTab() || Handle.T == null) && isAFood && GameCanvas.gameTick % 10 == 0 && statusMe != 14 && statusMe != 5 && cHP > 0)
+		if (me && Handle.T == null && isAFood && GameCanvas.gameTick % 10 == 0 && statusMe != 14 && statusMe != 5 && cHP > 0)
 		{
 			if (vEff.size() == 0)
 			{

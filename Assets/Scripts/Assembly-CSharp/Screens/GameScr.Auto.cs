@@ -96,23 +96,20 @@ public partial class GameScr
 		UnityEngine.Time.timeScale = isGameSpeed ? ((gameSpeedValue == 1) ? 1f : (1f + (float)gameSpeedValue / 10f)) : 1f;
 		GameMidlet.isPlaySound = Sound.isSound;
 		Sound.bMuzikDisable = !Sound.isSound;
-		if (IsRootTab())
-		{
-			Functions.Auto.Handle.SpNextMap = spNextMap;
-			Functions.Auto.Handle.isAutoSellItem = cfgAutoSellItem;
-			Functions.Auto.Handle.arrItemDell = cfgArrItemDell;
-			Functions.Auto.Auto.Actions.isDieMP = cfgDieMP;
-			Functions.Auto.Auto.Actions.reMap = cfgReMap;
-			Functions.Auto.Auto.Actions.ChuyenMapHetBoss = cfgChuyenMapHetBoss;
-			Functions.Auto.Auto.Actions.isDanhQuai = cfgDanhQuai;
-			Functions.Auto.Auto.Actions.isTinhAnh = cfgTinhAnh;
-			Functions.Auto.Auto.Actions.isThuLinh = cfgThuLinh;
-			Functions.Auto.Auto.Actions.PriorityBoss = cfgPriorityBoss;
-			Functions.Auto.Auto.Actions.DongBang = cfgDongBang;
-			Functions.Auto.Auto.Actions.PriorityPlayer = cfgPriorityPlayer;
-			Functions.Auto.Auto.Actions.HideSkill = cfgHideSkill;
-			Functions.Auto.Auto.Actions.SanBoss = false;
-		}
+		Functions.Auto.Handle.SpNextMap = spNextMap;
+		Functions.Auto.Handle.isAutoSellItem = cfgAutoSellItem;
+		Functions.Auto.Handle.arrItemDell = cfgArrItemDell;
+		Functions.Auto.Auto.Actions.isDieMP = cfgDieMP;
+		Functions.Auto.Auto.Actions.reMap = cfgReMap;
+		Functions.Auto.Auto.Actions.ChuyenMapHetBoss = cfgChuyenMapHetBoss;
+		Functions.Auto.Auto.Actions.isDanhQuai = cfgDanhQuai;
+		Functions.Auto.Auto.Actions.isTinhAnh = cfgTinhAnh;
+		Functions.Auto.Auto.Actions.isThuLinh = cfgThuLinh;
+		Functions.Auto.Auto.Actions.PriorityBoss = cfgPriorityBoss;
+		Functions.Auto.Auto.Actions.DongBang = cfgDongBang;
+		Functions.Auto.Auto.Actions.PriorityPlayer = cfgPriorityPlayer;
+		Functions.Auto.Auto.Actions.HideSkill = cfgHideSkill;
+		Functions.Auto.Auto.Actions.SanBoss = false;
 		SyncOnlineLootFilterToServer();
 	}
 
@@ -570,10 +567,7 @@ public partial class GameScr
 			short[] expanded = CreateEmptyItemDellArray(cfgArrItemDell.Length + 10);
 			Array.Copy(cfgArrItemDell, 0, expanded, 0, cfgArrItemDell.Length);
 			cfgArrItemDell = expanded;
-			if (IsRootTab())
-			{
-				Functions.Auto.Handle.arrItemDell = cfgArrItemDell;
-			}
+			Functions.Auto.Handle.arrItemDell = cfgArrItemDell;
 		}
 		cfgArrItemDell[freeIdx] = id;
 		SaveAutoSettings();
@@ -667,7 +661,7 @@ public partial class GameScr
 				return;
 			}
 			long now = mSystem.currentTimeMillis();
-			if (!IsRootTab() && cfgAutoSellItem && (auto > 0 || isTudanh) && now - _lastLocalAutoSellMs >= 60)
+			if (!Functions.Auto.Handle.DkChay && cfgAutoSellItem && (auto > 0 || isTudanh) && now - _lastLocalAutoSellMs >= 60)
 			{
 				for (int i = 0; i < me.arrItemBag.Length; i++)
 				{

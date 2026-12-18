@@ -436,27 +436,15 @@ public partial class GameScr
 					bool isAnyAutoActive = IsAutoActiveState();
 					if (isAnyAutoActive)
 					{
-						if (IsRootTab())
-						{
-							Handle.Abort();
-						}
+						Handle.Abort();
 						auto = 0;
 						isTudanh = false;
 						ChatPopup.addChatPopupMultiLine("[NSO] Tắt Auto", 1000, Char.getMyChar());
 					}
 					else
 					{
-						if (IsRootTab())
-						{
-							Handle.TS(-1);
-							ChatPopup.addChatPopupMultiLine("[NSO] Bật Tàn Sát", 1000, Char.getMyChar());
-						}
-						else
-						{
-							auto = 1;
-							lockAutoMove = false;
-							ChatPopup.addChatPopupMultiLine("[NSO] Bật Auto", 1000, Char.getMyChar());
-						}
+						Handle.TS(-1);
+						ChatPopup.addChatPopupMultiLine("[NSO] Bật Tàn Sát", 1000, Char.getMyChar());
 					}
 					Sound.play(Sound.MBClick, 0.5f);
 					GameCanvas.isPointerJustRelease = false;

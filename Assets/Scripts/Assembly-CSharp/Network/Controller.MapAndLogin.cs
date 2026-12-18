@@ -141,10 +141,7 @@ public partial class Controller
 				GameScr.gI().timePoint = mSystem.getCurrentTimeMillis();
 				GameScr.gI().numSprinLeft--;
 				GameCanvas.endDlg();
-				if (GameScr.IsRootTab())
-				{
-					Functions.Auto.AutoLatHinh.OnServerFlipResponse();
-				}
+				Functions.Auto.AutoLatHinh.OnServerFlipResponse();
 				break;
 			}
 			case -88:

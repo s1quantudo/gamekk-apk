@@ -654,15 +654,12 @@ public partial class GameScr
 
 	public void stopAllLocalAutoForOffline()
 	{
-		if (IsRootTab())
+		try
 		{
-			try
-			{
-				global::Functions.Auto.Handle.Abort();
-			}
-			catch (Exception)
-			{
-			}
+			global::Functions.Auto.Handle.Abort();
+		}
+		catch (Exception)
+		{
 		}
 		auto = 0;
 		isTudanh = false;

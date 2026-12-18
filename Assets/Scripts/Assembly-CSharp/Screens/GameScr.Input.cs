@@ -200,7 +200,7 @@ public partial class GameScr
 		OfflineAutoScr.clear();
 		isDauGia = false;
 		DCTK.close();
-		if (isPaintLuckySpin && IsRootTab())
+		if (isPaintLuckySpin)
 		{
 			AutoLatHinh.Stop();
 		}

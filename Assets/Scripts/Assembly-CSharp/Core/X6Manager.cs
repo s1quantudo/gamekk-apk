@@ -256,6 +256,8 @@ public static partial class X6Manager
                 {
                     using (GameContext.Enter(Tabs[closeTab]))
                     {
+                        Functions.Auto.Handle.Stop();
+                        Functions.Auto.AutoLatHinh.Stop();
                         GameScr.auto = 0;
                         GameScr.isTudanh = false;
                         Session_ME.suppressAutoReconnectOnce = true;

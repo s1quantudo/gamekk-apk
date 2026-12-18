@@ -16,10 +16,7 @@ public partial class GameScr
         Session_ME.isRelogin = false;
         Session_ME.huyLock();
 		base.switchToMe();
-		if (IsRootTab())
-		{
-			Handle.SwitchToMe();
-		}
+		Handle.SwitchToMe();
 	}
 
 	protected void doShowMap()

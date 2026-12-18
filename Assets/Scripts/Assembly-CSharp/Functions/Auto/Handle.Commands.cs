@@ -401,7 +401,7 @@ namespace Functions.Auto
             }
         }
 
-        public static void SwitchToMe()
+        public static void EnsureWorkerRunning()
         {
             if (!DkChay || GetThread == null || !GetThread.IsAlive)
             {
@@ -411,8 +411,12 @@ namespace Functions.Auto
                 GetThread = global::GameContext.CreateThread(GetthreadStart, isBackground: true);
                 GetThread.Start();
             }
-            CharIDSave = Char.getMyChar().charID;
+        }
 
+        public static void SwitchToMe()
+        {
+            EnsureWorkerRunning();
+            CharIDSave = Char.getMyChar().charID;
         }
 
         public static void Abort()
@@ -457,6 +461,7 @@ namespace Functions.Auto
 
         public static void S(Auto auto)
         {
+            EnsureWorkerRunning();
             auto.T = T;
             T = auto;
         }
@@ -546,6 +551,7 @@ namespace Functions.Auto
             autoTimBoss.StartOnCurrentMap();
             autoTimBoss.T = null;
             T = autoTimBoss;
+            EnsureWorkerRunning();
         }
 
         public static void PKBoss(int targetZone = -2)
@@ -562,6 +568,7 @@ namespace Functions.Auto
             autoPKBoss.StartOnCurrentMap(targetZone);
             autoPKBoss.T = null;
             T = autoPKBoss;
+            EnsureWorkerRunning();
         }
 
         public static bool ToBoolean(int value)

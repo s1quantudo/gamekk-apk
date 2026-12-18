@@ -286,10 +286,6 @@ public partial class TileMap
 		else if (GameCanvas.isTouch)
 		{
 			g.drawImage(GameScr.imgMapBorder, posMiniMapX - 1, posMiniMapY, 0);
-			int borderH = (GameScr.imgMapBorder != null) ? mGraphics.getImageHeight(GameScr.imgMapBorder) : 0;
-			int clockX = posMiniMapX - 1;
-			int clockY = posMiniMapY + borderH + 1;
-			mFont.tahoma_7_yellow.drawString2(g, System.DateTime.Now.ToString("HH:mm:ss"), clockX, clockY, 0, mFont.tahoma_7_grey, 6.2f);
 		}
 	}
 

@@ -385,10 +385,7 @@ public partial class GameScr
         UpdateAkSchedule();
 
         HutVP();
-		if (IsRootTab())
-		{
-			AutoLatHinh.Update();
-		}
+		AutoLatHinh.Update();
 		AutoUpgrade.Update();
 		updateLocalAutoUseAndSell();
 		updateTime();

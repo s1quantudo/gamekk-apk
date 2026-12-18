@@ -400,12 +400,12 @@ public partial class GameScr
 			// Determine the label and animation state
 			string autoLabel = "Tắt";
 			bool isAutoActive = false;
-			if (IsRootTab() && Handle.T is GoAuto)
+			if (Handle.T is GoAuto)
 			{
 				autoLabel = "Go";
 				isAutoActive = true;
 			}
-			else if (IsRootTab() && Handle.T is TanSat)
+			else if (Handle.T is TanSat)
 			{
 				autoLabel = "Treo";
 				isAutoActive = true;
@@ -420,7 +420,7 @@ public partial class GameScr
 				autoLabel = "AK";
 				isAutoActive = true;
 			}
-			else if (IsRootTab() && Handle.T != null)
+			else if (Handle.T != null)
 			{
 				autoLabel = "Auto";
 				isAutoActive = true;
@@ -881,12 +881,12 @@ public partial class GameScr
 
 		string autoLabel = "Tắt";
 		bool isAutoActive = false;
-		if (IsRootTab() && Handle.T is GoAuto)
+		if (Handle.T is GoAuto)
 		{
 			autoLabel = "Go";
 			isAutoActive = true;
 		}
-		else if (IsRootTab() && Handle.T is TanSat)
+		else if (Handle.T is TanSat)
 		{
 			autoLabel = "Treo";
 			isAutoActive = true;
@@ -901,7 +901,7 @@ public partial class GameScr
 			autoLabel = "AK";
 			isAutoActive = true;
 		}
-		else if (IsRootTab() && Handle.T != null)
+		else if (Handle.T != null)
 		{
 			autoLabel = "Auto";
 			isAutoActive = true;
@@ -1139,6 +1139,8 @@ public partial class GameScr
 			num2 = ((Char.getMyChar().cExpDown <= 0) ? (Char.getMyChar().cExpR * 10000 / exps[Char.getMyChar().clevel]) : (Char.getMyChar().cExpDown * 10000 / exps[Char.getMyChar().clevel]));
 			int num3 = (int)(num2 % 100);
 			mFont.number_white.drawString(g, ((Char.getMyChar().cExpDown <= 0) ? (string.Empty + num2 / 100) : ("-" + num2 / 100)) + "." + ((num3 >= 10) ? (string.Empty + num3) : ("0" + num3)) + "%", hpBarX - 25, hpBarY + 20, 2);
+			// Bản ngang: hiển thị giờ ngay dưới thanh MP để không đè bảng nhân vật dưới MiniMap
+			mFont.tahoma_7_yellow.drawString2(g, System.DateTime.Now.ToString("HH:mm:ss"), hpBarX, hpBarY + 26, 0, mFont.tahoma_7_grey, 6.0f);
 		}
 	}
 
