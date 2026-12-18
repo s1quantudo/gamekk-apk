@@ -391,7 +391,23 @@ public class Menu
             }
         }
 
-        if (!GameCanvas.isPointerJustRelease || !pointerIsDowning) return;
+        if (!GameCanvas.isPointerJustRelease) return;
+
+        if (!pointerIsDowning)
+        {
+            if (GameCanvas.isPointerClick && GameCanvas.isPointer(menuX, menuY, w, menuH) && Mathf.Abs(_fVelX) <= RUNNING_TAP_GUARD_VEL)
+            {
+                _fVelX = 0f;
+                SyncToPublicInts();
+                int fastIdx = ComputeMenuItemAt(GameCanvas.px);
+                menuSelectedItem = fastIdx;
+                pointerDownTime = 0;
+                if (fastIdx >= 0) waitToPerform = 1;
+                GameCanvas.isPointerJustRelease = false;
+                GameCanvas.isPointerClick = false;
+            }
+            return;
+        }
 
         int relPx = GameCanvas.px;
         int totalDisp = Res.abs(relPx - pointerDownFirstX);

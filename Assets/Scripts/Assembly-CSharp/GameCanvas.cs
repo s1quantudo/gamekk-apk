@@ -1463,7 +1463,7 @@ public class GameCanvas : IActionListener
 		case -5:
 		case 10:
 		case 13:
-			if (currentScreen is GameScr && Char.getMyChar().isAttack && !ChatTextField.gI().isShow && !GameScr.isPaintTinNhan)
+			if (currentScreen is GameScr && Char.getMyChar().isAttack && !ChatTextField.gI().isShow && !GameScr.isPaintTinNhan && !GameScr.isPaintInfoMe && !menu.showMenu && currentDialog == null)
 			{
 				clearKeyHold();
 				clearKeyPressed();

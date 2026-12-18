@@ -256,7 +256,11 @@ public class Service
 			message.writer().writeByte(0);
 			message.writer().writeByte(mResources.languageID);
 			message.writer().writeInt(GameMidlet.userProvider);
+			OfflineAutoScr.ResetServerCaps();
 			message.writer().writeUTF(GameMidlet.clientAgent);
+			message.writer().writeInt(0x474B4B58);
+			message.writer().writeByte(2);
+			message.writer().writeByte(1);
 			session.sendMessage(message);
 			message.cleanup();
 		}
@@ -4399,6 +4403,13 @@ public class Service
 			message.writer().writeBoolean(OfflineAutoScr.cfgLootAll);
 			message.writer().writeBoolean(OfflineAutoScr.cfgLootById);
 			message.writer().writeUTF(OfflineAutoScr.cfgLootItemIds ?? string.Empty);
+			if (OfflineAutoScr.serverSupportsV2)
+			{
+				message.writer().writeByte(2);
+				message.writer().writeShort(2);
+				message.writer().writeByte(0);
+				message.writer().writeByte(0);
+			}
 			session.sendMessage(message);
 		}
 		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }

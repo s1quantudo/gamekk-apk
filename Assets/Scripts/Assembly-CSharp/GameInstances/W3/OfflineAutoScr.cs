@@ -10,6 +10,14 @@ public class OfflineAutoScr : IActionListener
 	public const sbyte ACT_BUY_HOURS = 2;
 	public const sbyte ACT_START = 3;
 	public const sbyte ACT_REPORT = 4;
+	public const sbyte ACT_CAPS = 5;
+
+	public static bool serverSupportsV2;
+
+	public static void ResetServerCaps()
+	{
+		serverSupportsV2 = false;
+	}
 
 	private const string RMS_CONFIG_KEY = "GameKK_OffAutoV1";
 
@@ -104,9 +112,15 @@ public class OfflineAutoScr : IActionListener
 	private static long _repExpGained;
 	private static int _repLevelsGained;
 	private static long _repMobsKilled;
-	private static int _repRevives;
+	private static int _repDeaths;
 	private static long _repYenGained;
 	private static long _repCoinGkkGained;
+	private static int _repValidFields;
+	private static long _repXuGained;
+	private static long _repLuongGained;
+	private static long _repNormalKills;
+	private static long _repEliteKills;
+	private static long _repChiefKills;
 	private static ReportItem[] _repItems = new ReportItem[0];
 	private static Scroll _repScroll = new Scroll();
 
@@ -307,6 +321,7 @@ public class OfflineAutoScr : IActionListener
 
 				GameScr.isPaintOfflineAuto = false;
 				GameScr.isPaintOfflineAutoReport = false;
+				ResetServerCaps();
 				Session_ME.gI().close();
 				GameCanvas.gI().resetToLoginScr();
 			}
@@ -317,7 +332,7 @@ public class OfflineAutoScr : IActionListener
 				_repExpGained = msg.reader().readLong();
 				_repLevelsGained = msg.reader().readInt();
 				_repMobsKilled = msg.reader().readLong();
-				_repRevives = msg.reader().readInt();
+				_repDeaths = msg.reader().readInt();
 				_repYenGained = msg.reader().readLong();
 				_repCoinGkkGained = msg.reader().readLong();
 
@@ -334,8 +349,35 @@ public class OfflineAutoScr : IActionListener
 						qty = msg.reader().readLong()
 					};
 				}
+				_repValidFields = 0;
+				_repXuGained = 0L;
+				_repLuongGained = 0L;
+				_repNormalKills = 0L;
+				_repEliteKills = 0L;
+				_repChiefKills = 0L;
+				if (msg.reader().available() >= 3)
+				{
+					int extVer = msg.reader().readUnsignedByte();
+					int extLen = msg.reader().readUnsignedShort();
+					if (extVer == 2 && extLen >= 41 && msg.reader().available() >= 41)
+					{
+						_repValidFields = msg.reader().readUnsignedByte();
+						_repXuGained = msg.reader().readLong();
+						_repLuongGained = msg.reader().readLong();
+						_repNormalKills = msg.reader().readLong();
+						_repEliteKills = msg.reader().readLong();
+						_repChiefKills = msg.reader().readLong();
+					}
+				}
 				_repScroll.clear();
 				GameScr.gI().doOfflineAutoReport();
+			}
+			else if (act == ACT_CAPS)
+			{
+				int magic = msg.reader().readInt();
+				int ver = msg.reader().readUnsignedByte();
+				int flags = msg.reader().readUnsignedByte();
+				serverSupportsV2 = (magic == 0x474B4B58 && ver == 2 && (flags & 1) != 0);
 			}
 		}
 		catch (Exception)
@@ -430,6 +472,10 @@ public class OfflineAutoScr : IActionListener
 			}
 			case CMD_INPUT_AUTO_ITEM_OK:
 				cfgAutoUseItemIds = CleanIdText(GameCanvas.inputDlg.tfInput.getText());
+				if (!string.IsNullOrEmpty(cfgAutoUseItemIds))
+				{
+					cfgAutoUseItems = true;
+				}
 				SaveRms();
 				GameCanvas.endDlg();
 				break;
@@ -895,7 +941,7 @@ public class OfflineAutoScr : IActionListener
 		{
 			ClearPointer();
 			Command ok = new Command(mResources.OK, _listener, CMD_INPUT_AUTO_ITEM_OK, null);
-			GameCanvas.inputDlg.show("Nhập danh sách ID vật phẩm tự dùng (cách nhau dấu phẩy, vd: 275,276):", ok, TField.INPUT_TYPE_ANY);
+			GameCanvas.inputDlg.show("Nhập danh sách ID vật phẩm tự dùng (cách nhau dấu phẩy, vd: 275,276,538):", ok, TField.INPUT_TYPE_ANY);
 			GameCanvas.inputDlg.tfInput.setText(cfgAutoUseItemIds ?? string.Empty);
 			return;
 		}
@@ -1021,7 +1067,7 @@ public class OfflineAutoScr : IActionListener
 		}
 	}
 
-	// ==================== HARVEST REPORT PANEL (SIZE L) ====================
+	// ==================== HARVEST REPORT PANEL (SIZE XL - 3 COLUMNS) ====================
 
 	private static void paintReportPanel(mGraphics g)
 	{
@@ -1036,23 +1082,53 @@ public class OfflineAutoScr : IActionListener
 
 		mFont.tahoma_7b_yellow.drawString(g, "BÁO CÁO THU HOẠCH TREO OFF", px + pw / 2, py + 8, mFont.CENTER);
 
-		// Summary sub-box
+		// Summary sub-box (3 columns)
 		int sumX = px + 8;
 		int sumY = py + 26;
 		int sumW = pw - 16;
 		int sumH = 58;
 		Paint.paintSubFrame(g, sumX, sumY, sumW, sumH, 6);
 
-		int col2 = sumX + sumW / 2 + 4;
-		mFont.tahoma_7_white.drawString(g, "Thời gian: " + FormatDuration(_repDurationSec), sumX + 8, sumY + 6, mFont.LEFT);
-		mFont.tahoma_7_yellow.drawString(g, "Lý do: " + TrimLabel(_repStopReason, 26), col2, sumY + 6, mFont.LEFT);
+		int colW = sumW / 3;
+		int col1X = sumX + 6;
+		int col2X = sumX + colW + 6;
+		int col3X = sumX + colW * 2 + 6;
+		int col1MaxW = colW - 10;
+		int col2MaxW = colW - 10;
+		int col3MaxW = (sumX + sumW) - col3X - 4;
+		int r1Y = sumY + 6;
+		int r2Y = sumY + 22;
+		int r3Y = sumY + 38;
 
-		string expText = "EXP: +" + FormatLong(_repExpGained) + (_repLevelsGained > 0 ? (" (+" + _repLevelsGained + " Lv)") : string.Empty);
-		mFont.tahoma_7_green.drawString(g, expText, sumX + 8, sumY + 22, mFont.LEFT);
-		mFont.tahoma_7_white.drawString(g, "Quái hạ: " + FormatLong(_repMobsKilled) + "  |  HSL: " + _repRevives, col2, sumY + 22, mFont.LEFT);
+		g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+		g.fillRect(sumX + colW, sumY + 5, 1, sumH - 10);
+		g.fillRect(sumX + colW * 2, sumY + 5, 1, sumH - 10);
 
-		mFont.tahoma_7_yellow.drawString(g, "Yên: +" + FormatLong(_repYenGained), sumX + 8, sumY + 38, mFont.LEFT);
-		mFont.tahoma_7_green.drawString(g, "CoinGKK: +" + FormatLong(_repCoinGkkGained), col2, sumY + 38, mFont.LEFT);
+		// Cột 1: Thời gian / Exp / Yên
+		string timeText = "Thời gian: " + FormatDuration(_repDurationSec);
+		string expText = "Exp: +" + FormatLong(_repExpGained) + (_repLevelsGained > 0 ? (" (+" + _repLevelsGained + " Lv)") : string.Empty);
+		string yenText = "Yên: +" + FormatLong(_repYenGained);
+		mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, timeText, col1MaxW), col1X, r1Y, mFont.LEFT);
+		mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, expText, col1MaxW), col1X, r2Y, mFont.LEFT);
+		mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, yenText, col1MaxW), col1X, r3Y, mFont.LEFT);
+
+		// Cột 2: Xu / Lượng / CoinGKK
+		string xuText = (_repValidFields & 1) != 0 ? ("Xu: +" + FormatLong(_repXuGained)) : "Xu: --";
+		string luongText = (_repValidFields & 2) != 0 ? ("Lượng: +" + FormatLong(_repLuongGained)) : "Lượng: --";
+		string coinText = "CoinGKK: +" + FormatLong(_repCoinGkkGained);
+		mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, xuText, col2MaxW), col2X, r1Y, mFont.LEFT);
+		mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, luongText, col2MaxW), col2X, r2Y, mFont.LEFT);
+		mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, coinText, col2MaxW), col2X, r3Y, mFont.LEFT);
+
+		// Cột 3: Lí do / Hi sinh / Quái (thường-tinh anh-thủ lĩnh)
+		string reasonText = "Lí do: " + _repStopReason;
+		string deathText = "Hi sinh: " + _repDeaths + " lần";
+		string mobText = (_repValidFields & 4) != 0
+			? ("Quái: " + _repNormalKills + "-" + _repEliteKills + "-" + _repChiefKills)
+			: ("Quái: " + FormatLong(_repMobsKilled));
+		mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, reasonText, col3MaxW), col3X, r1Y, mFont.LEFT);
+		mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, deathText, col3MaxW), col3X, r2Y, mFont.LEFT);
+		mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, mobText, col3MaxW), col3X, r3Y, mFont.LEFT);
 
 		// Items sub-box (scrollable)
 		int listX = px + 8;
@@ -1084,7 +1160,7 @@ public class OfflineAutoScr : IActionListener
 			{
 				SmallImage.drawSmallImage(g, it.iconId, ix + 9, iy + 9, 0, StaticObj.VCENTER_HCENTER);
 			}
-			mFont.tahoma_7_white.drawString(g, TrimLabel(it.name, 16), ix + 22, iy + 4, mFont.LEFT);
+			mFont.tahoma_7_white.drawString(g, TrimLabel(it.name, 20), ix + 22, iy + 4, mFont.LEFT);
 			mFont.tahoma_7_yellow.drawString(g, "x" + FormatLong(it.qty), ix + halfW - 4, iy + 4, mFont.RIGHT);
 		}
 		GameScr.resetTranslate(g);
@@ -1310,6 +1386,38 @@ public class OfflineAutoScr : IActionListener
 		if (string.IsNullOrEmpty(text)) return string.Empty;
 		if (text.Length <= maxChars) return text;
 		return text.Substring(0, maxChars - 2) + "..";
+	}
+
+	private static string TrimToWidth(mFont font, string text, int maxW)
+	{
+		if (string.IsNullOrEmpty(text) || font == null || maxW <= 8)
+		{
+			return text ?? string.Empty;
+		}
+		if (font.getWidth(text) <= maxW)
+		{
+			return text;
+		}
+		int ellipsisW = font.getWidth("..");
+		if (ellipsisW >= maxW)
+		{
+			return "..";
+		}
+		int lo = 0;
+		int hi = text.Length;
+		while (lo < hi)
+		{
+			int mid = (lo + hi + 1) / 2;
+			if (font.getWidth(text.Substring(0, mid)) + ellipsisW <= maxW)
+			{
+				lo = mid;
+			}
+			else
+			{
+				hi = mid - 1;
+			}
+		}
+		return (lo > 0 ? text.Substring(0, lo) : string.Empty) + "..";
 	}
 
 	private static string FormatHHMM(long totalSec)

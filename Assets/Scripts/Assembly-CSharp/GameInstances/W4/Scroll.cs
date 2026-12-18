@@ -492,6 +492,16 @@ public class Scroll
 			pointerDownTime = 0;
 			GameCanvas.isPointerJustRelease = false;
 		}
+		else if (GameCanvas.isPointerJustRelease && !pointerIsDowning && GameCanvas.isPointerClick
+			&& GameCanvas.isPointer(num, num2, w, h) && Mathf.Abs(_fVelY) <= RUNNING_TAP_GUARD_VEL)
+		{
+			_fVelY = 0f;
+			selectedItem = ComputeSelectedUpDown(GameCanvas.px, GameCanvas.py);
+			SyncToPublicInts();
+			pointerDownTime = 0;
+			isFinish = true;
+			GameCanvas.isPointerJustRelease = false;
+		}
 		ScrollResult scrollResult = new ScrollResult();
 		scrollResult.selected = selectedItem;
 		scrollResult.isFinish = isFinish;
@@ -585,6 +595,16 @@ public class Scroll
 			}
 			pointerIsDowning = false;
 			pointerDownTime = 0;
+			GameCanvas.isPointerJustRelease = false;
+		}
+		else if (GameCanvas.isPointerJustRelease && !pointerIsDowning && GameCanvas.isPointerClick
+			&& GameCanvas.isPointer(num, y, w, h) && Mathf.Abs(_fVelX) <= RUNNING_TAP_GUARD_VEL)
+		{
+			_fVelX = 0f;
+			selectedItem = ComputeSelectedLeftRight(GameCanvas.px);
+			SyncToPublicInts();
+			pointerDownTime = 0;
+			isFinish = true;
 			GameCanvas.isPointerJustRelease = false;
 		}
 		ScrollResult scrollResult = new ScrollResult();

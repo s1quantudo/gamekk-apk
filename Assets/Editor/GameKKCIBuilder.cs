@@ -53,4 +53,52 @@ public static class GameKKCIBuilder
         }
         EditorApplication.Exit(0);
     }
+
+    public static void BuildiOS()
+    {
+        EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, "com.gamekk.nso");
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.iOS, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetArchitecture(BuildTargetGroup.iOS, 1); // ARM64
+        PlayerSettings.SetIl2CppCompilerConfiguration(BuildTargetGroup.iOS, Il2CppCompilerConfiguration.Release);
+        PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
+        PlayerSettings.iOS.targetOSVersionString = "13.0";
+        PlayerSettings.iOS.appleEnableAutomaticSigning = false;
+        PlayerSettings.stripEngineCode = true;
+
+        string[] scenes = EditorBuildSettings.scenes
+            .Where(s => s != null && s.enabled && !string.IsNullOrEmpty(s.path))
+            .Select(s => s.path)
+            .ToArray();
+
+        if (scenes.Length == 0)
+        {
+            scenes = new[] { "Assets/Scenes/Main.unity" };
+        }
+
+        string outDir = Path.Combine("build", "iOS");
+        Directory.CreateDirectory(outDir);
+
+        BuildPlayerOptions opts = new BuildPlayerOptions
+        {
+            scenes = scenes,
+            locationPathName = outDir,
+            target = BuildTarget.iOS,
+            targetGroup = BuildTargetGroup.iOS,
+            options = BuildOptions.None
+        };
+
+        Debug.Log("[GameKKCIBuilder] Starting iOS ARM64 IL2CPP Release Xcode export -> " + outDir);
+        BuildReport report = BuildPipeline.BuildPlayer(opts);
+        BuildSummary summary = report.summary;
+
+        Debug.Log($"[GameKKCIBuilder] iOS Result={summary.result}, Errors={summary.totalErrors}, Warnings={summary.totalWarnings}, Size={summary.totalSize} bytes, Time={summary.totalTime}");
+
+        if (summary.result != BuildResult.Succeeded)
+        {
+            EditorApplication.Exit(1);
+            return;
+        }
+        EditorApplication.Exit(0);
+    }
 }

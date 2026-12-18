@@ -1,0 +1,257 @@
+name: Build GameKK iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-iOS-IL2CPP-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-iOS-IL2CPP-
+
+      - name: Pre-Build Obfuscate (Build-Time Only)
+        shell: bash
+        run: |
+          python3 Tools/PreBuildObfuscate.py
+
+      - name: Install Native Unity 2022.3.62f3 (ARM64) + iOS Build Support
+        shell: bash
+        run: |
+          set -euo pipefail
+          DL_DIR="/tmp/unity-dl"
+          mkdir -p "$DL_DIR"
+
+          EDITOR_PKG="$DL_DIR/Unity-2022.3.62f3.pkg"
+          IOS_PKG="$DL_DIR/UnitySetup-iOS-Support-for-Editor-2022.3.62f3.pkg"
+
+          echo "Downloading Unity 2022.3.62f3 Mac ARM64 Editor..."
+          curl -fsSL --retry 3 -o "$EDITOR_PKG" "https://download.unity3d.com/download_unity/96770f904ca7/MacEditorInstallerArm64/Unity-2022.3.62f3.pkg"
+
+          echo "Downloading Unity iOS Build Support module..."
+          curl -fsSL --retry 3 -o "$IOS_PKG" "https://download.unity3d.com/download_unity/96770f904ca7/MacEditorTargetInstaller/UnitySetup-iOS-Support-for-Editor-2022.3.62f3.pkg"
+
+          echo "Installing Unity 2022.3.62f3 Editor..."
+          sudo installer -pkg "$EDITOR_PKG" -target /
+
+          echo "Installing Unity iOS Build Support..."
+          sudo installer -pkg "$IOS_PKG" -target /
+
+          rm -rf "$DL_DIR"
+
+          UNITY_BIN="/Applications/Unity/Unity.app/Contents/MacOS/Unity"
+          if [ ! -x "$UNITY_BIN" ]; then
+            echo "Unity binary not found at $UNITY_BIN"
+            ls -la /Applications/Unity || true
+            exit 1
+          fi
+          if [ ! -d "/Applications/Unity/PlaybackEngines/iOSSupport" ] && [ ! -d "/Applications/Unity/Unity.app/Contents/PlaybackEngines/iOSSupport" ]; then
+            echo "iOSSupport PlaybackEngine not found under /Applications/Unity"
+            ls -la /Applications/Unity /Applications/Unity/PlaybackEngines /Applications/Unity/Unity.app/Contents/PlaybackEngines 2>/dev/null || true
+            exit 1
+          fi
+          echo "[OK] Installed Unity 2022.3.62f3 + iOSSupport"
+          echo "UNITY_BIN=$UNITY_BIN" >> "$GITHUB_ENV"
+
+      - name: Activate Unity License
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          LIC_DIR="/Library/Application Support/Unity"
+          sudo mkdir -p "$LIC_DIR"
+          ULF_PATH="$LIC_DIR/Unity_lic.ulf"
+
+          SERIAL=""
+          if [ -n "${UNITY_LICENSE:-}" ]; then
+            SERIAL=$(python3 - <<'PY'
+          import os, re, base64
+          lic = os.environ.get("UNITY_LICENSE", "")
+          m = re.search(r'<DeveloperData\s+Value="([^"]+)"', lic)
+          if m:
+              try:
+                  raw = base64.b64decode(m.group(1))
+                  if len(raw) > 4:
+                      cand = raw[4:].decode("ascii", errors="ignore").strip("\x00 \r\n")
+                      if re.match(r'^[A-Z0-9]{2}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$', cand):
+                          print(cand)
+              except Exception:
+                  pass
+          PY
+          )
+          fi
+
+          if [ -n "$SERIAL" ] && [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; then
+            sudo rm -f "$ULF_PATH"
+            echo "Activating Unity with serial + email/password..."
+            echo "UNITY_ACTIVATED_SERIAL=true" >> "$GITHUB_ENV"
+            set +e
+            "$UNITY_BIN" -batchmode -nographics -quit -logFile activate.log \
+              -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -serial "$SERIAL"
+            RC=$?
+            set -e
+            [ -f activate.log ] && tail -n 40 activate.log || true
+            if [ "$RC" -ne 0 ]; then
+              echo "Unity serial activation failed with exit code $RC"
+              exit "$RC"
+            fi
+          elif [ -n "${UNITY_LICENSE:-}" ]; then
+            printf '%s' "$UNITY_LICENSE" | sudo tee "$ULF_PATH" >/dev/null
+            sudo chmod 644 "$ULF_PATH"
+            echo "Using manual ULF license file at $ULF_PATH..."
+            "$UNITY_BIN" -batchmode -nographics -quit -logFile activate.log -manualLicenseFile "$ULF_PATH" || true
+            [ -f activate.log ] && tail -n 30 activate.log || true
+          else
+            echo "No UNITY_LICENSE / credentials provided!"
+            exit 1
+          fi
+
+      - name: Export iOS Xcode Project (IL2CPP ARM64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJ="$PWD"
+          LOG_FILE="$PROJ/build_ios.log"
+          echo "Launching Unity iOS export in $PROJ ..."
+          set +e
+          "$UNITY_BIN" -batchmode -nographics -quit \
+            -projectPath "$PROJ" \
+            -buildTarget iOS \
+            -executeMethod GameKKCIBuilder.BuildiOS \
+            -logFile "$LOG_FILE"
+          RC=$?
+          set -e
+
+          if [ -f "$LOG_FILE" ]; then
+            echo "=== Unity Build Summary / Errors ==="
+            grep -E 'GameKKCIBuilder|error CS|Exception:|Build failed|il2cpp|BuildPlayer|Exiting' "$LOG_FILE" | tail -n 80 || true
+          fi
+          if [ "$RC" -ne 0 ]; then
+            [ -f "$LOG_FILE" ] && tail -n 120 "$LOG_FILE" || true
+            echo "Unity iOS export failed with exit code $RC"
+            exit "$RC"
+          fi
+          if [ ! -d "$PROJ/build/iOS/Unity-iPhone.xcodeproj" ]; then
+            echo "Missing exported Xcode project at build/iOS/Unity-iPhone.xcodeproj"
+            ls -la "$PROJ/build/iOS" || true
+            exit 1
+          fi
+
+      - name: Return Unity License
+        if: always()
+        shell: bash
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ "${UNITY_ACTIVATED_SERIAL:-}" = "true" ] && [ -x "${UNITY_BIN:-}" ]; then
+            echo "Returning Unity license..."
+            "$UNITY_BIN" -batchmode -nographics -quit -returnlicense \
+              -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || true
+          fi
+
+      - name: Configure Info.plist, Compile Unsigned .app & Package GameKK.ipa
+        shell: bash
+        run: |
+          set -euo pipefail
+          IOS_DIR="$PWD/build/iOS"
+          PLIST="$IOS_DIR/Info.plist"
+          if [ -f "$PLIST" ]; then
+            /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$PLIST" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Delete :UIRequiresFullScreen" "$PLIST" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" "$PLIST" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName GameKK" "$PLIST" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string GameKK" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$PLIST" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${{ github.run_number }}" "$PLIST"
+          fi
+
+          xcodebuild -version
+          XCODE_OUT="$PWD/build/xcode-out"
+          rm -rf "$XCODE_OUT"
+          mkdir -p "$XCODE_OUT"
+
+          xcodebuild \
+            -project "$IOS_DIR/Unity-iPhone.xcodeproj" \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            SYMROOT="$XCODE_OUT" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            ENABLE_BITCODE=NO \
+            build
+
+          APP_SRC=$(find "$XCODE_OUT/Release-iphoneos" -maxdepth 1 -name "*.app" -type d | head -n 1)
+          if [ -z "$APP_SRC" ] || [ ! -d "$APP_SRC" ]; then
+            echo "Compiled .app not found in $XCODE_OUT/Release-iphoneos"
+            ls -la "$XCODE_OUT/Release-iphoneos" || true
+            exit 1
+          fi
+          echo "Found compiled app: $APP_SRC"
+
+          # Hard security verification gate
+          if find "$APP_SRC" -name "Assembly-CSharp.dll" | grep -q .; then
+            echo "SECURITY FAIL: Assembly-CSharp.dll found inside iOS app bundle!"
+            exit 1
+          fi
+          if [ ! -f "$APP_SRC/Frameworks/UnityFramework.framework/UnityFramework" ]; then
+            echo "SECURITY FAIL: UnityFramework IL2CPP binary missing!"
+            exit 1
+          fi
+          python3 - "$APP_SRC" <<'PY'
+          import os, sys
+          app = sys.argv[1]
+          needle = b"160.30.21.229"
+          targets = [
+              os.path.join(app, "Frameworks", "UnityFramework.framework", "UnityFramework"),
+              os.path.join(app, "Data", "Managed", "Metadata", "global-metadata.dat"),
+          ]
+          for t in targets:
+              if os.path.isfile(t):
+                  with open(t, "rb") as f:
+                      if needle in f.read():
+                          print(f"SECURITY FAIL: Plaintext server IP found in {t}!")
+                          sys.exit(1)
+          print("[OK] iOS IL2CPP UnityFramework verified, 0 Assembly-CSharp.dll, 0 plaintext IP.")
+          PY
+
+          # Package unsigned IPA (compatible with ESign, KSign, Sideloadly, AltStore, TrollStore)
+          OUT_IPA="$PWD/GameKK.ipa"
+          STAGE="$PWD/build/ipa-stage"
+          rm -rf "$STAGE" "$OUT_IPA"
+          mkdir -p "$STAGE/Payload"
+          cp -R "$APP_SRC" "$STAGE/Payload/GameKK.app"
+          find "$STAGE/Payload/GameKK.app" -name "*.dSYM" -exec rm -rf {} + || true
+          (cd "$STAGE" && zip -r -y "$OUT_IPA" Payload >/dev/null)
+          ls -lh "$OUT_IPA"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-build-${{ github.run_number }}
+          name: GameKK iOS build ${{ github.run_number }}
+          files: GameKK.ipa
+          make_latest: false

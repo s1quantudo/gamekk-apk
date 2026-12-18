@@ -2502,7 +2502,15 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	protected void doSetOnScreenSkill(SkillTemplate skillTemplate)
 	{
+		if (skillTemplate == null)
+		{
+			return;
+		}
 		Skill skill = Char.getMyChar().getSkill(skillTemplate);
+		if (skill == null)
+		{
+			return;
+		}
 		MyVector myVector = new MyVector();
 		for (int i = 0; i < 5; i++)
 		{
@@ -2531,7 +2539,15 @@ public class GameScr : mScreen, IChatable, IActionListener
 
 	protected void doSetKeySkill(SkillTemplate skillTemplate)
 	{
+		if (skillTemplate == null)
+		{
+			return;
+		}
 		Skill skill = Char.getMyChar().getSkill(skillTemplate);
+		if (skill == null)
+		{
+			return;
+		}
 		string[] array = ((!TField.isQwerty) ? mResources.KEY_T9 : mResources.KEY_QWERTY);
 		MyVector myVector = new MyVector();
 		for (int i = 0; i < 3; i++)
@@ -4727,12 +4743,14 @@ public class GameScr : mScreen, IChatable, IActionListener
 			if ((GameCanvas.keyPressedz[5] || mScreen.getCmdPointerLast(GameCanvas.currentScreen.center)) && center != null)
 			{
 				GameCanvas.isPointerJustRelease = false;
+				GameCanvas.isPointerClick = false;
 				GameCanvas.keyPressedz[5] = false;
 				mScreen.keyTouch = -1;
 				if (center != null)
 				{
 					center.performAction();
 				}
+				Sound.play(Sound.MBClick, 0.5f);
 			}
 		}
 		else if (!Main.isMayTinh)
@@ -7540,21 +7558,28 @@ public class GameScr : mScreen, IChatable, IActionListener
 			{
 				int cmdY = GameCanvas.getCmdBarY();
 				int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+				int btnH = (mScreen.cmdH > 0) ? mScreen.cmdH : 22;
 				int visW = GameCanvas.getVisibleWidth();
 				if (left != null && left != menu)
 				{
 					left.x = GameCanvas.getSafeLeftPad();
 					left.y = cmdY;
+					left.w = btnW;
+					left.h = btnH;
 				}
 				if (center != null)
 				{
 					center.x = visW / 2 - btnW / 2;
 					center.y = cmdY;
+					center.w = btnW;
+					center.h = btnH;
 				}
 				if (right != null && right != cmdFocus)
 				{
 					right.x = GameCanvas.getSafeRightX(btnW);
 					right.y = cmdY;
+					right.w = btnW;
+					right.h = btnH;
 				}
 			}
 		}
@@ -12816,7 +12841,9 @@ if (Handle.T is GoAuto)
 			ScrollResult scrollResult3 = scrMain.updateKey();
 			if (scrollResult3.isDowning || scrollResult3.isFinish)
 			{
-				if (indexSelect != scrollResult3.selected)
+				bool titleWasZero = (indexTitle != 1);
+				indexTitle = 1;
+				if (indexSelect != scrollResult3.selected || titleWasZero || (scrollResult3.isFinish && scrollResult3.selected >= 0 && center == null))
 				{
 					indexSelect = scrollResult3.selected;
 					indexTiemNang = -1; // Reset tiềm năng
@@ -12833,7 +12860,6 @@ if (Handle.T is GoAuto)
 						Sound.play(Sound.MBClick, 0.5f);
 					}
 				}
-				indexTitle = 1;
 			}
 			else
 			{
@@ -21987,7 +22013,7 @@ if (Handle.T is GoAuto)
 				}
 				if (skill3.template.type == 1 || skill3.template.type == 4 || skill3.template.type == 2 || skill3.template.type == 3)
 				{
-					center = new Command(mResources.SHORCUT, 11081);
+					center = new Command(mResources.SHORCUT, 11081, skillTemplate3);
 				}
 				else
 				{
@@ -22097,7 +22123,7 @@ if (Handle.T is GoAuto)
 						}
 						if (skill.template.type == 1 || skill.template.type == 4 || skill.template.type == 2 || skill.template.type == 3)
 						{
-							center = new Command(mResources.SHORCUT, 11081);
+							center = new Command(mResources.SHORCUT, 11081, skillTemplate);
 						}
 						else
 						{
@@ -22879,7 +22905,7 @@ if (Handle.T is GoAuto)
 		svAction = string.Empty;
 		isPaintOfflineAutoReport = true;
 		isLockKey = true;
-		setPopupSize(FRAME_L_W, FRAME_L_H);
+		setPopupSize(FRAME_XL_W, FRAME_XL_H);
 		updateCommandForUI();
 		left = null;
 		center = null;
@@ -23881,18 +23907,27 @@ if (Handle.T is GoAuto)
 			viewMemberClanInfo();
 			break;
 		case 11081:
-			actdoGan();
+		{
+			SkillTemplate skillTplGan = resolveSelectedSkillTemplate(p);
+			actdoGan(skillTplGan);
 			break;
+		}
 		case 110811:
 		{
-			SkillTemplate skillTemplate2 = Char.getMyChar().nClass.skillTemplates[indexSelect];
-			doSetKeySkill(skillTemplate2);
+			SkillTemplate skillTemplate2 = resolveSelectedSkillTemplate(p);
+			if (skillTemplate2 != null)
+			{
+				doSetKeySkill(skillTemplate2);
+			}
 			break;
 		}
 		case 110812:
 		{
-			SkillTemplate skillTemplate = Char.getMyChar().nClass.skillTemplates[indexSelect];
-			doSetOnScreenSkill(skillTemplate);
+			SkillTemplate skillTemplate = resolveSelectedSkillTemplate(p);
+			if (skillTemplate != null)
+			{
+				doSetOnScreenSkill(skillTemplate);
+			}
 			break;
 		}
 		case 11082:
@@ -26141,11 +26176,47 @@ if (Handle.T is GoAuto)
 		GameCanvas.menu.startAt(myVector, 3);
 	}
 
-	private void actdoGan()
+	private SkillTemplate resolveSelectedSkillTemplate(object p)
 	{
+		if (p is SkillTemplate tpl)
+		{
+			return tpl;
+		}
+		Char myChar = Char.getMyChar();
+		if (myChar != null && myChar.nClass != null && myChar.nClass.skillTemplates != null
+			&& indexSelect >= 0 && indexSelect < myChar.nClass.skillTemplates.Length)
+		{
+			return myChar.nClass.skillTemplates[indexSelect];
+		}
+		return null;
+	}
+
+	private void actdoGan(SkillTemplate skillTemplate = null)
+	{
+		SkillTemplate tpl = skillTemplate ?? resolveSelectedSkillTemplate(null);
+		if (tpl == null)
+		{
+			return;
+		}
+		Skill sk = Char.getMyChar().getSkill(tpl);
+		if (sk == null)
+		{
+			InfoMe.addInfo("Kỹ năng chưa được học.", 20, mFont.tahoma_7_yellow);
+			return;
+		}
+		if (sk.template != null && sk.template.maxPoint > 0 && sk.point <= 0)
+		{
+			InfoMe.addInfo("Cần cộng ít nhất 1 điểm kỹ năng trước khi gán.", 20, mFont.tahoma_7_yellow);
+			return;
+		}
+		if (Main.isPC)
+		{
+			doSetOnScreenSkill(tpl);
+			return;
+		}
 		MyVector myVector = new MyVector();
-		myVector.addElement(new Command(mResources.ASSIGN_KEY[0], 110811));
-		myVector.addElement(new Command(mResources.ASSIGN_KEY[1], 110812));
+		myVector.addElement(new Command(mResources.ASSIGN_KEY[0], 110811, tpl));
+		myVector.addElement(new Command(mResources.ASSIGN_KEY[1], 110812, tpl));
 		GameCanvas.menu.startAt(myVector, 0);
 	}
 

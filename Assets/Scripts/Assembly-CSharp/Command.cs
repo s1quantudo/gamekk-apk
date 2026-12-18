@@ -151,7 +151,9 @@ public class Command
 
 	public bool input()
 	{
-		if (GameCanvas.isPointerHoldIn(x - 3, y - 3, w + 6, h + 6))
+		int bw = (w > 0) ? w : ((mScreen.cmdW > 0) ? mScreen.cmdW : 72);
+		int bh = (h > 0) ? h : ((mScreen.cmdH > 0) ? mScreen.cmdH : 22);
+		if (GameCanvas.isPointerHoldIn(x - 3, y - 3, bw + 6, bh + 6))
 		{
 			isFocus = GameCanvas.isPointerDown;
 			if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
