@@ -1332,9 +1332,11 @@ public class TileMap
 		{
 			g.setColor(Paint.OBSIDIAN_GOLD_BORDER);
 			g.drawRoundRect(posMiniMapX - 1, posMiniMapY, wMiniMap + 2, hMiniMap, 6, 6);
+			int clockBgY = posMiniMapY + hMiniMap - 10;
+			g.setColor(0x000000, 0.58f);
+			g.fillRect(posMiniMapX, clockBgY, wMiniMap, 9);
 			int clockX = posMiniMapX + wMiniMap / 2;
-			int clockY = posMiniMapY - 12;
-			mFont.tahoma_7_yellow.drawString2(g, System.DateTime.Now.ToString("HH:mm:ss"), clockX, clockY, mFont.CENTER, mFont.tahoma_7_grey, 5.8f);
+			mFont.tahoma_7_yellow.drawString2(g, System.DateTime.Now.ToString("HH:mm:ss"), clockX, clockBgY - 1, mFont.CENTER, mFont.tahoma_7_grey, 5.4f);
 		}
 		else if (GameCanvas.isTouch)
 		{

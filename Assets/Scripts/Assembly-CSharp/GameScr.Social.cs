@@ -613,6 +613,35 @@ public partial class GameScr
 
 	private void paintNhiemVuDoiPanel(mGraphics g, int startX, ref int startY)
 	{
+		// Màn dọc: bỏ hẳn nút Đội & nền khung — khi có đội thì hiện trực tiếp [icon phái] Tên (cấp) xếp dọc nhỏ gọn bên trái
+		if (GameCanvas.isPortraitUI())
+		{
+			if (vParty.size() <= 0)
+			{
+				return;
+			}
+			int py = startY;
+			const int rowH = 11;
+			const int maxNameW = 86;
+			int maxShow = System.Math.Min(vParty.size(), 6);
+			for (int i = 0; i < maxShow; i++)
+			{
+				Party party = (Party)vParty.elementAt(i);
+				if (party == null) continue;
+				int iconX = 9;
+				int iconY = py + 5;
+				SmallImage.drawSmallImage(g, party.iconId, iconX, iconY, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+				bool isMe = (party.c != null && party.c == Char.getMyChar());
+				mFont font = (i == 0 || isMe) ? mFont.tahoma_7_yellow : mFont.tahoma_7_white;
+				string lvl = (party.c != null) ? (" (" + party.c.clevel + ")") : string.Empty;
+				int lvlW = (lvl.Length > 0) ? font.getWidth(lvl) : 0;
+				string drawName = trimNhiemVuDoiText(font, party.name, maxNameW - lvlW) + lvl;
+				font.drawString2(g, drawName, 17, py - 1, 0, mFont.tahoma_7_grey, 5.8f);
+				py += rowH;
+			}
+			startY = py + 2;
+			return;
+		}
 		nvdTabIdx = 1;
 		const int collapsedHeaderW = 20;
 		const int expandedHeaderW = 54;
@@ -772,7 +801,7 @@ public partial class GameScr
 	// Touch handler cho Panel Đội — gọi từ updatePointer()
 	public void updatePointerNhiemVuDoi(ref bool flag)
 	{
-		if (!GameCanvas.isTouch || isPaintPopup() || GameCanvas.currentDialog != null) return;
+		if (!GameCanvas.isTouch || GameCanvas.isPortraitUI() || isPaintPopup() || GameCanvas.currentDialog != null) return;
 
 		nvdTabIdx = 1;
 		int curHeaderW = nvdExpanded ? 54 : 20;
@@ -856,12 +885,12 @@ public partial class GameScr
 		int maxBottom;
 		if (GameCanvas.isPortraitUI())
 		{
-			int topY, btnSz, xTray, xBag, xChat, xMod, modW, modH;
-			getPortraitTopQuickLayout(out topY, out btnSz, out xTray, out xBag, out xChat, out xMod, out modW, out modH);
-			cardY = topY + btnSz + 4 + VecTime.size() * 18;
-			int barX, barY, barW, barH, miniX, miniY, miniW, miniH;
-			getPortraitHudBarRect(out barX, out barY, out barW, out barH, out miniX, out miniY, out miniW, out miniH);
-			maxBottom = barY - 16;
+			int colX, btnW, btnH, yMenu, yBag, yTray, yMod;
+			getPortraitRightColLayout(out colX, out btnW, out btnH, out yMenu, out yBag, out yTray, out yMod);
+			cardY = yMod + btnH + 5 + VecTime.size() * 18;
+			int skX, skY, skSz;
+			getPortraitSkillSlotRect(0, out skX, out skY, out skSz);
+			maxBottom = skY - 6;
 		}
 		else
 		{

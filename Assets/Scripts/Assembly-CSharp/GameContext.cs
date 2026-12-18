@@ -9,9 +9,9 @@ using System.Threading;
 /// </summary>
 public sealed partial class GameContext
 {
-    public const int MAX_TABS = 6;
+    public const int MAX_TABS = 9;
 
-    public readonly int TabId; // 0 = Tab 1 (Root), 1..5 = Tab 2..6
+    public readonly int TabId; // 0 = Tab 1 (Root), 1..8 = Tab 2..9
     public readonly string RmsPrefix;
 
     public bool IsRootTab => TabId == 0;

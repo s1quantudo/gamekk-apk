@@ -177,6 +177,11 @@ public class mScreen
 		}
 		else
 		{
+			GameScr gsCur = GameCanvas.currentScreen as GameScr;
+			if (gsCur != null && gsCur.isPortraitHideMapCmdBar() && ChatPopup.currentMultilineChatPopup == null && !ChatTextField.gI().isShow)
+			{
+				return false;
+			}
 			if (cmd == GameCanvas.currentScreen.left && GameCanvas.isPointerHoldIn(leftX - 4, cmdY - 4, btnW + 8, btnH + 8))
 			{
 				keyTouch = 0;
@@ -220,7 +225,11 @@ public class mScreen
 		}
 		else if (GameCanvas.currentDialog == null && !GameCanvas.menu.showMenu)
 		{
-			GameCanvas.paintz.paintCmdBar(g, left, center, right);
+			GameScr gsCur = GameCanvas.currentScreen as GameScr;
+			if (gsCur == null || !gsCur.isPortraitHideMapCmdBar())
+			{
+				GameCanvas.paintz.paintCmdBar(g, left, center, right);
+			}
 		}
 	}
 }

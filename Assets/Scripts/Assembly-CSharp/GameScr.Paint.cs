@@ -13,9 +13,9 @@ public partial class GameScr
 		int baseY = hMiniMap + 15;
 		if (GameCanvas.isPortraitUI())
 		{
-			int topY, btnSz, xTray, xBag, xChat, xMod, modW, modH;
-			getPortraitTopQuickLayout(out topY, out btnSz, out xTray, out xBag, out xChat, out xMod, out modW, out modH);
-			baseY = topY + btnSz + 6;
+			int colX, btnW, btnH, yMenu, yBag, yTray, yMod;
+			getPortraitRightColLayout(out colX, out btnW, out btnH, out yMenu, out yBag, out yTray, out yMod);
+			baseY = yMod + btnH + 5;
 		}
 		for (int i = 0; i < VecTime.size(); i++)
 		{
@@ -859,44 +859,76 @@ public partial class GameScr
 			}
 			if (GameCanvas.isPortraitUI())
 			{
-				num2 = ((!GameCanvas.isKiemduyet) ? Info.hI : 14) + 10;
-			}
-			else if (GameCanvas.isTouch)
-			{
-				num2 += 45 + Info.hI;
-				if (GameCanvas.isTouchControlSmallScreen)
-				{
-					num2 += 35;
-				}
-			}
-			g.translate(-g.getTranslateX(), -g.getTranslateY());
-			if (GameCanvas.isTouchControlLargeScreen || GameCanvas.isPortraitUI())
-			{
-				int num4 = (int)(mSystem.getCurrentTimeMillis() / 1000);
-				int num5 = 13;
-				int num6;
-				for (int i = 0; i < Char.getMyChar().vEff.size(); i++)
-				{
-					Effect effect = (Effect)Char.getMyChar().vEff.elementAt(i);
-					SmallImage.drawSmallImage(g, effect.template.iconId, num3 + num5 + i * num5 * 2, num2 + 27, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
-					num6 = effect.timeLenght - (num4 - effect.timeStart);
-					if (num6 >= 0)
-					{
-						mFont.tahoma_7_white.drawString(g, NinjaUtil.getTime(num6), num3 + num5 + i * num5 * 2, num2 + 28, mFont.CENTER, mFont.tahoma_7_grey);
-					}
-				}
-				num6 = timeLengthMap - (num4 - timeStartMap);
+				int bx, by, bw, bh, mx, my, mw, mh;
+				getPortraitHudBarRect(out bx, out by, out bw, out bh, out mx, out my, out mw, out mh);
+				num2 = by + bh + 4;
+				g.translate(-g.getTranslateX(), -g.getTranslateY());
+				// Tổ đội hiện trực tiếp bên trái dưới thanh HP/MP (không nền, không khung, bỏ nút Đội)
+				paintNhiemVuDoiPanel(g, num3, ref num2);
+				int num4p = (int)(mSystem.getCurrentTimeMillis() / 1000);
+				int num5p = 13;
+				int num6p;
 				if (Char.getMyChar().vEff.size() > 0)
 				{
-					num2 += 27;
+					for (int i = 0; i < Char.getMyChar().vEff.size(); i++)
+					{
+						Effect effect = (Effect)Char.getMyChar().vEff.elementAt(i);
+						SmallImage.drawSmallImage(g, effect.template.iconId, num3 + num5p + i * num5p * 2, num2 + 20, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
+						num6p = effect.timeLenght - (num4p - effect.timeStart);
+						if (num6p >= 0)
+						{
+							mFont.tahoma_7_white.drawString(g, NinjaUtil.getTime(num6p), num3 + num5p + i * num5p * 2, num2 + 21, mFont.CENTER, mFont.tahoma_7_grey);
+						}
+					}
+					num2 += 30;
 				}
-				if (num6 > 0)
+				num6p = timeLengthMap - (num4p - timeStartMap);
+				if (num6p > 0)
 				{
-					mFont.tahoma_7_white.drawString(g, mResources.TIME + NinjaUtil.getTime(num6), num3, num2 += 12, 0, mFont.tahoma_7_grey);
+					mFont.tahoma_7_white.drawString(g, mResources.TIME + NinjaUtil.getTime(num6p), num3, num2, 0, mFont.tahoma_7_grey);
+					num2 += 12;
 				}
+				num2 -= 12;
 			}
-			// Panel Nhiệm vụ / Đội
-			paintNhiemVuDoiPanel(g, num3, ref num2);
+			else
+			{
+				if (GameCanvas.isTouch)
+				{
+					num2 += 45 + Info.hI;
+					if (GameCanvas.isTouchControlSmallScreen)
+					{
+						num2 += 35;
+					}
+				}
+				g.translate(-g.getTranslateX(), -g.getTranslateY());
+				if (GameCanvas.isTouchControlLargeScreen)
+				{
+					int num4 = (int)(mSystem.getCurrentTimeMillis() / 1000);
+					int num5 = 13;
+					int num6;
+					for (int i = 0; i < Char.getMyChar().vEff.size(); i++)
+					{
+						Effect effect = (Effect)Char.getMyChar().vEff.elementAt(i);
+						SmallImage.drawSmallImage(g, effect.template.iconId, num3 + num5 + i * num5 * 2, num2 + 27, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
+						num6 = effect.timeLenght - (num4 - effect.timeStart);
+						if (num6 >= 0)
+						{
+							mFont.tahoma_7_white.drawString(g, NinjaUtil.getTime(num6), num3 + num5 + i * num5 * 2, num2 + 28, mFont.CENTER, mFont.tahoma_7_grey);
+						}
+					}
+					num6 = timeLengthMap - (num4 - timeStartMap);
+					if (Char.getMyChar().vEff.size() > 0)
+					{
+						num2 += 27;
+					}
+					if (num6 > 0)
+					{
+						mFont.tahoma_7_white.drawString(g, mResources.TIME + NinjaUtil.getTime(num6), num3, num2 += 12, 0, mFont.tahoma_7_grey);
+					}
+				}
+				// Panel Nhiệm vụ / Đội
+				paintNhiemVuDoiPanel(g, num3, ref num2);
+			}
 
 			if (Char.getMyChar().clevel <= 20)
 			{
@@ -1345,11 +1377,16 @@ public partial class GameScr
 		{
 			stepY = slotSz + 2;
 			int gridSpan = 6 * (slotSz + 3) - 3;
-			itemStartY = popupY + 31;
-			itemLeftCol = popupX + (popupW - gridSpan) / 2;
+			int equipBoxW = gridSpan + 8;
+			int gemBoxW = (popupW >= 246) ? 40 : 34;
+			const int colGap = 5;
+			int totalInnerW = equipBoxW + colGap + gemBoxW;
+			int innerLeft = popupX + System.Math.Max(4, (popupW - totalInnerW) / 2);
+			itemStartY = popupY + 32;
+			itemLeftCol = innerLeft + 4;
 			itemRightEdge = itemLeftCol + gridSpan + 1;
-			rightColX = 0;
-			gemY = itemStartY + 5 * stepY + slotSz + 5;
+			rightColX = innerLeft + equipBoxW + colGap;
+			gemY = itemStartY - 3;
 			return;
 		}
 		stepY = slotSz + 3;
@@ -1390,9 +1427,11 @@ public partial class GameScr
 
 		if (isPortrait)
 		{
-			int boxW = (itemRightEdge - itemLeftCol) + 10;
+			int boxW = (itemRightEdge - itemLeftCol) + 7;
 			int boxH = 5 * stepY + num + 6;
-			Paint.PaintObsidianSubBox(g, itemLeftCol - 5, itemStartY - 3, boxW, boxH, 6);
+			Paint.PaintObsidianSubBox(g, itemLeftCol - 4, itemStartY - 3, boxW, boxH, 6);
+			int gemBoxW = (popupW >= 246) ? 40 : 34;
+			Paint.PaintObsidianSubBox(g, rightColX, itemStartY - 3, gemBoxW, boxH, 6);
 		}
 		else
 		{
@@ -1859,17 +1898,33 @@ public partial class GameScr
 
 		if (isPortrait)
 		{
-			int gemSz = 20;
-			int gemGap = 8;
-			int totalGemW = 4 * gemSz + 3 * gemGap;
-			int gemStartX = popupX + (popupW - totalGemW) / 2;
+			// 4 ô Ngọc khảm xếp HÀNG DỌC ở bên phải ngay bên trong khung Trang bị
+			int boxH = 5 * stepY + num + 6;
+			int gemBoxX = rightColX;
+			int gemBoxY = itemStartY - 3;
+			int gemBoxW = (popupW >= 246) ? 40 : 34;
+			mFont.tahoma_7b_yellow.drawString(g, "Ngọc", gemBoxX + gemBoxW / 2, gemBoxY + 4, mFont.CENTER);
+
+			int gemSz = System.Math.Min(26, gemBoxW - 8);
+			int contentTop = gemBoxY + 18;
+			int contentH = System.Math.Max(4 * gemSz, boxH - 22);
+			int gemGap = System.Math.Max(3, (contentH - 4 * gemSz) / 5);
+			int totalGemH = 4 * gemSz + 3 * gemGap;
+			int startY = contentTop + System.Math.Max(0, (contentH - totalGemH) / 2);
+			int bx = gemBoxX + (gemBoxW - gemSz) / 2;
 			for (int i = 0; i < 4; i++)
 			{
-				int bx = gemStartX + i * (gemSz + gemGap);
-				Paint.PaintObsidianSlot(g, bx, gemY, gemSz, gemSz, false, false, 4);
+				int by = startY + i * (gemSz + gemGap);
+				Paint.PaintObsidianSlot(g, bx, by, gemSz, gemSz, false, false, 4);
 				if (array2[i] != null && array2[i].template != null)
 				{
-					SmallImage.drawSmallImage(g, array2[i].template.iconID, bx + gemSz / 2, gemY + gemSz / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+					SmallImage.drawSmallImage(g, array2[i].template.iconID, bx + gemSz / 2, by + gemSz / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+					if (array2[i].upgrade > 0)
+					{
+						mFont.number_yellow.drawString(g, "+" + array2[i].upgrade, bx + gemSz - 1, by + gemSz - mFont.number_yellow.getHeight(), mFont.RIGHT);
+					}
+					g.setColor(Paint.OBSIDIAN_SLOT_BORDER);
+					g.drawRoundRectThickness(bx, by, gemSz, gemSz, 8, 8, (mGraphics.zoomLevel >= 3) ? 1.2f : 1f);
 				}
 			}
 			if (cmdTrangbi2 != null)
@@ -1933,74 +1988,12 @@ public partial class GameScr
 			return;
 		}
 
+		// === Dual panel layout (X6 Obsidian sub-boxes — hiển thị gọn 2 cột cho cả màn ngang & màn dọc) ===
+		bool isPortInfo = GameCanvas.isPortraitUI();
 		int panelY = popupY + 33;
 		int panelH = popupH - 40;
 		bool isViewingMyChar = Char.getMyChar() != null && currentCharViewInfo != null
 			&& (currentCharViewInfo == Char.getMyChar() || currentCharViewInfo.charID == Char.getMyChar().charID);
-
-		if (GameCanvas.isPortraitUI())
-		{
-			int singleW = popupW - 8;
-			Paint.PaintObsidianSubBox(g, popupX + 4, panelY, singleW, panelH, 6);
-			int tx = popupX + 10;
-			int ty = panelY + 3;
-			int totalRows = isViewingMyChar ? 42 : 40;
-			indexRowMax = totalRows;
-			scrMain.setStyle(totalRows, 12, popupX + 4, panelY + 2, singleW, panelH - 4, true, 1);
-			scrMain.setClip(g);
-			{
-				int y = ty;
-				mFont.tahoma_7b_white.drawString(g, mResources.inforMe[0] + currentCharViewInfo.cName, tx, y, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[1] + currentCharViewInfo.cPk, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[2] + currentCharViewInfo.clevel, tx, y += 12, 0);
-				mFont.tahoma_7_blue1.drawString(g, mResources.inforMe[3] + currentCharViewInfo.nClass.name, tx, y += 12, 0);
-				mFont.tahoma_7_blue1.drawString(g, mResources.inforMe[4] + mResources.SYS[currentCharViewInfo.getSys()], tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[5] + currentCharViewInfo.cHP + "/" + currentCharViewInfo.cMaxHP, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[6] + currentCharViewInfo.cMP + "/" + currentCharViewInfo.cMaxMP, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[7] + currentCharViewInfo.getSpeed(), tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[8] + (currentCharViewInfo.cdame - currentCharViewInfo.cdame / 10) + "-" + currentCharViewInfo.cdame, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[9] + currentCharViewInfo.cResFire, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[10] + currentCharViewInfo.cResIce, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[11] + currentCharViewInfo.cResWind, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[12] + currentCharViewInfo.cdameDown, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[13] + currentCharViewInfo.cExactly, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[14] + currentCharViewInfo.cMiss, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[15] + currentCharViewInfo.cFatal, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[16] + currentCharViewInfo.cReactDame, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[17] + currentCharViewInfo.sysUp, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMe[18] + currentCharViewInfo.sysDown, tx, y += 12, 0);
-				mFont.tahoma_7b_yellow.drawString(g, "-- Thành tích & Điểm --", tx, y += 14, 0);
-				mFont.tahoma_7b_white.drawString(g, mResources.inforMePoint[15] + ((!currentCharViewInfo.cClanName.Equals(string.Empty)) ? currentCharViewInfo.cClanName : mResources.NO_CLAN), tx, y += 12, 0);
-				if (isViewingMyChar)
-				{
-					mFont.tahoma_7b_yellow.drawString(g, "Coin: " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().coin), tx, y += 12, 0);
-					mFont.tahoma_7b_green.drawString(g, "CoinGKK: " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().coinGKK), tx, y += 12, 0);
-				}
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[0] + currentCharViewInfo.pointUydanh, tx, y += 12, 0);
-				mFont.tahoma_7_blue1.drawString(g, mResources.inforMePoint[11] + currentCharViewInfo.countFinishDay + "/20", tx, y += 12, 0);
-				mFont.tahoma_7_blue1.drawString(g, mResources.inforMePoint[12] + currentCharViewInfo.countLoopBoos + mResources.NUMBER, tx, y += 12, 0);
-				mFont.tahoma_7_blue1.drawString(g, mResources.inforMePoint[16] + currentCharViewInfo.countPB + mResources.NUMBER, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[13] + currentCharViewInfo.limitTiemnangso, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[14] + currentCharViewInfo.limitKynangso, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[18] + currentCharViewInfo.limitPhongLoi + mResources.NUMBER, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[19] + currentCharViewInfo.limitBangHoa + mResources.NUMBER, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[17] + currentCharViewInfo.pointTinhTu, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[1] + currentCharViewInfo.pointVukhi, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[2] + currentCharViewInfo.pointLien, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[3] + currentCharViewInfo.pointNhan, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[4] + currentCharViewInfo.pointNgocboi, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[5] + currentCharViewInfo.pointPhu, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[6] + currentCharViewInfo.pointNon, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[7] + currentCharViewInfo.pointAo, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[8] + currentCharViewInfo.pointGangtay, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[9] + currentCharViewInfo.pointQuan, tx, y += 12, 0);
-				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[10] + currentCharViewInfo.pointGiay, tx, y += 12, 0);
-			}
-			resetTranslate(g);
-			return;
-		}
-
-		// === Dual panel layout (X6 Obsidian sub-boxes) ===
 		int rightColX = popupX + popupW / 2;
 
 		int leftW = rightColX - (popupX + 4);
@@ -2011,7 +2004,7 @@ public partial class GameScr
 		Paint.PaintObsidianSubBox(g, rightX, panelY, rightW, panelH, 6);
 
 		// === Left panel: Character stats (scrMain) ===
-		int leftTextX = popupX + 9;
+		int leftTextX = isPortInfo ? (popupX + 7) : (popupX + 9);
 		int leftTextY = panelY + 3;
 		scrMain.setStyle(19, 12, popupX + 2, panelY + 2, leftW, panelH - 4, true, 1);
 		scrMain.setClip(g);
@@ -2041,7 +2034,7 @@ public partial class GameScr
 		resetTranslate(g);
 
 		// === Right panel: Points/achievements (scrInfo) ===
-		int rightTextX = rightX + 7;
+		int rightTextX = isPortInfo ? (rightX + 4) : (rightX + 7);
 		int rightTextY = panelY + 3;
 		scrInfo.setStyle(isViewingMyChar ? 22 : 20, 12, rightX, panelY + 2, rightW, panelH - 4, true, 1);
 		scrInfo.setClip(g);

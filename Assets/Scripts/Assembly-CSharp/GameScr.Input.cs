@@ -1228,7 +1228,7 @@ public partial class GameScr
 			return;
 		}
 
-		// 1. MiniMap (bottom-right)
+		// 1. MiniMap (góc trên-phải)
 		if (GameCanvas.isPointerHoldIn(TileMap.posMiniMapX - 2, TileMap.posMiniMapY - 2, TileMap.wMiniMap + 4, TileMap.hMiniMap + 4))
 		{
 			flag = true;
@@ -1237,16 +1237,17 @@ public partial class GameScr
 				doShowMap();
 				GameCanvas.isPointerClick = false;
 				GameCanvas.isPointerJustRelease = false;
+				return;
 			}
 		}
 
-		// 2. Top-Right 4-button strip: Khay ▼, Hành trang, Chat, Mod
-		int topY, btnSz, xTray, xBag, xChat, xMod, modW, modH;
-		getPortraitTopQuickLayout(out topY, out btnSz, out xTray, out xBag, out xChat, out xMod, out modW, out modH);
+		// 2. Cột 4 nút dọc cạnh phải dưới MiniMap: Menu, H.Trang, 10 Tab, Mod (bỏ Chat vì có phím 0)
+		int colX, btnW, btnH, yMenu, yBag, yTray, yMod;
+		getPortraitRightColLayout(out colX, out btnW, out btnH, out yMenu, out yBag, out yTray, out yMod);
 
 		if (isPaintGridMenu)
 		{
-			if (GameCanvas.isPointerHoldIn(xTray - 2, topY - 2, btnSz + 4, btnSz + 4))
+			if (GameCanvas.isPointerHoldIn(colX - 2, yTray - 1, btnW + 4, btnH + 2))
 			{
 				flag = true;
 				mScreen.keyTouch = 22;
@@ -1268,7 +1269,7 @@ public partial class GameScr
 				for (int col = 0; col < 5; col++)
 				{
 					int cellCx = col0Cx + col * colPitch;
-					if (GameCanvas.isPointerHoldIn(cellCx - 16, row1Cy - 16, 32, 32))
+					if (GameCanvas.isPointerHoldIn(cellCx - 14, row1Cy - 14, 28, 28))
 					{
 						mScreen.keyTouch = 15;
 						hitTray = true;
@@ -1287,7 +1288,7 @@ public partial class GameScr
 							return;
 						}
 					}
-					if (GameCanvas.isPointerHoldIn(cellCx - 16, row2Cy - 16, 32, 32))
+					if (GameCanvas.isPointerHoldIn(cellCx - 14, row2Cy - 14, 28, 28))
 					{
 						mScreen.keyTouch = 30 + col;
 						hitTray = true;
@@ -1305,10 +1306,10 @@ public partial class GameScr
 				}
 				if (Char.getMyChar() != null && Char.getMyChar().isAdmin)
 				{
-					int adminBtnX = pX + 8;
-					int adminBtnY = row2Cy + 15 + 7;
-					int adminBtnW = pW - 16;
-					int adminBtnH = 22;
+					int adminBtnX = pX + 6;
+					int adminBtnY = row2Cy + 13 + 5;
+					int adminBtnW = pW - 12;
+					int adminBtnH = 20;
 					if (GameCanvas.isPointerHoldIn(adminBtnX, adminBtnY, adminBtnW, adminBtnH))
 					{
 						mScreen.keyTouch = 39;
@@ -1343,17 +1344,26 @@ public partial class GameScr
 			isExpandTopGrid = false;
 		}
 
-		// Mod downward submenu
+		// Menu con của Mod (hiện ngay bên TRÁI cột nút phải)
 		if (isMenuCustomOpen)
 		{
 			MyVector vLabels = getCustomMenuLabels();
-			int subW = 54;
-			int subH = 20;
-			int subX = gW - subW - 4;
+			int subW = 58;
+			int subH = 18;
+			int subGap = 2;
+			int totalH = vLabels.size() * (subH + subGap);
+			int skX, skY, skSz;
+			getPortraitSkillSlotRect(0, out skX, out skY, out skSz);
+			int subX = System.Math.Max(4, colX - subW - 4);
+			int subY0 = yMod;
+			if (subY0 + totalH > skY - 4)
+			{
+				subY0 = System.Math.Max(4, skY - 4 - totalH);
+			}
 			for (int i = 0; i < vLabels.size(); i++)
 			{
 				string label = (string)vLabels.elementAt(i);
-				int subY = topY + modH + 3 + i * (subH + 2);
+				int subY = subY0 + i * (subH + subGap);
 				if (GameCanvas.isPointerHoldIn(subX - 2, subY, subW + 4, subH))
 				{
 					flag = true;
@@ -1369,8 +1379,8 @@ public partial class GameScr
 			}
 		}
 
-		// Mod toggle button
-		if (GameCanvas.isPointerHoldIn(xMod - 2, topY - 2, modW + 4, modH + 4))
+		// Nút Mod
+		if (GameCanvas.isPointerHoldIn(colX - 2, yMod - 1, btnW + 4, btnH + 2))
 		{
 			flag = true;
 			mScreen.keyTouch = 15;
@@ -1389,8 +1399,24 @@ public partial class GameScr
 			isMenuCustomOpen = false;
 		}
 
-		// Hành trang button
-		if (GameCanvas.isPointerHoldIn(xBag - 2, topY - 2, btnSz + 4, btnSz + 4))
+		// Nút Menu
+		if (GameCanvas.isPointerHoldIn(colX - 2, yMenu - 1, btnW + 4, btnH + 2))
+		{
+			flag = true;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				isExpandTopGrid = false;
+				isMenuCustomOpen = false;
+				actMenu();
+				GameCanvas.isPointerJustRelease = false;
+				GameCanvas.isPointerClick = false;
+				return;
+			}
+		}
+
+		// Nút Hành trang
+		if (GameCanvas.isPointerHoldIn(colX - 2, yBag - 1, btnW + 4, btnH + 2))
 		{
 			flag = true;
 			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
@@ -1405,90 +1431,39 @@ public partial class GameScr
 			}
 		}
 
-		// Chat button
-		if (GameCanvas.isPointerHoldIn(xChat - 2, topY - 2, btnSz + 4, btnSz + 4))
-		{
-			flag = true;
-			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-			{
-				Sound.play(Sound.MBClick, 0.5f);
-				isExpandTopGrid = false;
-				isMenuCustomOpen = false;
-				ChatTextField.gI().startChat(this, mResources.PUBLICCHAT[0]);
-				GameCanvas.isPointerJustRelease = false;
-				GameCanvas.isPointerClick = false;
-				return;
-			}
-		}
-
-		// Đội & Danh sách nhân vật trong khu
-		updatePointerNhiemVuDoi(ref flag);
+		// Danh sách nhân vật trong khu (nếu đang bật)
 		updatePointerHudCharList(ref flag);
 
-		// 3. Compact 3-slot Skill Bar (keys 7 / 8 / 9)
-		for (int i = 0; i < 3; i++)
+		// 3. 5 ô kỹ năng ở giữa dưới cùng
+		if (center != cmdDead)
 		{
-			int sx, sy, sz;
-			getPortraitSkillSlotRect(i, out sx, out sy, out sz);
-			if (GameCanvas.isPointerHoldIn(sx - 1, sy - 1, sz + 2, sz + 2))
+			for (int i = 0; i < 5; i++)
 			{
-				flag = true;
-				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+				int sx, sy, sz;
+				getPortraitSkillSlotRect(i, out sx, out sy, out sz);
+				if (GameCanvas.isPointerHoldIn(sx - 1, sy - 1, sz + 2, sz + 2))
 				{
-					Skill sk = getPortraitHotbarSkill(i);
-					if (sk != null)
+					flag = true;
+					if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
 					{
-						doUseSkill(sk, true, true);
+						Skill sk = getPortraitHotbarSkill(i);
+						if (sk != null)
+						{
+							doUseSkill(sk, true, true);
+						}
+						Sound.play(Sound.MBClick, 0.4f);
+						GameCanvas.isPointerClick = false;
+						GameCanvas.isPointerJustRelease = false;
+						return;
 					}
-					Sound.play(Sound.MBClick, 0.4f);
-					GameCanvas.isPointerClick = false;
-					GameCanvas.isPointerJustRelease = false;
-					return;
 				}
 			}
 		}
 
-		// 4. Compact Auto toggle pill
-		int ax, ay, aw, ah;
-		getPortraitAutoBtnRect(out ax, out ay, out aw, out ah);
-		if (GameCanvas.isPointerHoldIn(ax - 2, ay - 2, aw + 4, ah + 4))
-		{
-			flag = true;
-			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-			{
-				bool isAnyAutoActive = IsAutoActiveState();
-				if (isAnyAutoActive)
-				{
-					if (IsRootTab()) Handle.Abort();
-					auto = 0;
-					isTudanh = false;
-					ChatPopup.addChatPopupMultiLine("[NSO] Tắt Auto", 1000, Char.getMyChar());
-				}
-				else
-				{
-					if (IsRootTab())
-					{
-						Handle.TS(-1);
-						ChatPopup.addChatPopupMultiLine("[NSO] Bật Tàn Sát", 1000, Char.getMyChar());
-					}
-					else
-					{
-						auto = 1;
-						lockAutoMove = false;
-						ChatPopup.addChatPopupMultiLine("[NSO] Bật Auto", 1000, Char.getMyChar());
-					}
-				}
-				Sound.play(Sound.MBClick, 0.5f);
-				GameCanvas.isPointerClick = false;
-				GameCanvas.isPointerJustRelease = false;
-				return;
-			}
-		}
-
-		// 5. Bottom JAR HP/MP/Lv bar (tap level badge -> Info; guard rest against walk-through)
+		// 4. Thanh HP/MP góc trên-trái (chạm ô cấp mở Thông tin, phần còn lại chặn xuyên chạm)
 		int barX, barY, barW, barH, miniX, miniY, miniW, miniH;
 		getPortraitHudBarRect(out barX, out barY, out barW, out barH, out miniX, out miniY, out miniW, out miniH);
-		if (GameCanvas.isPointerHoldIn(barX, barY, 38, barH))
+		if (GameCanvas.isPointerHoldIn(barX, barY, 32, barH))
 		{
 			flag = true;
 			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
@@ -1500,30 +1475,9 @@ public partial class GameScr
 				return;
 			}
 		}
-		else if (GameCanvas.isPointerHoldIn(0, barY, gW, gH - barY))
+		else if (GameCanvas.isPointerHoldIn(barX, barY, barW, barH))
 		{
 			flag = true;
-		}
-
-		// 6. Bottom-Center softkey ("Đánh" / "Nói" / "Nhặt") when center == null
-		if (center == null)
-		{
-			int btnW = GameCanvas.getCmdButtonW();
-			int btnH = GameCanvas.getCmdButtonH();
-			int cmdY = GameCanvas.getCmdBarY();
-			int centerX = GameCanvas.getVisibleWidth() / 2 - btnW / 2;
-			if (GameCanvas.isPointerHoldIn(centerX - 3, cmdY - 3, btnW + 6, btnH + 6))
-			{
-				flag = true;
-				mScreen.keyTouch = 1;
-				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-				{
-					doFire(false);
-					GameCanvas.isPointerClick = false;
-					GameCanvas.isPointerJustRelease = false;
-					return;
-				}
-			}
 		}
 
 		if (!flag)

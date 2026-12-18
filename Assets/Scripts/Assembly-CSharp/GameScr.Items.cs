@@ -64,15 +64,19 @@ public partial class GameScr
 			int pCmdY = GameCanvas.getCmdBarY();
 			bool pTitleAbove = isPaintPhucLoi || isPaintHoatDong || isDauGia || isPaintRanking
 				|| isPaintAdminPanel || isPaintClanList || isPaintDameLog;
-			int pTopMin = isPaintAlert ? 8 : (pTitleAbove ? 30 : 6);
+			// Không né đục lỗ: đẩy cửa sổ lên kịch trần y=2
+			int pTopMin = isPaintAlert ? 6 : (pTitleAbove ? 26 : 2);
 			int pMaxH = System.Math.Max(140, pCmdY - 3 - pTopMin);
 
 			if (isPortraitItemGridPopup())
 			{
-				popupW = System.Math.Min(244, pVisW - 8);
+				popupW = System.Math.Min(262, pVisW - 6);
 				if (isPaintInfoMe && indexMenu == 4)
 				{
-					popupH = System.Math.Min(204, pMaxH);
+					int eqSlot = System.Math.Max(20, indexSize - 2);
+					int eqStep = eqSlot + 2;
+					int eqMinH = 32 + 5 * eqStep + eqSlot + 10;
+					popupH = System.Math.Min(eqMinH, pMaxH);
 				}
 				else if (isPaintInfoMe && (indexMenu == 5 || (indexMenu == 6 && indexBijuuMenu == 0)))
 				{
@@ -82,11 +86,14 @@ public partial class GameScr
 					|| isPaintUpPearl || isPaintLuyenThach || isPaintTrade || isPaintLuyenNgoc || isPaintKhamNgoc
 					|| isPaintGiaoDo || isPaintGotNgoc || isPaintThaoNgoc)
 				{
-					popupH = System.Math.Min(System.Math.Max(h, 194), pMaxH);
+					int craftMinH = 33 + 5 * indexSize + 28;
+					popupH = System.Math.Min(System.Math.Max(h, craftMinH), pMaxH);
 				}
 				else
 				{
-					popupH = System.Math.Min(174, pMaxH);
+					// Hành trang / Rương đồ / Shop: bao trọn tiêu đề + 5 hàng ô vật phẩm (5 * indexSize) + thanh Xu/Yên/Lượng
+					int bagMinH = 33 + 5 * indexSize + 27;
+					popupH = System.Math.Min(bagMinH, pMaxH);
 				}
 				popupX = pVisW / 2 - popupW / 2;
 				int availBelow = pCmdY - 3 - (pTopMin + popupH + 3);
@@ -101,20 +108,20 @@ public partial class GameScr
 				return;
 			}
 
-			popupW = System.Math.Min(System.Math.Max(w, pVisW - 8), pVisW - 8);
+			popupW = System.Math.Max(200, pVisW - 6);
 			if (isPaintZone || isPaintItemDell)
 			{
-				popupW = System.Math.Min(232, pVisW - 8);
-				popupH = System.Math.Min(System.Math.Max(h, 196), pMaxH);
+				popupW = System.Math.Min(240, pVisW - 6);
+				popupH = System.Math.Min(System.Math.Max(h, 33 + 5 * indexSize + 24), pMaxH);
 			}
 			else if (isPaintAlert)
 			{
-				popupW = System.Math.Min(244, pVisW - 10);
-				popupH = System.Math.Min(h, System.Math.Max(95, pCmdY - 14));
+				popupW = System.Math.Min(248, pVisW - 8);
+				popupH = System.Math.Min(h, System.Math.Max(95, pCmdY - 10));
 			}
 			else
 			{
-				popupH = System.Math.Min(System.Math.Max(h, 244), pMaxH);
+				popupH = System.Math.Min(System.Math.Max(h, pMaxH), pMaxH);
 			}
 			popupX = pVisW / 2 - popupW / 2;
 			popupY = System.Math.Max(pTopMin, pTopMin + (pMaxH - popupH) / 2);

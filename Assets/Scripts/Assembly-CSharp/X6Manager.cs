@@ -4,8 +4,8 @@ using UnityEngine;
 
 public static partial class X6Manager
 {
-    public const int MAX_TAB = 6;
-    public static int currentTab = 0; // 0 = Tab 1 (Root), 1..5 = Tab 2..6
+    public const int MAX_TAB = 9;
+    public static int currentTab = 0; // 0 = Tab 1 (Root), 1..8 = Tab 2..9
 
     private static readonly GameContext[] Tabs = new GameContext[MAX_TAB]
     {
@@ -14,7 +14,10 @@ public static partial class X6Manager
         new GameContext(2),
         new GameContext(3),
         new GameContext(4),
-        new GameContext(5)
+        new GameContext(5),
+        new GameContext(6),
+        new GameContext(7),
+        new GameContext(8)
     };
 
     public static GameContext GetTabContext(int tab)
@@ -36,7 +39,7 @@ public static partial class X6Manager
     };
     private static readonly string[] TabPrefixes = new string[]
     {
-        "x6_t2_", "x6_t3_", "x6_t4_", "x6_t5_", "x6_t6_"
+        "x6_t2_", "x6_t3_", "x6_t4_", "x6_t5_", "x6_t6_", "x6_t7_", "x6_t8_", "x6_t9_"
     };
 
     // Không đọc W1..W5.RMS trong OnGUI. Khi tab chưa boot, W*.Main.mainThreadName còn null
@@ -44,7 +47,7 @@ public static partial class X6Manager
     // Cache trực tiếp PlayerPrefs để vẽ trạng thái tab nhẹ và không khóa UI.
     private static readonly string[] accountKeys = new string[MAX_TAB]
     {
-        "acc", "x6_t2_acc", "x6_t3_acc", "x6_t4_acc", "x6_t5_acc", "x6_t6_acc"
+        "acc", "x6_t2_acc", "x6_t3_acc", "x6_t4_acc", "x6_t5_acc", "x6_t6_acc", "x6_t7_acc", "x6_t8_acc", "x6_t9_acc"
     };
     private static readonly string[] accountCache = new string[MAX_TAB];
     private static int accountCacheFrame = -999999;
@@ -178,9 +181,22 @@ public static partial class X6Manager
         }
     }
 
+    public static bool IsTabBooted(int tab)
+    {
+        return tab >= 0 && tab < MAX_TAB && booted[tab];
+    }
+
     public static void SwitchTab(int tab)
     {
         RequestSwitchTab(tab);
+    }
+
+    public static void SwitchTabFromHotkey(int tab)
+    {
+        if (tab < 0 || tab >= MAX_TAB) return;
+        bool openingNew = !booted[tab];
+        RequestSwitchTab(tab);
+        ShowTabToast(tab, openingNew);
     }
 
     private static void RequestSwitchTab(int tab)

@@ -260,7 +260,7 @@ public partial class GameCanvas : IActionListener
 
 	public static int getSafeInsetLeft()
 	{
-		if (Main.isPC || Screen.width <= 0)
+		if (Main.isPC || Screen.width <= 0 || global::J2meKeypadOverlay.IsActive)
 		{
 			return 0;
 		}
@@ -272,7 +272,7 @@ public partial class GameCanvas : IActionListener
 
 	public static int getSafeInsetRight()
 	{
-		if (Main.isPC || Screen.width <= 0)
+		if (Main.isPC || Screen.width <= 0 || global::J2meKeypadOverlay.IsActive)
 		{
 			return 0;
 		}

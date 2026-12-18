@@ -382,20 +382,90 @@ public static partial class X6Manager
         return false;
     }
 
+    private static string _toastMsg = string.Empty;
+    private static double _toastUntil = 0d;
+    private static GUIStyle _toastStyle;
+
+    private static void ShowTabToast(int tab, bool openingNew)
+    {
+        string cname = GetLiveCharName(tab);
+        if (!string.IsNullOrEmpty(cname))
+        {
+            _toastMsg = "Tab " + (tab + 1) + " • " + cname;
+        }
+        else if (openingNew)
+        {
+            _toastMsg = "Mở Tab " + (tab + 1) + " / " + MAX_TAB;
+        }
+        else
+        {
+            _toastMsg = "Tab " + (tab + 1) + " / " + MAX_TAB;
+        }
+        _toastUntil = Time.realtimeSinceStartupAsDouble + 1.45d;
+    }
+
+    public static void ShowHintToast(string msg, double durationSec = 1.1d)
+    {
+        if (string.IsNullOrEmpty(msg)) return;
+        _toastMsg = msg;
+        _toastUntil = Time.realtimeSinceStartupAsDouble + durationSec;
+    }
+
+    private static void DrawPortraitTabToast()
+    {
+        if (string.IsNullOrEmpty(_toastMsg) || Time.realtimeSinceStartupAsDouble > _toastUntil)
+        {
+            return;
+        }
+        EnsureGuiStyle();
+        int z = GetUiScale();
+        if (_toastStyle == null)
+        {
+            _toastStyle = new GUIStyle(GUI.skin.label);
+            _toastStyle.alignment = TextAnchor.MiddleCenter;
+            _toastStyle.fontStyle = FontStyle.Bold;
+            _toastStyle.clipping = TextClipping.Overflow;
+            _toastStyle.normal.textColor = new Color(1f, 0.92f, 0.66f, 1f);
+        }
+        _toastStyle.fontSize = Mathf.Max(13, Mathf.RoundToInt(9.2f * z));
+        Vector2 sz = _toastStyle.CalcSize(new GUIContent(_toastMsg));
+        float padX = Mathf.Max(12f, 6f * z);
+        float padY = Mathf.Max(5f, 2.5f * z);
+        float w = Mathf.Min(Screen.width - 24f, sz.x + padX * 2f);
+        float h = sz.y + padY * 2f;
+        float x = (Screen.width - w) * 0.5f;
+        float y = Mathf.Max(8f, 10f * z);
+        Rect r = new Rect(x, y, w, h);
+        float rad = h * 0.48f;
+        DrawRoundFill(new Rect(r.x, r.y + 2f, r.width, r.height), new Color(0f, 0f, 0f, 0.45f), rad);
+        DrawRoundFill(r, new Color(0.10f, 0.07f, 0.08f, 0.92f), rad);
+        DrawRoundBorder(r, new Color(0.96f, 0.72f, 0.32f, 0.95f), Mathf.Max(1.4f, z * 0.4f), rad);
+        GUI.Label(r, _toastMsg, _toastStyle);
+    }
+
+    private static int GetEffectiveTabRowH(int limitH, int pad, int gap)
+    {
+        int avail = limitH - 16 - pad * 2 - (MAX_TAB - 1) * gap;
+        if (avail <= 0) return TAB_ROW_H;
+        int fit = avail / MAX_TAB;
+        return Mathf.Clamp(Mathf.Min(TAB_ROW_H, fit), 18, TAB_ROW_H);
+    }
+
     private static Rect GetTabPanelRect()
     {
         Rect btn = GetTabButtonRect();
         int z = GetUiScale();
         int pad = Mathf.Max(5, z * 3);
         int gap = Mathf.Max(2, z);
-        int panelH = MAX_TAB * TAB_ROW_H + (MAX_TAB - 1) * gap + pad * 2;
+        int minY = J2meKeypadOverlay.IsActive ? (J2meKeypadOverlay.GameViewportTopPx + 4) : 4;
+        int limitH = J2meKeypadOverlay.IsActive ? J2meKeypadOverlay.KeypadTopPx : Screen.height;
+        int rowH = GetEffectiveTabRowH(limitH, pad, gap);
+        int panelH = MAX_TAB * rowH + (MAX_TAB - 1) * gap + pad * 2;
         int x = (int)btn.x;
         int maxX = Screen.width - TAB_PANEL_W - 4;
         if (maxX < 4) maxX = 4;
         if (x < 4) x = 4;
         if (x > maxX) x = maxX;
-        int minY = J2meKeypadOverlay.IsActive ? (J2meKeypadOverlay.GameViewportTopPx + 4) : 4;
-        int limitH = J2meKeypadOverlay.IsActive ? J2meKeypadOverlay.KeypadTopPx : Screen.height;
         int y = (int)(btn.y + TAB_BTN_H + Mathf.Max(3, z));
         if (y + panelH > limitH - 4)
         {
@@ -426,7 +496,7 @@ public static partial class X6Manager
 
     public static bool IsGuiPointOnOverlay(float mx, float my)
     {
-        if (!mainBooted || TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
+        if (!mainBooted || TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing || J2meKeypadOverlay.IsActive) return false;
         Vector2 pos = new Vector2(mx, my);
         if (GetTabButtonRect().Contains(pos)) return true;
         if (showPanel && GetTabPanelRect().Contains(pos)) return true;
@@ -435,14 +505,14 @@ public static partial class X6Manager
 
     public static bool IsUnityPointerOnOverlay()
     {
-        if (!mainBooted) return false;
+        if (!mainBooted || J2meKeypadOverlay.IsActive) return false;
         Vector3 mp = Input.mousePosition;
         return IsGuiPointOnOverlay(mp.x, Screen.height - mp.y);
     }
 
     public static bool ShouldBlockGamePointer()
     {
-        if (!mainBooted) return false;
+        if (!mainBooted || J2meKeypadOverlay.IsActive) return false;
         if (TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
         bool downNow = Input.GetMouseButtonDown(0);
         bool heldNow = Input.GetMouseButton(0);
@@ -568,6 +638,16 @@ public static partial class X6Manager
         if (TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
         Event ev = Event.current;
         if (ev == null) return false;
+        // Màn dọc: bỏ nút X6 Tab (dùng giữ * + 1..9 để mở/chuyển 9 tab), chỉ hiện toast chuyển tab gọn
+        if (J2meKeypadOverlay.IsActive)
+        {
+            showPanel = false;
+            if (ev.type == EventType.Repaint)
+            {
+                DrawPortraitTabToast();
+            }
+            return false;
+        }
         bool isRepaint = (ev.type == EventType.Repaint);
         bool isMouse = (ev.type == EventType.MouseDown || ev.type == EventType.MouseDrag || ev.type == EventType.MouseUp);
         if (!isRepaint && !isMouse) return false;
@@ -608,7 +688,7 @@ public static partial class X6Manager
             float padL = Application.isMobilePlatform ? (6f * z) : 9f;
             float padR = Application.isMobilePlatform ? (4.5f * z) : 7f;
             Rect labelRect = new Rect(btn.x + padL, btn.y, btn.width - padL - chevSize - padR * 1.4f, btn.height);
-            GUI.Label(labelRect, "X6 Tab" + (currentTab + 1), tabButtonStyle);
+            GUI.Label(labelRect, "X9 Tab" + (currentTab + 1), tabButtonStyle);
 
             Rect chevRect = new Rect(btn.x + btn.width - padR - chevSize, btn.y + (btn.height - chevSize) * 0.5f, chevSize, chevSize);
             GUI.DrawTexture(chevRect, showPanel ? texChevronUp : texChevronDown, ScaleMode.StretchToFill, true);
@@ -619,6 +699,7 @@ public static partial class X6Manager
             Rect panel = GetTabPanelRect();
             int pad = Mathf.Max(5, z * 3);
             int gap = Mathf.Max(2, z);
+            int rowH = GetEffectiveTabRowH(Screen.height, pad, gap);
 
             if (isRepaint)
             {
@@ -636,7 +717,7 @@ public static partial class X6Manager
 
             for (int i = 0; i < MAX_TAB; i++)
             {
-                Rect row = new Rect(panel.x + pad, panel.y + pad + i * (TAB_ROW_H + gap), panel.width - pad * 2, TAB_ROW_H);
+                Rect row = new Rect(panel.x + pad, panel.y + pad + i * (rowH + gap), panel.width - pad * 2, rowH);
 
                 if (isMouse && Clicked(row))
                 {
