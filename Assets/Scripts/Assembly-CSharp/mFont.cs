@@ -699,6 +699,20 @@ public class mFont
 		_drawStringVCenter(g, st, x, boxY, boxH, align, mainCol);
 	}
 
+	public void drawStringVCenter2(mGraphics g, string st, int x, int boxY, int boxH, int align, float size)
+	{
+		this.customSize = size;
+		drawStringVCenter(g, st, x, boxY, boxH, align);
+		this.customSize = 0f;
+	}
+
+	public void drawStringVCenter2(mGraphics g, string st, int x, int boxY, int boxH, int align, mFont fontShadow, float size)
+	{
+		this.customSize = size;
+		drawStringVCenter(g, st, x, boxY, boxH, align, fontShadow);
+		this.customSize = 0f;
+	}
+
 	public void drawString2(mGraphics g, string st, int x, int y, int align, float size)
 	{
 		this.customSize = size;

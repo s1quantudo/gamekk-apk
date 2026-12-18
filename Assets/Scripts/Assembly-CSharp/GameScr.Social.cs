@@ -881,7 +881,7 @@ public partial class GameScr
 		const int pad = 3;
 
 		int safeRight = GameCanvas.getSafeInsetRight();
-		cardX = GameCanvas.w - safeRight - cardW - 4;
+		cardX = GameCanvas.isPortraitUI() ? (GameCanvas.w - cardW - 2) : (GameCanvas.w - safeRight - cardW - 4);
 		int maxBottom;
 		if (GameCanvas.isPortraitUI())
 		{
@@ -922,6 +922,7 @@ public partial class GameScr
 	private void paintHudCharList(mGraphics g)
 	{
 		if (!nhanvat || isPaintPopup() || (GameCanvas.menu != null && GameCanvas.menu.showMenu)
+			|| (GameCanvas.isPortraitUI() && isMenuCustomOpen)
 			|| FeaturePanel.isShow || GameCanvas.currentDialog != null || global::TouchKeyLayout.IsEditing)
 		{
 			return;
@@ -968,7 +969,7 @@ public partial class GameScr
 		{
 			headerStr = "Khu (" + count + ")";
 		}
-		mFont.tahoma_7_yellow.drawString2(g, headerStr, cardX + cardW / 2, cardY + 1, mFont.CENTER, 5.9f);
+		mFont.tahoma_7_yellow.drawStringVCenter2(g, headerStr, cardX + cardW / 2, cardY + 1, 13, mFont.CENTER, 5.9f);
 
 		if (hudCharScroll == null) hudCharScroll = new Scroll();
 		hudCharScroll.suppressScrollbar = true;
@@ -1014,7 +1015,7 @@ public partial class GameScr
 				displayLine = trimNhiemVuDoiText(rowFont, rawName, System.Math.Max(14, pillW - 10));
 			}
 			int textX = isFocused ? (listX + 3) : (listX + 6);
-			rowFont.drawString2(g, displayLine, textX, ry, 0, 5.6f);
+			rowFont.drawStringVCenter2(g, displayLine, textX, ry, pillH, 0, 5.6f);
 		}
 
 		resetTranslate(g);
@@ -1032,6 +1033,7 @@ public partial class GameScr
 	public void updatePointerHudCharList(ref bool flag)
 	{
 		if (!GameCanvas.isTouch || !nhanvat || isPaintPopup() || (GameCanvas.menu != null && GameCanvas.menu.showMenu)
+			|| (GameCanvas.isPortraitUI() && isMenuCustomOpen)
 			|| FeaturePanel.isShow || GameCanvas.currentDialog != null || global::TouchKeyLayout.IsEditing)
 		{
 			return;

@@ -153,7 +153,7 @@ public partial class GameScr
 		isVoiceGroup = false;
 		isAutoPK = false;
 		autoPkMode = 0;
-		nhanvat = false;
+		nhanvat = true;
 		spNextMap = 200;
 		isHidePlayer = false;
 		isPaintChatSummary = true;
@@ -214,7 +214,7 @@ public partial class GameScr
 		DataOutputStream dos = new DataOutputStream();
 		try
 		{
-			dos.writeByte(4);
+			dos.writeByte(5);
 			// Tab 1
 			dos.writeBoolean(Sound.isSound);
 			dos.writeBoolean(isNightMode);
@@ -331,12 +331,13 @@ public partial class GameScr
 		{
 			myReader dis = disStream.r;
 			sbyte ver = dis.readByte();
-			if (ver != 2 && ver != 3 && ver != 4)
+			if (ver != 2 && ver != 3 && ver != 4 && ver != 5)
 			{
 				ResetDefaultAutoSettings();
 				ApplyAutoSettingsRuntime();
 				return;
 			}
+			bool needMigrateNhanVat = (ver < 5);
 			// Tab 1
 			Sound.isSound = dis.readBoolean();
 			isNightMode = dis.readBoolean();
@@ -438,6 +439,10 @@ public partial class GameScr
 				Char.cfgLootById = false;
 				Char.cfgLootItemIds = string.Empty;
 			}
+			if (needMigrateNhanVat)
+			{
+				nhanvat = true;
+			}
 		}
 		catch (Exception ex)
 		{
@@ -460,6 +465,10 @@ public partial class GameScr
 			return;
 		}
 		ImportAutoSettingsBytes(data);
+		if (data.Length > 0 && data[0] < 5)
+		{
+			SaveAutoSettings();
+		}
 	}
 
 	public static void SaveAutoSettings()

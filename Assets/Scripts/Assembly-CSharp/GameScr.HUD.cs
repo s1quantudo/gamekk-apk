@@ -789,22 +789,14 @@ public partial class GameScr
 
 	
 
-	private void openPortraitModMenu()
+	public static void getPortraitModPopupLayout(out int subX, out int subW, out int subH, out int baseY)
 	{
-		MyVector vLabels = getCustomMenuLabels();
-		if (vLabels == null || vLabels.size() == 0)
-		{
-			return;
-		}
-		MyVector menuCmds = new MyVector();
-		for (int i = 0; i < vLabels.size(); i++)
-		{
-			string lbl = (string)vLabels.elementAt(i);
-			menuCmds.addElement(new Command(lbl, 19901, lbl));
-		}
-		isMenuCustomOpen = false;
-		isExpandTopGrid = false;
-		GameCanvas.menu.startAt(menuCmds, 0);
+		int btnSz, xTray, yTray, xAuto, yAuto, xMenu, yMenu, xBag, yBag, xMod, yMod, modW, modH;
+		getPortraitBottomHudLayout(out btnSz, out xTray, out yTray, out xAuto, out yAuto, out xMenu, out yMenu, out xBag, out yBag, out xMod, out yMod, out modW, out modH);
+		subW = 56;
+		subH = 20;
+		subX = gW - subW - 4;
+		baseY = yMod;
 	}
 
 	private void paintPortraitIconMenuGlyph(mGraphics g, int x, int y, int sz, int col)
@@ -935,12 +927,27 @@ public partial class GameScr
 		{
 			PaintBtnAuto2EffectAt(g, xAuto + half, yAuto + half, btnSz + 4, btnSz + 4);
 		}
-		mFont.tahoma_7_yellow.drawString2(g, autoLabel, xAuto + half, yAuto + half - 4, mFont.CENTER, 5.4f);
+		mFont.tahoma_7_yellow.drawStringVCenter2(g, autoLabel, xAuto + half, yAuto, btnSz, mFont.CENTER, mFont.tahoma_7_grey, 5.4f);
 
-		// === GÓC DƯỚI-PHẢI: NÚT MOD (Bấm mở Menu ngang chuẩn bản 40) ===
-		bool modFocused = GameCanvas.isPointerHoldIn(xMod - 2, yMod - 2, modW + 4, modH + 4) && GameCanvas.isPointerDown;
+		// === GÓC DƯỚI-PHẢI: NÚT MOD (Danh sách popup dọc ngay phía trên nút Mod như màn ngang) ===
+		bool modFocused = (GameCanvas.isPointerHoldIn(xMod - 2, yMod - 2, modW + 4, modH + 4) && GameCanvas.isPointerDown) || isMenuCustomOpen;
 		Paint.PaintObsidianButton(g, xMod, yMod, modW, modH, modFocused, 5);
 		mFont.tahoma_7b_yellow.drawStringVCenter(g, "Mod", xMod + modW / 2, yMod, modH, mFont.CENTER);
+
+		if (isMenuCustomOpen)
+		{
+			MyVector vLabels = getCustomMenuLabels();
+			int subX, subW, subH, baseY;
+			getPortraitModPopupLayout(out subX, out subW, out subH, out baseY);
+			for (int i = 0; i < vLabels.size(); i++)
+			{
+				string label = (string)vLabels.elementAt(i);
+				int btnY = baseY - (i + 1) * (subH + 2);
+				bool subFocused = GameCanvas.isPointerHoldIn(subX - 2, btnY, subW + 4, subH) && GameCanvas.isPointerDown;
+				Paint.PaintObsidianButton(g, subX, btnY, subW, subH, subFocused, 5);
+				(subFocused ? mFont.tahoma_7b_yellow : mFont.tahoma_7_yellow).drawStringVCenter(g, label, subX + subW / 2, btnY, subH, mFont.CENTER);
+			}
+		}
 
 		// Bảng 10 tab (2x5) bung LÊN TRÊN ngay phía trên cụm 4 icon góc dưới-trái
 		if (isPaintGridMenu && isExpandTopGrid)

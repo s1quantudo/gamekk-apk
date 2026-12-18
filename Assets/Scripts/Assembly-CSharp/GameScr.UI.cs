@@ -365,7 +365,7 @@ public partial class GameScr
 		{
 			vLabels.addElement("Auto NV");
 		}
-		if (!Main.isPC)
+		if (!Main.isPC && !GameCanvas.isPortraitUI())
 		{
 			vLabels.addElement("Chỉnh Phím");
 		}

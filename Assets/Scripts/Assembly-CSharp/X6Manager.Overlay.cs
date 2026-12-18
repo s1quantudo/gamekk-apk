@@ -183,6 +183,19 @@ public static partial class X6Manager
         }
     }
 
+    private static Font _uiDynamicFont;
+    private static bool _uiDynamicFontTried;
+
+    public static Font GetCleanUiFont()
+    {
+        if (!_uiDynamicFontTried)
+        {
+            _uiDynamicFontTried = true;
+            _uiDynamicFont = Resources.Load<Font>("res/x2/normalFont1");
+        }
+        return _uiDynamicFont;
+    }
+
     private static void EnsureGuiStyle()
     {
         int z = GetUiScale();
@@ -191,6 +204,7 @@ public static partial class X6Manager
             whiteTex = Texture2D.whiteTexture;
         }
         EnsureProceduralAssets();
+        GetCleanUiFont();
         if (tabButtonStyle == null)
         {
             tabButtonStyle = new GUIStyle(GUI.skin.label);
@@ -393,7 +407,7 @@ public static partial class X6Manager
         string cname = GetLiveCharName(tab);
         if (!string.IsNullOrEmpty(cname))
         {
-            _toastMsg = "Tab " + (tab + 1) + " • " + cname;
+            _toastMsg = "Tab " + (tab + 1) + " - " + cname;
         }
         else if (openingNew)
         {
@@ -415,33 +429,46 @@ public static partial class X6Manager
 
     private static void DrawPortraitTabToast()
     {
-        if (string.IsNullOrEmpty(_toastMsg) || Time.realtimeSinceStartupAsDouble > _toastUntil)
+        double remain = _toastUntil - Time.realtimeSinceStartupAsDouble;
+        if (string.IsNullOrEmpty(_toastMsg) || remain <= 0d)
         {
             return;
         }
         EnsureGuiStyle();
         int z = GetUiScale();
+        Font cleanFont = GetCleanUiFont();
         if (_toastStyle == null)
         {
             _toastStyle = new GUIStyle(GUI.skin.label);
             _toastStyle.alignment = TextAnchor.MiddleCenter;
-            _toastStyle.fontStyle = FontStyle.Bold;
+            _toastStyle.fontStyle = FontStyle.Normal;
+            _toastStyle.padding = new RectOffset(0, 0, 0, 0);
+            _toastStyle.margin = new RectOffset(0, 0, 0, 0);
+            _toastStyle.wordWrap = false;
             _toastStyle.clipping = TextClipping.Overflow;
-            _toastStyle.normal.textColor = new Color(1f, 0.92f, 0.66f, 1f);
         }
-        _toastStyle.fontSize = Mathf.Max(13, Mathf.RoundToInt(9.2f * z));
+        if (cleanFont != null)
+        {
+            _toastStyle.font = cleanFont;
+        }
+        _toastStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(7.0f * z), 13, 28);
+        float alpha = (remain < 0.25d) ? Mathf.Clamp01((float)(remain / 0.25d)) : 1f;
         Vector2 sz = _toastStyle.CalcSize(new GUIContent(_toastMsg));
-        float padX = Mathf.Max(12f, 6f * z);
-        float padY = Mathf.Max(5f, 2.5f * z);
-        float w = Mathf.Min(Screen.width - 24f, sz.x + padX * 2f);
+        float padX = Mathf.Max(14f, 6.5f * z);
+        float padY = Mathf.Max(5f, 2.4f * z);
+        float w = Mathf.Min(Screen.width - 28f, sz.x + padX * 2f);
         float h = sz.y + padY * 2f;
         float x = (Screen.width - w) * 0.5f;
-        float y = J2meKeypadOverlay.GameViewportTopPx + Mathf.Max(8f, 8f * z);
+        float y = J2meKeypadOverlay.GameViewportTopPx + Mathf.Max(8f, 7f * z);
         Rect r = new Rect(x, y, w, h);
         float rad = h * 0.48f;
-        DrawRoundFill(new Rect(r.x, r.y + 2f, r.width, r.height), new Color(0f, 0f, 0f, 0.45f), rad);
-        DrawRoundFill(r, new Color(0.10f, 0.07f, 0.08f, 0.92f), rad);
-        DrawRoundBorder(r, new Color(0.96f, 0.72f, 0.32f, 0.95f), Mathf.Max(1.4f, z * 0.4f), rad);
+        DrawRoundFill(new Rect(r.x, r.y + 2f, r.width, r.height), new Color(0f, 0f, 0f, 0.42f * alpha), rad);
+        DrawRoundFill(r, new Color(0.08f, 0.06f, 0.08f, 0.90f * alpha), rad);
+        DrawRoundBorder(r, new Color(0.95f, 0.74f, 0.34f, 0.92f * alpha), Mathf.Max(1.2f, z * 0.35f), rad);
+        // Subtle 1px drop shadow for razor-sharp readability
+        _toastStyle.normal.textColor = new Color(0f, 0f, 0f, 0.70f * alpha);
+        GUI.Label(new Rect(r.x, r.y + Mathf.Max(1f, z * 0.3f), r.width, r.height), _toastMsg, _toastStyle);
+        _toastStyle.normal.textColor = new Color(1f, 0.95f, 0.80f, alpha);
         GUI.Label(r, _toastMsg, _toastStyle);
     }
 
@@ -546,55 +573,71 @@ public static partial class X6Manager
             DrawRoundFill(new Rect(0f, barH - seamH, sw, seamH), new Color(0.66f, 0.37f, 0.21f, 0.96f), 0f);
         }
 
-        // Các hình chữ nhật ĐỨNG biểu hiện cho các tab đã mở + dấu '+' bên phải tab cuối (ẩn khi đủ 9 tab) + nút '×' góc phải đóng tab đang focus
+        // Các ô Tab mở rộng +50% cho dễ bấm + dấu '+' (ẩn khi đủ 9 tab) + nút 'X' góc phải đóng tab đang focus
         float rectH = Mathf.Clamp(barH * 0.72f, 26f, 82f);
         float rectY = Mathf.Max(2f, barH - rectH - Mathf.Clamp(barH * 0.10f, 3f, 8f));
-        float padX = Mathf.Clamp(sw * 0.018f, 8f, 22f);
-        float closeW = Mathf.Clamp(rectH * 0.68f, 20f, 54f);
+        float padX = Mathf.Clamp(sw * 0.016f, 8f, 20f);
+        float closeW = Mathf.Clamp(rectH * 0.86f, 24f, 68f);
         Rect closeR = new Rect(sw - padX - closeW, rectY, closeW, rectH);
 
-        float idealW = Mathf.Clamp(rectH * 0.68f, 18f, 54f);
-        float gap = Mathf.Clamp(idealW * 0.18f, 4f, 12f);
+        float idealW = Mathf.Clamp(rectH * 1.02f, 27f, 84f);
+        float gap = Mathf.Clamp(idealW * 0.11f, 4f, 10f);
         float cutMinX, cutMaxX;
         bool hasCutout = TryGetTopCutoutSpan(rectY, rectH, out cutMinX, out cutMaxX);
-        // Khoảng cách đối xứng hai bên đục lỗ (trái == phải)
+        // Khoảng cách đối xứng hai bên đục lỗ / viên thuốc / tai thỏ (tự động hoàn toàn theo Screen.cutouts)
         float symCutPad = Mathf.Clamp(sw * 0.012f, 8f, 18f);
         float leftEdge = padX;
-        float rightLimit = closeR.x - Mathf.Clamp(sw * 0.014f, 8f, 18f);
+        float rightLimit = closeR.x - Mathf.Clamp(sw * 0.012f, 7f, 16f);
         float leftLimit = rightLimit;
         float rightStart = leftEdge;
         float rectW = idealW;
         int leftCap = 99;
 
-        if (hasCutout && cutMinX - symCutPad > leftEdge + rectH * 0.55f)
+        if (hasCutout && cutMinX - symCutPad > leftEdge + rectH * 0.65f)
         {
             leftLimit = cutMinX - symCutPad;
             rightStart = cutMaxX + symCutPad;
             float leftAvail = leftLimit - leftEdge;
-            int nBase = Mathf.Max(1, Mathf.FloorToInt((leftAvail + gap) / (idealW + gap)));
-            int nPlus = nBase + 1;
-            float wPlus = (leftAvail - (nPlus - 1) * gap) / nPlus;
-            if (wPlus >= rectH * 0.52f && wPlus <= rectH * 0.80f)
+            float rightAvail = Mathf.Max(0f, rightLimit - rightStart);
+
+            int lcIdeal = Mathf.Max(1, Mathf.FloorToInt((leftAvail + gap) / (idealW + gap)));
+            int rcIdeal = Mathf.Max(0, Mathf.FloorToInt((rightAvail + gap) / (idealW + gap)));
+            if (lcIdeal + rcIdeal >= MAX_TAB)
             {
-                leftCap = nPlus;
-                rectW = wPlus;
+                leftCap = Mathf.Min(lcIdeal, MAX_TAB);
+                int needRight = Mathf.Max(0, MAX_TAB - leftCap);
+                float wFitLeft = (leftAvail - (leftCap - 1) * gap) / leftCap;
+                float wMaxRight = (needRight > 0) ? ((rightAvail - (needRight - 1) * gap) / needRight) : (rectH * 1.15f);
+                rectW = Mathf.Clamp(Mathf.Min(wFitLeft, wMaxRight), 22f, rectH * 1.15f);
+                // Căn đều khoảng cách phía trái để mép ô cuối chạm đúng leftLimit (đối xứng 2 bên đục lỗ)
+                if (leftCap > 1 && leftCap * rectW + (leftCap - 1) * gap < leftAvail)
+                {
+                    float stretchedGap = Mathf.Clamp((leftAvail - leftCap * rectW) / (leftCap - 1), gap, 16f);
+                    if (needRight == 0 || needRight * rectW + (needRight - 1) * stretchedGap <= rightAvail + 1f)
+                    {
+                        gap = stretchedGap;
+                    }
+                }
             }
             else
             {
-                leftCap = nBase;
-                float wBase = (leftAvail - (leftCap - 1) * gap) / leftCap;
-                if (wBase <= rectH * 0.82f)
+                // Đục lỗ rộng (viên thuốc / Dynamic Island): tối ưu chia trái-phải để đủ cả 9 tab rộng nhất có thể
+                float bestW = 18f;
+                int bestLc = Mathf.Clamp(lcIdeal, 1, MAX_TAB);
+                for (int lc = 1; lc <= MAX_TAB; lc++)
                 {
-                    rectW = Mathf.Max(rectH * 0.52f, wBase);
-                }
-                else
-                {
-                    rectW = rectH * 0.78f;
-                    if (leftCap > 1)
+                    int rc = MAX_TAB - lc;
+                    float wL = (leftAvail - (lc - 1) * gap) / lc;
+                    float wR = (rc > 0) ? ((rightAvail - (rc - 1) * gap) / rc) : wL;
+                    float cand = Mathf.Min(wL, wR);
+                    if (cand > bestW)
                     {
-                        gap = Mathf.Clamp((leftAvail - leftCap * rectW) / (leftCap - 1), 4f, 20f);
+                        bestW = cand;
+                        bestLc = lc;
                     }
                 }
+                leftCap = bestLc;
+                rectW = Mathf.Clamp(bestW, 18f, rectH * 1.15f);
             }
         }
         else if (!hasCutout)
@@ -613,27 +656,41 @@ public static partial class X6Manager
             leftLimit = rightLimit;
             rightStart = leftEdge;
             hasCutout = false;
+            float totalAvail = rightLimit - leftEdge;
+            float maxAll = (totalAvail - (MAX_TAB - 1) * gap) / MAX_TAB;
+            if (maxAll < rectW)
+            {
+                rectW = Mathf.Max(18f, maxAll);
+            }
         }
 
-        float rad = Mathf.Clamp(rectW * 0.16f, 3f, 8f);
+        float minDim = Mathf.Min(rectW, rectH);
+        float rad = Mathf.Clamp(minDim * 0.16f, 4f, 10f);
+        Font cleanFont = GetCleanUiFont();
 
         if (_topTabNumStyle == null)
         {
             _topTabNumStyle = new GUIStyle(GUI.skin.label);
             _topTabNumStyle.alignment = TextAnchor.MiddleCenter;
-            _topTabNumStyle.fontStyle = FontStyle.Bold;
+            _topTabNumStyle.fontStyle = FontStyle.Normal;
+            _topTabNumStyle.padding = new RectOffset(0, 0, 0, 0);
+            _topTabNumStyle.margin = new RectOffset(0, 0, 0, 0);
             _topTabNumStyle.clipping = TextClipping.Overflow;
         }
-        _topTabNumStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(rectW * 0.52f), 11, 30);
+        if (cleanFont != null) _topTabNumStyle.font = cleanFont;
+        _topTabNumStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(minDim * 0.44f), 12, 30);
 
         if (_topTabAddStyle == null)
         {
             _topTabAddStyle = new GUIStyle(GUI.skin.label);
             _topTabAddStyle.alignment = TextAnchor.MiddleCenter;
-            _topTabAddStyle.fontStyle = FontStyle.Bold;
+            _topTabAddStyle.fontStyle = FontStyle.Normal;
+            _topTabAddStyle.padding = new RectOffset(0, 0, 0, 0);
+            _topTabAddStyle.margin = new RectOffset(0, 0, 0, 0);
             _topTabAddStyle.clipping = TextClipping.Overflow;
         }
-        _topTabAddStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(rectW * 0.72f), 14, 38);
+        if (cleanFont != null) _topTabAddStyle.font = cleanFont;
+        _topTabAddStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(closeW, rectH) * 0.50f), 14, 34);
 
         int openedCount = 0;
         int slotIdx = 0;
@@ -672,7 +729,7 @@ public static partial class X6Manager
                 Color bd = isActive
                     ? new Color(1.00f, 0.87f, 0.44f, 1.00f)
                     : (isOnline ? new Color(0.26f, 0.72f, 0.54f, 0.90f) : new Color(0.66f, 0.52f, 0.34f, 0.85f));
-                float bw = isActive ? Mathf.Max(1.6f, rectW * 0.055f) : Mathf.Max(1.1f, rectW * 0.038f);
+                float bw = isActive ? Mathf.Clamp(minDim * 0.045f, 1.6f, 3.2f) : Mathf.Clamp(minDim * 0.030f, 1.1f, 2.2f);
                 DrawRoundFill(r, bg, rad);
                 DrawRoundBorder(r, bd, bw, rad);
 
@@ -682,7 +739,7 @@ public static partial class X6Manager
                 Rect lblR = new Rect(r.x, r.y, r.width, r.height * 0.78f);
                 GUI.Label(lblR, (i + 1).ToString(), _topTabNumStyle);
 
-                float dotSz = Mathf.Clamp(rectW * 0.18f, 3f, 8f);
+                float dotSz = Mathf.Clamp(minDim * 0.14f, 3.5f, 7f);
                 Rect dotR = new Rect(r.x + (r.width - dotSz) * 0.5f, r.yMax - dotSz - Mathf.Max(2f, rectH * 0.09f), dotSz, dotSz);
                 Color dotCol = isActive
                     ? new Color(1f, 0.89f, 0.42f, 1f)
@@ -709,7 +766,7 @@ public static partial class X6Manager
                 if (isRepaint)
                 {
                     DrawRoundFill(addR, new Color(0.17f, 0.11f, 0.09f, 0.96f), rad);
-                    DrawRoundBorder(addR, new Color(0.82f, 0.60f, 0.30f, 0.92f), Mathf.Max(1.2f, rectW * 0.04f), rad);
+                    DrawRoundBorder(addR, new Color(0.82f, 0.60f, 0.30f, 0.92f), Mathf.Clamp(minDim * 0.032f, 1.2f, 2.4f), rad);
                     _topTabAddStyle.normal.textColor = new Color(1.00f, 0.88f, 0.48f, 1f);
                     GUI.Label(addR, "+", _topTabAddStyle);
                 }
@@ -737,7 +794,7 @@ public static partial class X6Manager
             _topTabAddStyle.normal.textColor = canCloseFocused
                 ? new Color(1.00f, 0.92f, 0.88f, 1f)
                 : new Color(0.65f, 0.55f, 0.52f, 0.70f);
-            GUI.Label(closeR, "×", _topTabAddStyle);
+            GUI.Label(closeR, "X", _topTabAddStyle);
         }
 
         if (!eaten && isMouse && ev.type == EventType.MouseDown && ev.mousePosition.y < barH)

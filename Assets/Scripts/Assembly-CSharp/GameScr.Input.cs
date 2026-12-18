@@ -1413,7 +1413,32 @@ public partial class GameScr
 			}
 		}
 
-		// Nút Mod (góc dưới-phải) -> mở Menu ngang từng mục giống F1 / Menu bản 40
+		// Các mục popup dọc của nút Mod (kiểm tra trước nút Mod chính)
+		if (isMenuCustomOpen)
+		{
+			MyVector vLabels = getCustomMenuLabels();
+			int subX, subW, subH, baseY;
+			getPortraitModPopupLayout(out subX, out subW, out subH, out baseY);
+			for (int i = 0; i < vLabels.size(); i++)
+			{
+				string label = (string)vLabels.elementAt(i);
+				int btnY = baseY - (i + 1) * (subH + 2);
+				if (GameCanvas.isPointerHoldIn(subX - 2, btnY, subW + 4, subH))
+				{
+					flag = true;
+					if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						handleCustomMenuClick(label);
+						GameCanvas.isPointerJustRelease = false;
+						GameCanvas.isPointerClick = false;
+						return;
+					}
+				}
+			}
+		}
+
+		// Nút Mod (góc dưới-phải) -> bật/tắt danh sách popup dọc ngay trên nút Mod
 		if (GameCanvas.isPointerHoldIn(xMod - 2, yMod - 2, modW + 4, modH + 4))
 		{
 			flag = true;
@@ -1421,11 +1446,22 @@ public partial class GameScr
 			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
 			{
 				Sound.play(Sound.MBClick, 0.5f);
-				openPortraitModMenu();
+				isMenuCustomOpen = !isMenuCustomOpen;
+				if (isMenuCustomOpen) isExpandTopGrid = false;
 				GameCanvas.isPointerJustRelease = false;
 				GameCanvas.isPointerClick = false;
 				return;
 			}
+		}
+
+		// Chạm ra ngoài sẽ đóng popup Mod gọn gàng
+		if (isMenuCustomOpen && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease && !flag)
+		{
+			isMenuCustomOpen = false;
+			GameCanvas.isPointerJustRelease = false;
+			GameCanvas.isPointerClick = false;
+			flag = true;
+			return;
 		}
 
 		// Danh sách nhân vật trong khu (nếu đang bật)

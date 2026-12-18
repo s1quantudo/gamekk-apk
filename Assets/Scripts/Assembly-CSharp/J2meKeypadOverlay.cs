@@ -654,7 +654,7 @@ public static class J2meKeypadOverlay
             if (Time.realtimeSinceStartupAsDouble - _starDownTime >= STAR_HOLD_ACTIVATE_SEC)
             {
                 _starComboActive = true;
-                X6Manager.ShowHintToast("Chọn phím 1..9 để mở Tab1–Tab9", 1.0d);
+                X6Manager.ShowHintToast("Chọn phím 1-9 để mở Tab 1 - Tab 9", 1.0d);
             }
         }
 
@@ -1682,9 +1682,13 @@ public static class J2meKeypadOverlay
                 {
                     _tabCornerStyle = new GUIStyle(GUI.skin.label);
                     _tabCornerStyle.alignment = TextAnchor.MiddleCenter;
-                    _tabCornerStyle.fontStyle = FontStyle.Bold;
+                    _tabCornerStyle.fontStyle = FontStyle.Normal;
+                    _tabCornerStyle.padding = new RectOffset(0, 0, 0, 0);
+                    _tabCornerStyle.margin = new RectOffset(0, 0, 0, 0);
                     _tabCornerStyle.clipping = TextClipping.Overflow;
                 }
+                Font cornerFont = X6Manager.GetCleanUiFont();
+                if (cornerFont != null) _tabCornerStyle.font = cornerFont;
                 _tabCornerStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(baseDim * 0.145f), 9, 20);
                 float badgeW = Mathf.Clamp(drawR.width * 0.42f, 30f, 66f);
                 float badgeH = Mathf.Clamp(_tabCornerStyle.fontSize + 6f, 14f, 26f);

@@ -284,7 +284,7 @@ public static partial class X6Manager
                     }
                     currentTab = nextTab;
                     ClearTabPointerState(currentTab);
-                    ShowHintToast("Đã đóng Tab " + (closeTab + 1) + " → Tab " + (nextTab + 1));
+                    ShowHintToast("Đã đóng Tab " + (closeTab + 1) + " -> Tab " + (nextTab + 1));
                 }
             }
         }

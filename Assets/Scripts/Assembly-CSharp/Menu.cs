@@ -195,6 +195,10 @@ public class Menu
     {
         if (showMenu || items.size() == 0) return;
 
+        bool isPort = GameCanvas.isPortraitUI();
+        menuW = isPort ? 45 : 60;
+        menuH = isPort ? 45 : 60;
+
         // Reset state
         showbyServer = isClose = touch = close = false;
         disableClose = false;
@@ -211,13 +215,24 @@ public class Menu
         // Tính caption split một lần
         int count = items.size();
         menuTemY = new int[count];
-        for (int i = 0; i < count; i++)
+        int wrapW = isPort ? (menuW - 6) : (menuW - 10);
+        float prevSize = mFont.tahoma_7_yellow.customSize;
+        try
         {
-            var cmd = (Command)items.elementAt(i);
-            int tw = mFont.tahoma_7_yellow.getWidth(cmd.caption);
-            if (tw > menuW - 10)
-                cmd.subCaption = mFont.tahoma_7_yellow.splitFontArray(cmd.caption, menuW - 10);
-            menuTemY[i] = GameCanvas.h;          // init luôn trong vòng lặp này
+            if (isPort) mFont.tahoma_7_yellow.customSize = 5.2f;
+            for (int i = 0; i < count; i++)
+            {
+                var cmd = (Command)items.elementAt(i);
+                cmd.subCaption = null;
+                int tw = mFont.tahoma_7_yellow.getWidth(cmd.caption);
+                if (tw > wrapW)
+                    cmd.subCaption = mFont.tahoma_7_yellow.splitFontArray(cmd.caption, wrapW);
+                menuTemY[i] = GameCanvas.h;          // init luôn trong vòng lặp này
+            }
+        }
+        finally
+        {
+            mFont.tahoma_7_yellow.customSize = prevSize;
         }
 
         int safeL = GameCanvas.getSafeLeftPad();
@@ -252,6 +267,9 @@ public class Menu
     public void RecalculateLayout()
     {
         if (!showMenu || menuItems == null || menuItems.size() == 0) return;
+        bool isPort = GameCanvas.isPortraitUI();
+        menuW = isPort ? 45 : 60;
+        menuH = isPort ? 45 : 60;
         int count = menuItems.size();
         int safeL = GameCanvas.getSafeLeftPad();
         int safeR = GameCanvas.getSafeRightPad();
@@ -543,7 +561,9 @@ public class Menu
         g.setClip(menuX - 3, 0, w + 7, GameCanvas.h);
         g.translate(-cmx, 0);
         int count = menuItems.size();
-        const int lineH = 12;
+        bool isPort = GameCanvas.isPortraitUI();
+        int lineH = isPort ? 9 : 12;
+        int cardRadius = isPort ? 6 : 7;
         for (int i = 0; i < count; i++)
         {
             int tileX = menuX + i * menuW;
@@ -554,7 +574,7 @@ public class Menu
             int cardY = tileY + 2;
             int cardW = menuW - 4;
             int cardH = menuH - 4;
-            Paint.PaintObsidianButton(g, cardX, cardY, cardW, cardH, selected, 7);
+            Paint.PaintObsidianButton(g, cardX, cardY, cardW, cardH, selected, cardRadius);
 
             var cmd = (Command)menuItems.elementAt(i);
             string[] lines = cmd.subCaption ?? new[] { cmd.caption };
@@ -563,7 +583,10 @@ public class Menu
             mFont cardFont = selected ? mFont.tahoma_7b_yellow : mFont.tahoma_7_yellow;
             for (int j = 0; j < lines.Length; j++)
             {
-                cardFont.drawStringVCenter(g, lines[j], cx, startY + j * lineH, lineH, mFont.CENTER);
+                if (isPort)
+                    cardFont.drawStringVCenter2(g, lines[j], cx, startY + j * lineH, lineH, mFont.CENTER, 5.2f);
+                else
+                    cardFont.drawStringVCenter(g, lines[j], cx, startY + j * lineH, lineH, mFont.CENTER);
             }
         }
         g.translate(-g.getTranslateX(), -g.getTranslateY());
