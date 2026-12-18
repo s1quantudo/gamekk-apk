@@ -877,6 +877,7 @@ public partial class Paint
     /// </summary>
     public static void PaintObsidianLockBadge(mGraphics g, int slotX, int slotY)
     {
+        if (g.isOutsideClip(slotX, slotY, 10, 10)) return;
         Texture2D lockTex = ensureLockBadgeTex();
         g.drawTextureTinted(lockTex, slotX + 1.5f, slotY + 1.5f, 7f, 8f, Color.white);
     }

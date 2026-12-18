@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class mFont
@@ -135,6 +136,55 @@ public class mFont
 	public sbyte id;
 
 	public int fstyle;
+
+	private struct SplitCacheKey : IEquatable<SplitCacheKey>
+	{
+		public readonly string Text;
+		public readonly int Width;
+		public readonly int Zoom;
+
+		public SplitCacheKey(string text, int width, int zoom)
+		{
+			Text = text;
+			Width = width;
+			Zoom = zoom;
+		}
+
+		public bool Equals(SplitCacheKey other)
+		{
+			return Width == other.Width && Zoom == other.Zoom && string.Equals(Text, other.Text, StringComparison.Ordinal);
+		}
+
+		public override bool Equals(object obj)
+		{
+			return obj is SplitCacheKey other && Equals(other);
+		}
+
+		public override int GetHashCode()
+		{
+			unchecked
+			{
+				int h = (Text != null) ? Text.GetHashCode() : 0;
+				h = (h * 397) ^ Width;
+				h = (h * 397) ^ Zoom;
+				return h;
+			}
+		}
+	}
+
+	private GUIStyle _drawStyle;
+	private int _drawStyleDefaultSize;
+	private GUIStyle _vcenterStyle;
+	private int _vcenterStyleDefaultSize;
+	private GUIStyle _measureStyle;
+	private int _measureStyleDefaultSize;
+	private readonly GUIContent _measureContent = new GUIContent();
+	private readonly Dictionary<string, int> _widthCache = new Dictionary<string, int>(128);
+	private int _widthCacheZoom = -1;
+	private readonly Dictionary<SplitCacheKey, string[]> _splitCache = new Dictionary<SplitCacheKey, string[]>(128);
+	private static readonly string[] EmptyStringArray = new string[0];
+	private const int MAX_WIDTH_CACHE = 512;
+	private const int MAX_SPLIT_CACHE = 256;
 
 	public string st1 = "áàảãạăắằẳẵặâấầẩẫậéèẻẽẹêếềểễệíìỉĩịóòỏõọôốồổỗộơớờởỡợúùủũụưứừửữựýỳỷỹỵđÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴĐ";
 
@@ -586,35 +636,38 @@ public class mFont
 
 	private void _drawStringVCenter(mGraphics g, string st, int x, int boxY, int boxH, int align, Color textColor)
 	{
-		GUIStyle style = new GUIStyle(GUI.skin.label);
-		style.font = myFont;
-		if (customSize > 0f)
+		if (string.IsNullOrEmpty(st)) return;
+		if (_vcenterStyle == null)
 		{
-			style.fontSize = getDynamicSize();
+			_vcenterStyle = new GUIStyle(GUI.skin.label);
+			_vcenterStyle.font = myFont;
+			_vcenterStyle.padding = new RectOffset(0, 0, 0, 0);
+			_vcenterStyle.margin = new RectOffset(0, 0, 0, 0);
+			_vcenterStyle.wordWrap = false;
+			_vcenterStyle.clipping = TextClipping.Overflow;
+			_vcenterStyleDefaultSize = _vcenterStyle.fontSize;
 		}
-		style.padding = new RectOffset(0, 0, 0, 0);
-		style.margin = new RectOffset(0, 0, 0, 0);
-		style.wordWrap = false;
-		style.clipping = TextClipping.Overflow;
-		style.normal.textColor = textColor;
+		_vcenterStyle.font = myFont;
+		_vcenterStyle.fontSize = (customSize > 0f) ? getDynamicSize() : _vcenterStyleDefaultSize;
+		_vcenterStyle.normal.textColor = textColor;
 		int boxW = 400;
 		int bx = x;
 		switch (align)
 		{
 		case 0:
 			bx = x;
-			style.alignment = TextAnchor.MiddleLeft;
+			_vcenterStyle.alignment = TextAnchor.MiddleLeft;
 			break;
 		case 1:
 			bx = x - boxW;
-			style.alignment = TextAnchor.MiddleRight;
+			_vcenterStyle.alignment = TextAnchor.MiddleRight;
 			break;
 		default:
 			bx = x - boxW / 2;
-			style.alignment = TextAnchor.MiddleCenter;
+			_vcenterStyle.alignment = TextAnchor.MiddleCenter;
 			break;
 		}
-		g.drawStringBox(st, bx, boxY, boxW, boxH, style);
+		g.drawStringBox(st, bx, boxY, boxW, boxH, _vcenterStyle);
 	}
 
 	public void drawStringVCenter(mGraphics g, string st, int x, int boxY, int boxH, int align)
@@ -664,36 +717,92 @@ public class mFont
 	public MyVector splitFontVector(string src, int lineWidth)
 	{
 		MyVector myVector = new MyVector();
-		string text = string.Empty;
-		for (int i = 0; i < src.Length; i++)
+		if (string.IsNullOrEmpty(src))
 		{
-			if (src[i] == '\n')
+			return myVector;
+		}
+		if (lineWidth <= 0)
+		{
+			myVector.addElement(src);
+			return myVector;
+		}
+		// Fast path: 90%+ of option/UI lines contain no newline and fit on a single line!
+		if (src.IndexOf('\n') < 0 && getWidth(src) <= lineWidth)
+		{
+			myVector.addElement(src);
+			return myVector;
+		}
+
+		int len = src.Length;
+		int lineStart = 0;
+		while (lineStart < len)
+		{
+			int nl = src.IndexOf('\n', lineStart);
+			int segEnd = (nl >= 0) ? nl : len;
+
+			if (segEnd == lineStart)
 			{
-				myVector.addElement(text);
-				text = string.Empty;
+				myVector.addElement(string.Empty);
+				lineStart = segEnd + 1;
 				continue;
 			}
-			text += src[i];
-			if (getWidth(text) > lineWidth)
+
+			string seg = (lineStart == 0 && segEnd == len) ? src : src.Substring(lineStart, segEnd - lineStart);
+			if (getWidth(seg) <= lineWidth)
 			{
-				int num = 0;
-				num = text.Length - 1;
-				while (num >= 0 && text[num] != ' ')
-				{
-					num--;
-				}
-				if (num < 0)
-				{
-					num = text.Length - 1;
-				}
-				myVector.addElement(text.Substring(0, num));
-				i = i - (text.Length - num) + 1;
-				text = string.Empty;
+				myVector.addElement(seg);
+				lineStart = segEnd + 1;
+				continue;
 			}
-			if (i == src.Length - 1 && !text.Trim().Equals(string.Empty))
+
+			// Binary-search max characters fitting on this line -> O(log N) CalcSize calls instead of O(N)
+			int pos = 0;
+			int segLen = seg.Length;
+			while (pos < segLen)
 			{
-				myVector.addElement(text);
+				string rem = (pos == 0) ? seg : seg.Substring(pos);
+				if (getWidth(rem) <= lineWidth)
+				{
+					if (!string.IsNullOrEmpty(rem.Trim()))
+					{
+						myVector.addElement(rem);
+					}
+					break;
+				}
+				int lo = 1;
+				int hi = segLen - pos;
+				int fit = 1;
+				while (lo <= hi)
+				{
+					int mid = (lo + hi) >> 1;
+					if (getWidth(seg.Substring(pos, mid)) <= lineWidth)
+					{
+						fit = mid;
+						lo = mid + 1;
+					}
+					else
+					{
+						hi = mid - 1;
+					}
+				}
+				int breakLen = fit;
+				if (pos + fit < segLen && seg[pos + fit] != ' ')
+				{
+					int lastSpace = seg.LastIndexOf(' ', pos + fit - 1, fit);
+					if (lastSpace > pos)
+					{
+						breakLen = lastSpace - pos;
+					}
+				}
+				myVector.addElement(seg.Substring(pos, breakLen));
+				pos += breakLen;
+				while (pos < segLen && seg[pos] == ' ')
+				{
+					pos++;
+				}
 			}
+
+			lineStart = segEnd + 1;
 		}
 		return myVector;
 	}
@@ -805,11 +914,34 @@ public class mFont
 
 	public string[] splitFontArray(string src, int lineWidth)
 	{
+		if (string.IsNullOrEmpty(src))
+		{
+			return EmptyStringArray;
+		}
+		bool canCache = customSize <= 0f
+			&& (string.IsNullOrEmpty(global::Main.mainThreadName) || System.Threading.Thread.CurrentThread.Name == global::Main.mainThreadName);
+		SplitCacheKey key = default(SplitCacheKey);
+		if (canCache)
+		{
+			key = new SplitCacheKey(src, lineWidth, mGraphics.zoomLevel);
+			if (_splitCache.TryGetValue(key, out string[] cached))
+			{
+				return cached;
+			}
+		}
 		MyVector myVector = splitFontVector(src, lineWidth);
 		string[] array = new string[myVector.size()];
 		for (int i = 0; i < myVector.size(); i++)
 		{
 			array[i] = (string)myVector.elementAt(i);
+		}
+		if (canCache)
+		{
+			if (_splitCache.Count >= MAX_SPLIT_CACHE)
+			{
+				_splitCache.Clear();
+			}
+			_splitCache[key] = array;
 		}
 		return array;
 	}
@@ -841,15 +973,41 @@ public class mFont
 		{
 			return (wO > 0) ? (s.Length * wO) : (s.Length * 6);
 		}
+		int z = (mGraphics.zoomLevel > 0) ? mGraphics.zoomLevel : 1;
+		bool canCache = (customSize <= 0f);
+		if (canCache)
+		{
+			if (_widthCacheZoom != z)
+			{
+				_widthCache.Clear();
+				_widthCacheZoom = z;
+			}
+			if (_widthCache.TryGetValue(s, out int cachedW))
+			{
+				return cachedW;
+			}
+		}
 		try
 		{
-			GUIStyle gUIStyle = new GUIStyle();
-			gUIStyle.font = myFont;
-			if (customSize > 0f)
+			if (_measureStyle == null)
 			{
-				gUIStyle.fontSize = getDynamicSize();
+				_measureStyle = new GUIStyle();
+				_measureStyle.font = myFont;
+				_measureStyleDefaultSize = _measureStyle.fontSize;
 			}
-			return (int)gUIStyle.CalcSize(new GUIContent(s)).x / mGraphics.zoomLevel;
+			_measureStyle.font = myFont;
+			_measureStyle.fontSize = (customSize > 0f) ? getDynamicSize() : _measureStyleDefaultSize;
+			_measureContent.text = s;
+			int result = (int)_measureStyle.CalcSize(_measureContent).x / z;
+			if (canCache)
+			{
+				if (_widthCache.Count >= MAX_WIDTH_CACHE)
+				{
+					_widthCache.Clear();
+				}
+				_widthCache[s] = result;
+			}
+			return result;
 		}
 		catch (Exception ex)
 		{
@@ -877,15 +1035,18 @@ public class mFont
 		{
 			return 12;
 		}
-		GUIStyle gUIStyle = new GUIStyle();
-		gUIStyle.font = myFont;
-		if (customSize > 0f)
+		if (_measureStyle == null)
 		{
-			gUIStyle.fontSize = getDynamicSize();
+			_measureStyle = new GUIStyle();
+			_measureStyle.font = myFont;
+			_measureStyleDefaultSize = _measureStyle.fontSize;
 		}
+		_measureStyle.font = myFont;
+		_measureStyle.fontSize = (customSize > 0f) ? getDynamicSize() : _measureStyleDefaultSize;
 		try
 		{
-			height = (int)gUIStyle.CalcSize(new GUIContent("Adg")).y + 2;
+			_measureContent.text = "Adg";
+			height = (int)_measureStyle.CalcSize(_measureContent).y + 2;
 		}
 		catch (Exception ex)
 		{
@@ -897,12 +1058,18 @@ public class mFont
 
 	public void _drawString(mGraphics g, string st, int x0, int y0, int align)
 	{
-		GUIStyle gUIStyle = new GUIStyle(GUI.skin.label);
-		gUIStyle.font = myFont;
-		if (customSize > 0f)
+		if (string.IsNullOrEmpty(st))
 		{
-			gUIStyle.fontSize = getDynamicSize();
+			return;
 		}
+		if (_drawStyle == null)
+		{
+			_drawStyle = new GUIStyle(GUI.skin.label);
+			_drawStyle.font = myFont;
+			_drawStyleDefaultSize = _drawStyle.fontSize;
+		}
+		_drawStyle.font = myFont;
+		_drawStyle.fontSize = (customSize > 0f) ? getDynamicSize() : _drawStyleDefaultSize;
 		float num = 0f;
 		float num2 = 0f;
 		switch (align)
@@ -910,22 +1077,50 @@ public class mFont
 		case 0:
 			num = x0;
 			num2 = y0;
-			gUIStyle.alignment = TextAnchor.UpperLeft;
+			_drawStyle.alignment = TextAnchor.UpperLeft;
 			break;
 		case 1:
 			num = x0 - GameCanvas.w;
 			num2 = y0;
-			gUIStyle.alignment = TextAnchor.UpperRight;
+			_drawStyle.alignment = TextAnchor.UpperRight;
 			break;
 		case 2:
 		case 3:
 			num = x0 - GameCanvas.w / 2;
 			num2 = y0;
-			gUIStyle.alignment = TextAnchor.UpperCenter;
+			_drawStyle.alignment = TextAnchor.UpperCenter;
 			break;
 		}
-		gUIStyle.normal.textColor = color1;
-		g.drawString(st, (int)num, (int)num2, gUIStyle);
+		_drawStyle.normal.textColor = color1;
+		if (!g.isClipActive())
+		{
+			g.drawString(st, (int)num, (int)num2, _drawStyle);
+			return;
+		}
+		int z = (mGraphics.zoomLevel > 0) ? mGraphics.zoomLevel : 1;
+		int textW;
+		if (customSize <= 0f && _widthCacheZoom == z && _widthCache.TryGetValue(st, out int cachedW))
+		{
+			textW = cachedW;
+		}
+		else
+		{
+			int estCharW = (customSize > 0f) ? (int)(customSize * 2f + 4f) : ((wO > 0) ? (wO * 2) : 12);
+			textW = st.Length * estCharW + 6;
+		}
+		int boxLeft = x0 - 2;
+		if (align == 1)
+		{
+			boxLeft = x0 - textW - 4;
+		}
+		else if (align == 2 || align == 3)
+		{
+			boxLeft = x0 - textW / 2 - 4;
+		}
+		int lineH = (customSize > 0f)
+			? System.Math.Max(24, (int)(customSize * 2f) + 8)
+			: ((height > 0) ? System.Math.Max(16, height / z + 4) : 18);
+		g.drawStringSmart(st, (int)num, (int)num2, boxLeft, textW + 8, lineH, _drawStyle);
 	}
 
 	public static string[] splitStringSv(string _text, string _searchStr)

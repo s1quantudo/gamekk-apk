@@ -141,6 +141,7 @@ public static partial class X6Manager
         {
             accountCache[i] = string.Empty;
         }
+        btnPosLoaded = false;
         Main.exit();
     }
 

@@ -228,18 +228,25 @@ public static partial class X6Manager
         }
     }
 
+    private static bool btnPosLoaded;
+    private static float cachedBtnX;
+    private static float cachedBtnY;
+
     private static Rect GetTabButtonRect()
     {
         // Mặc định nằm ngay bên phải thanh HP/MP (logical x=148, y=4), hoàn toàn thoáng và không đè Minimap/Menu/Timer.
-        int z = GetUiScale();
-        float defX = 148f * z;
-        float defY = 4f * z;
+        if (!btnPosLoaded)
+        {
+            int z = GetUiScale();
+            float defX = 148f * z;
+            float defY = 4f * z;
+            cachedBtnX = PlayerPrefs.GetFloat(PREF_BTN_X, defX);
+            cachedBtnY = PlayerPrefs.GetFloat(PREF_BTN_Y, defY);
+            btnPosLoaded = true;
+        }
 
-        float x = PlayerPrefs.GetFloat(PREF_BTN_X, defX);
-        float y = PlayerPrefs.GetFloat(PREF_BTN_Y, defY);
-
-        x = ClampBtnX(x);
-        y = ClampBtnY(y);
+        float x = ClampBtnX(cachedBtnX);
+        float y = ClampBtnY(cachedBtnY);
         return new Rect(x, y, TAB_BTN_W, TAB_BTN_H);
     }
 
@@ -263,14 +270,20 @@ public static partial class X6Manager
         return y;
     }
 
-    private static void SaveBtnPos(float x, float y)
+    private static void SaveBtnPos(float x, float y, bool flushPrefs = true)
     {
         if (IsResetting) return;
         x = ClampBtnX(x);
         y = ClampBtnY(y);
-        PlayerPrefs.SetFloat(PREF_BTN_X, x);
-        PlayerPrefs.SetFloat(PREF_BTN_Y, y);
-        PlayerPrefs.Save();
+        cachedBtnX = x;
+        cachedBtnY = y;
+        btnPosLoaded = true;
+        if (flushPrefs)
+        {
+            PlayerPrefs.SetFloat(PREF_BTN_X, x);
+            PlayerPrefs.SetFloat(PREF_BTN_Y, y);
+            PlayerPrefs.Save();
+        }
     }
 
     private static bool HandleDrag(Rect btn)
@@ -306,7 +319,7 @@ public static partial class X6Manager
                     }
                     if (dragMoved)
                     {
-                        SaveBtnPos(nx, ny);
+                        SaveBtnPos(nx, ny, false);
                     }
                     e.Use();
                     return true;
@@ -320,6 +333,7 @@ public static partial class X6Manager
                     if (dragMoved)
                     {
                         dragMoved = false;
+                        SaveBtnPos(cachedBtnX, cachedBtnY, true);
                         e.Use();
                         return true;
                     }
@@ -522,57 +536,69 @@ public static partial class X6Manager
     {
         if (!mainBooted) return false;
         if (TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
-        EnsureGuiStyle();
+        Event ev = Event.current;
+        if (ev == null) return false;
+        bool isRepaint = (ev.type == EventType.Repaint);
+        bool isMouse = (ev.type == EventType.MouseDown || ev.type == EventType.MouseDrag || ev.type == EventType.MouseUp);
+        if (!isRepaint && !isMouse) return false;
+
+        if (isRepaint) EnsureGuiStyle();
 
         bool eaten = false;
         int z = GetUiScale();
         Rect btn = GetTabButtonRect();
-        float borderW = Mathf.Max(1.4f, z * 0.45f);
-        float headerRadius = Application.isMobilePlatform ? (6f * z) : 7f;
 
         // Nút X6 giữ nguyên cơ chế kéo-thả tự do; click thường sẽ bung/ẩn panel.
-        if (HandleDrag(btn))
+        if (isMouse && HandleDrag(btn))
         {
             eaten = true;
             btn = GetTabButtonRect();
         }
 
-        // Header X6 Tab1..6
-        Rect btnShadow = new Rect(btn.x, btn.y + Mathf.Max(1.5f, z * 0.5f), btn.width, btn.height);
-        DrawRoundFill(btnShadow, new Color(0f, 0f, 0f, 0.42f), headerRadius);
-        Color headerBg = showPanel
-            ? new Color(0.13f, 0.16f, 0.24f, 0.96f)
-            : new Color(0.08f, 0.10f, 0.16f, 0.93f);
-        DrawRoundFill(btn, headerBg, headerRadius);
-        Rect sheen = new Rect(btn.x + borderW, btn.y + borderW, btn.width - borderW * 2f, btn.height * 0.45f);
-        DrawRoundFill(sheen, new Color(1f, 0.93f, 0.72f, 0.08f), Mathf.Max(2f, headerRadius - 1f));
-        Color headerBorder = showPanel
-            ? new Color(0.98f, 0.82f, 0.44f, 0.98f)
-            : new Color(0.84f, 0.68f, 0.35f, 0.90f);
-        DrawRoundBorder(btn, headerBorder, borderW, headerRadius);
+        if (isRepaint)
+        {
+            float borderW = Mathf.Max(1.4f, z * 0.45f);
+            float headerRadius = Application.isMobilePlatform ? (6f * z) : 7f;
 
-        float chevSize = Application.isMobilePlatform ? (9.2f * z) : 13f;
-        float padL = Application.isMobilePlatform ? (6f * z) : 9f;
-        float padR = Application.isMobilePlatform ? (4.5f * z) : 7f;
-        Rect labelRect = new Rect(btn.x + padL, btn.y, btn.width - padL - chevSize - padR * 1.4f, btn.height);
-        GUI.Label(labelRect, "X6 Tab" + (currentTab + 1), tabButtonStyle);
+            // Header X6 Tab1..6
+            Rect btnShadow = new Rect(btn.x, btn.y + Mathf.Max(1.5f, z * 0.5f), btn.width, btn.height);
+            DrawRoundFill(btnShadow, new Color(0f, 0f, 0f, 0.42f), headerRadius);
+            Color headerBg = showPanel
+                ? new Color(0.13f, 0.16f, 0.24f, 0.96f)
+                : new Color(0.08f, 0.10f, 0.16f, 0.93f);
+            DrawRoundFill(btn, headerBg, headerRadius);
+            Rect sheen = new Rect(btn.x + borderW, btn.y + borderW, btn.width - borderW * 2f, btn.height * 0.45f);
+            DrawRoundFill(sheen, new Color(1f, 0.93f, 0.72f, 0.08f), Mathf.Max(2f, headerRadius - 1f));
+            Color headerBorder = showPanel
+                ? new Color(0.98f, 0.82f, 0.44f, 0.98f)
+                : new Color(0.84f, 0.68f, 0.35f, 0.90f);
+            DrawRoundBorder(btn, headerBorder, borderW, headerRadius);
 
-        Rect chevRect = new Rect(btn.x + btn.width - padR - chevSize, btn.y + (btn.height - chevSize) * 0.5f, chevSize, chevSize);
-        GUI.DrawTexture(chevRect, showPanel ? texChevronUp : texChevronDown, ScaleMode.StretchToFill, true);
+            float chevSize = Application.isMobilePlatform ? (9.2f * z) : 13f;
+            float padL = Application.isMobilePlatform ? (6f * z) : 9f;
+            float padR = Application.isMobilePlatform ? (4.5f * z) : 7f;
+            Rect labelRect = new Rect(btn.x + padL, btn.y, btn.width - padL - chevSize - padR * 1.4f, btn.height);
+            GUI.Label(labelRect, "X6 Tab" + (currentTab + 1), tabButtonStyle);
+
+            Rect chevRect = new Rect(btn.x + btn.width - padR - chevSize, btn.y + (btn.height - chevSize) * 0.5f, chevSize, chevSize);
+            GUI.DrawTexture(chevRect, showPanel ? texChevronUp : texChevronDown, ScaleMode.StretchToFill, true);
+        }
 
         if (showPanel)
         {
             Rect panel = GetTabPanelRect();
             int pad = Mathf.Max(5, z * 3);
             int gap = Mathf.Max(2, z);
-            float panelRadius = Application.isMobilePlatform ? (7f * z) : 8f;
+
+            if (isRepaint)
+            {
+                float panelRadius = Application.isMobilePlatform ? (7f * z) : 8f;
+                DrawRoundFill(new Rect(panel.x, panel.y + Mathf.Max(2f, z * 0.7f), panel.width, panel.height), new Color(0f, 0f, 0f, 0.48f), panelRadius);
+                DrawRoundFill(panel, new Color(0.06f, 0.08f, 0.13f, 0.94f), panelRadius);
+                DrawRoundBorder(panel, new Color(0.76f, 0.62f, 0.36f, 0.74f), Mathf.Max(1.2f, z * 0.38f), panelRadius);
+            }
+
             float rowRadius = Application.isMobilePlatform ? (5f * z) : 6f;
-
-            // Outer container
-            DrawRoundFill(new Rect(panel.x, panel.y + Mathf.Max(2f, z * 0.7f), panel.width, panel.height), new Color(0f, 0f, 0f, 0.48f), panelRadius);
-            DrawRoundFill(panel, new Color(0.06f, 0.08f, 0.13f, 0.94f), panelRadius);
-            DrawRoundBorder(panel, new Color(0.76f, 0.62f, 0.36f, 0.74f), Mathf.Max(1.2f, z * 0.38f), panelRadius);
-
             int gradFrame = ((int)(Time.realtimeSinceStartup * 18f)) % GRAD_FRAMES;
             float activeBorderW = Mathf.Max(2.0f, z * 0.62f);
             float openBorderW = Mathf.Max(1.2f, z * 0.38f);
@@ -582,12 +608,14 @@ public static partial class X6Manager
             {
                 Rect row = new Rect(panel.x + pad, panel.y + pad + i * (TAB_ROW_H + gap), panel.width - pad * 2, TAB_ROW_H);
 
-                if (Clicked(row))
+                if (isMouse && Clicked(row))
                 {
                     RequestSwitchTab(i);
                     consumeTouchUntilRelease = true;
                     eaten = true;
                 }
+
+                if (!isRepaint) continue;
 
                 bool isActive = (i == currentTab);
                 bool isOpened = booted[i];
@@ -599,7 +627,6 @@ public static partial class X6Manager
 
                 if (isActive)
                 {
-                    // (3) Active Tab: deep royal obsidian-gold + animated rotating gradient border + soft beacon
                     DrawRoundFill(row, new Color(0.18f, 0.14f, 0.08f, 0.97f), rowRadius);
                     DrawRoundFill(new Rect(row.x + activeBorderW, row.y + activeBorderW, row.width - activeBorderW * 2f, row.height * 0.44f),
                         new Color(1f, 0.92f, 0.66f, 0.09f), Mathf.Max(2f, rowRadius - 1f));
@@ -611,7 +638,6 @@ public static partial class X6Manager
                 }
                 else if (isOpened)
                 {
-                    // (2) Opened / Background running: distinctly lit jade-teal (online) or warm bronze-amber (logged out)
                     Color bg = isOnline
                         ? new Color(0.08f, 0.28f, 0.25f, 0.94f)
                         : new Color(0.28f, 0.20f, 0.10f, 0.94f);
@@ -626,7 +652,6 @@ public static partial class X6Manager
                 }
                 else
                 {
-                    // (1) Empty / Unopened slot: sleek dark neutral slate + thin subtle border
                     DrawRoundFill(row, new Color(0.11f, 0.13f, 0.18f, 0.74f), rowRadius);
                     DrawRoundBorder(row, new Color(0.38f, 0.43f, 0.52f, 0.38f), emptyBorderW, rowRadius);
                     iconSize = Application.isMobilePlatform ? (6.8f * z) : 10f;
@@ -646,13 +671,12 @@ public static partial class X6Manager
             }
 
             // Chạm ra ngoài panel sẽ đóng gọn dropdown X6 và không lọt chạm xuống game
-            Event e = Event.current;
-            if (!eaten && e != null && e.type == EventType.MouseDown && e.button == 0
-                && !btn.Contains(e.mousePosition) && !panel.Contains(e.mousePosition))
+            if (!eaten && ev.type == EventType.MouseDown && ev.button == 0
+                && !btn.Contains(ev.mousePosition) && !panel.Contains(ev.mousePosition))
             {
                 showPanel = false;
                 consumeTouchUntilRelease = true;
-                e.Use();
+                ev.Use();
                 eaten = true;
             }
         }

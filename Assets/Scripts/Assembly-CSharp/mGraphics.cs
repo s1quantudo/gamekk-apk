@@ -42,13 +42,8 @@ public class mGraphics
     private int clipTX, clipTY;
 
     // ─────────────────────────────────────────────
-    // Texture cache — dùng Dictionary<int,Texture2D> thay Hashtable
-    // Key = ARGB int (32-bit) → không tốn GC như string concat
+    // Texture cache — giữ lại Hashtable cũ để tương thích với code khác dùng cachedTextures
     // ─────────────────────────────────────────────
-    private static readonly Dictionary<int, Texture2D> solidTexCache = new Dictionary<int, Texture2D>(64);
-    private const int MAX_CACHE = 256;
-
-    // Giữ lại Hashtable cũ để tương thích với code khác dùng cachedTextures
     public static System.Collections.Hashtable cachedTextures = new System.Collections.Hashtable();
 
     // ─────────────────────────────────────────────
@@ -66,34 +61,6 @@ public class mGraphics
     private Matrix4x4 matrixBackup;
 
     private int currentBGColor = -1;
-
-    // ─────────────────────────────────────────────
-    // Solid texture helper — pack RGBA thành int key
-    // ─────────────────────────────────────────────
-    private static int MakeColorKey(float r, float g, float b, float a)
-    {
-        int ri = (int)(r * 255f) & 0xFF;
-        int gi = (int)(g * 255f) & 0xFF;
-        int bi = (int)(b * 255f) & 0xFF;
-        int ai = (int)(a * 255f) & 0xFF;
-        return (ai << 24) | (ri << 16) | (gi << 8) | bi;
-    }
-
-    private Texture2D GetSolidTex(float r, float g, float b, float a)
-    {
-        int key = MakeColorKey(r, g, b, a);
-        if (solidTexCache.TryGetValue(key, out Texture2D tex) && tex != null)
-            return tex;
-
-        if (solidTexCache.Count >= MAX_CACHE)
-            solidTexCache.Clear();
-
-        tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        tex.SetPixel(0, 0, new Color(r, g, b, a));
-        tex.Apply(false, true); // makeNoLongerReadable=true → GPU-only, tiết kiệm RAM
-        solidTexCache[key] = tex;
-        return tex;
-    }
 
     // ─────────────────────────────────────────────
     // Translate / Clip
@@ -200,8 +167,48 @@ public class mGraphics
     }
 
     // ─────────────────────────────────────────────
-    // Begin/End clip group helper — tránh lặp code
+    // Fast CPU clip helpers — bỏ GUI.BeginGroup khi nằm trọn trong clip & bỏ vẽ khi nằm ngoài clip
     // ─────────────────────────────────────────────
+    public bool isClipActive() => isClip;
+
+    public bool isOutsideClip(int x, int y, int w, int h)
+    {
+        if (!isClip) return false;
+        int rx = x * zoomLevel + (isTranslate ? translateX : 0);
+        int ry = y * zoomLevel + (isTranslate ? translateY : 0);
+        int rw = w * zoomLevel;
+        int rh = h * zoomLevel;
+        int cx = clipX + (isTranslate ? clipTX : 0);
+        int cy = clipY + (isTranslate ? clipTY : 0);
+        return rx + rw <= cx || rx >= cx + clipW || ry + rh <= cy || ry >= cy + clipH;
+    }
+
+    // Returns: -1 = completely outside clip (skip draw), 0 = no BeginGroup needed (unclipped or fully inside), 1 = BeginGroup pushed
+    private int BeginClipSmart(float rx, float ry, float rw, float rh, out int cx, out int cy)
+    {
+        if (!isClip)
+        {
+            cx = 0;
+            cy = 0;
+            return 0;
+        }
+        cx = clipX + (isTranslate ? clipTX : 0);
+        cy = clipY + (isTranslate ? clipTY : 0);
+        if (rx + rw <= cx || rx >= cx + clipW || ry + rh <= cy || ry >= cy + clipH)
+        {
+            return -1;
+        }
+        if (rx >= cx && rx + rw <= cx + clipW && ry >= cy && ry + rh <= cy + clipH)
+        {
+            cx = 0;
+            cy = 0;
+            return 0;
+        }
+        _clipRect.Set(cx, cy, clipW, clipH);
+        GUI.BeginGroup(_clipRect);
+        return 1;
+    }
+
     private void BeginClipIfNeeded(out int cx, out int cy)
     {
         if (isClip)
@@ -224,7 +231,7 @@ public class mGraphics
     }
 
     // ─────────────────────────────────────────────
-    // fillRect
+    // fillRect — cắt clip thuần CPU + Texture2D.whiteTexture tint (0 BeginGroup, 0 Texture2D alloc)
     // ─────────────────────────────────────────────
     public void fillRect(int x, int y, int w, int h)
     {
@@ -234,12 +241,20 @@ public class mGraphics
         x = x * zoomLevel + (isTranslate ? translateX : 0);
         y = y * zoomLevel + (isTranslate ? translateY : 0);
 
-        Texture2D tex = GetSolidTex(r, g, b, a);
+        if (isClip)
+        {
+            int cx = clipX + (isTranslate ? clipTX : 0);
+            int cy = clipY + (isTranslate ? clipTY : 0);
+            int ix = (x > cx) ? x : cx;
+            int iy = (y > cy) ? y : cy;
+            int ix2 = (x + w < cx + clipW) ? (x + w) : (cx + clipW);
+            int iy2 = (y + h < cy + clipH) ? (y + h) : (cy + clipH);
+            if (ix2 <= ix || iy2 <= iy) return;
+            x = ix; y = iy; w = ix2 - ix; h = iy2 - iy;
+        }
 
-        BeginClipIfNeeded(out int cx, out int cy);
-        _drawRect.Set(x - cx, y - cy, w, h);
-        GUI.DrawTexture(_drawRect, tex);
-        EndClipIfNeeded();
+        _drawRect.Set(x, y, w, h);
+        GUI.DrawTexture(_drawRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(r, g, b, a), Vector4.zero, 0f);
     }
 
     // fillRect1px — giống fillRect nhưng có offset X
@@ -251,12 +266,20 @@ public class mGraphics
         x = x * zoomLevel + offset + (isTranslate ? translateX : 0);
         y = y * zoomLevel           + (isTranslate ? translateY : 0);
 
-        Texture2D tex = GetSolidTex(r, g, b, a);
+        if (isClip)
+        {
+            int cx = clipX + (isTranslate ? clipTX : 0);
+            int cy = clipY + (isTranslate ? clipTY : 0);
+            int ix = (x > cx) ? x : cx;
+            int iy = (y > cy) ? y : cy;
+            int ix2 = (x + w < cx + clipW) ? (x + w) : (cx + clipW);
+            int iy2 = (y + h < cy + clipH) ? (y + h) : (cy + clipH);
+            if (ix2 <= ix || iy2 <= iy) return;
+            x = ix; y = iy; w = ix2 - ix; h = iy2 - iy;
+        }
 
-        BeginClipIfNeeded(out int cx, out int cy);
-        _drawRect.Set(x - cx, y - cy, w, h);
-        GUI.DrawTexture(_drawRect, tex);
-        EndClipIfNeeded();
+        _drawRect.Set(x, y, w, h);
+        GUI.DrawTexture(_drawRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(r, g, b, a), Vector4.zero, 0f);
     }
 
     // ─────────────────────────────────────────────
@@ -283,13 +306,15 @@ public class mGraphics
 
         float rx = x * zoomLevel + (isTranslate ? translateX : 0);
         float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+        int clipState = BeginClipSmart(rx, ry, rw, rh, out int cx, out int cy);
+        if (clipState < 0) return;
+
         float radius = Mathf.Clamp(Mathf.Min(arcW, arcH) * 0.5f * zoomLevel, 0f, Mathf.Min(rw, rh) * 0.5f);
         float bw = Mathf.Max(1f, thicknessPx);
 
-        BeginClipIfNeeded(out int cx, out int cy);
         _drawRect.Set(rx - cx, ry - cy, rw, rh);
         GUI.DrawTexture(_drawRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(r, g, b, a), new Vector4(bw, bw, bw, bw), radius);
-        EndClipIfNeeded();
+        if (clipState > 0) GUI.EndGroup();
     }
 
     public void fillRoundRect(int x, int y, int w, int h, int arcW, int arcH)
@@ -300,12 +325,14 @@ public class mGraphics
 
         float rx = x * zoomLevel + (isTranslate ? translateX : 0);
         float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+        int clipState = BeginClipSmart(rx, ry, rw, rh, out int cx, out int cy);
+        if (clipState < 0) return;
+
         float radius = Mathf.Clamp(Mathf.Min(arcW, arcH) * 0.5f * zoomLevel, 0f, Mathf.Min(rw, rh) * 0.5f);
 
-        BeginClipIfNeeded(out int cx, out int cy);
         _drawRect.Set(rx - cx, ry - cy, rw, rh);
         GUI.DrawTexture(_drawRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(r, g, b, a), Vector4.zero, radius);
-        EndClipIfNeeded();
+        if (clipState > 0) GUI.EndGroup();
     }
 
     public void fillRoundRectAlpha(int x, int y, int w, int h, int arc, int rgb, float alpha)
@@ -316,13 +343,15 @@ public class mGraphics
 
         float rx = x * zoomLevel + (isTranslate ? translateX : 0);
         float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+        int clipState = BeginClipSmart(rx, ry, rw, rh, out int cx, out int cy);
+        if (clipState < 0) return;
+
         float radius = Mathf.Clamp(arc * 0.5f * zoomLevel, 0f, Mathf.Min(rw, rh) * 0.5f);
         Color col = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, alpha);
 
-        BeginClipIfNeeded(out int cx, out int cy);
         _drawRect.Set(rx - cx, ry - cy, rw, rh);
         GUI.DrawTexture(_drawRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, col, Vector4.zero, radius);
-        EndClipIfNeeded();
+        if (clipState > 0) GUI.EndGroup();
     }
 
     public void drawTextureTinted(Texture2D tex, float x, float y, float w, float h, Color tint)
@@ -334,18 +363,12 @@ public class mGraphics
 
         float rx = x * zoomLevel + (isTranslate ? translateX : 0);
         float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+        int clipState = BeginClipSmart(rx, ry, rw, rh, out int gcx, out int gcy);
+        if (clipState < 0) return;
 
-        if (isClip)
-        {
-            int cx = clipX + (isTranslate ? clipTX : 0);
-            int cy = clipY + (isTranslate ? clipTY : 0);
-            if (rx + rw <= cx || rx >= cx + clipW || ry + rh <= cy || ry >= cy + clipH) return;
-        }
-
-        BeginClipIfNeeded(out int gcx, out int gcy);
         _drawRect.Set(rx - gcx, ry - gcy, rw, rh);
         GUI.DrawTexture(_drawRect, tex, ScaleMode.StretchToFill, true, 0f, tint, Vector4.zero, 0f);
-        EndClipIfNeeded();
+        if (clipState > 0) GUI.EndGroup();
     }
 
     public bool drawGkkDamage(string text, int x, int y, int colorCode, int flyState)
@@ -479,8 +502,6 @@ public class mGraphics
         x2 = x2 * zoomLevel + (isTranslate ? translateX : 0);
         y2 = y2 * zoomLevel + (isTranslate ? translateY : 0);
 
-        Texture2D tex = GetSolidTex(r, g, b, a);
-
         Vector2 p1  = new Vector2(x1, y1);
         Vector2 p2  = new Vector2(x2, y2);
         Vector2 dir = p2 - p1;
@@ -490,7 +511,7 @@ public class mGraphics
 
         BeginClipIfNeeded(out int cx, out int cy);
         _drawRect.Set(p1.x - cx, p1.y - cy, dir.magnitude, 1f);
-        Graphics.DrawTexture(_drawRect, tex);
+        GUI.DrawTexture(_drawRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(r, g, b, a), Vector4.zero, 0f);
         EndClipIfNeeded();
 
         GUIUtility.RotateAroundPivot(-ang, p1);
@@ -499,24 +520,87 @@ public class mGraphics
     // ─────────────────────────────────────────────
     // drawString
     // ─────────────────────────────────────────────
+    public void drawStringSmart(string s, int x, int y, int boxLeft, int boxW, int boxH, GUIStyle style)
+    {
+        if (string.IsNullOrEmpty(s)) return;
+        int z = zoomLevel;
+        int tx = isTranslate ? translateX : 0;
+        int ty = isTranslate ? translateY : 0;
+        int px = x * z + tx;
+        int py = y * z + ty;
+
+        if (isClip)
+        {
+            int cx = clipX + (isTranslate ? clipTX : 0);
+            int cy = clipY + (isTranslate ? clipTY : 0);
+            int bh = boxH * z;
+            int cullH = (bh > 48 * z) ? bh : (48 * z);
+            if (py >= cy + clipH || py + cullH <= cy) return;
+
+            int bl = boxLeft * z + tx;
+            int bw = boxW * z;
+            if (bl >= cx && bl + bw <= cx + clipW && py >= cy && py + bh <= cy + clipH)
+            {
+                _drawRect.Set(px, py, ScaleGUI.WIDTH, 100f);
+                GUI.Label(_drawRect, s, style);
+                return;
+            }
+            _clipRect.Set(cx, cy, clipW, clipH);
+            GUI.BeginGroup(_clipRect);
+            _drawRect.Set(px - cx, py - cy, ScaleGUI.WIDTH, 100f);
+            GUI.Label(_drawRect, s, style);
+            GUI.EndGroup();
+            return;
+        }
+
+        _drawRect.Set(px, py, ScaleGUI.WIDTH, 100f);
+        GUI.Label(_drawRect, s, style);
+    }
+
     public void drawString(string s, int x, int y, GUIStyle style)
     {
+        if (string.IsNullOrEmpty(s)) return;
         x = x * zoomLevel + (isTranslate ? translateX : 0);
         y = y * zoomLevel + (isTranslate ? translateY : 0);
 
-        BeginClipIfNeeded(out int cx, out int cy);
-        _drawRect.Set(x - cx, y - cy, ScaleGUI.WIDTH, 100f);
+        if (isClip)
+        {
+            int cy = clipY + (isTranslate ? clipTY : 0);
+            if (y >= cy + clipH || y + 48 * zoomLevel <= cy) return;
+            // Full-screen clip fast path (e.g. GameCanvas.setClip(0, -200, w, h+200)): skip BeginGroup!
+            int cx = clipX + (isTranslate ? clipTX : 0);
+            if (cx <= 0 && cx + clipW >= (int)ScaleGUI.WIDTH && y >= cy && y + 24 * zoomLevel <= cy + clipH)
+            {
+                _drawRect.Set(x, y, ScaleGUI.WIDTH, 100f);
+                GUI.Label(_drawRect, s, style);
+                return;
+            }
+            _clipRect.Set(cx, cy, clipW, clipH);
+            GUI.BeginGroup(_clipRect);
+            _drawRect.Set(x - cx, y - cy, ScaleGUI.WIDTH, 100f);
+            GUI.Label(_drawRect, s, style);
+            GUI.EndGroup();
+            return;
+        }
+
+        _drawRect.Set(x, y, ScaleGUI.WIDTH, 100f);
         GUI.Label(_drawRect, s, style);
-        EndClipIfNeeded();
     }
 
     public void drawString(string s, int x, int y, GUIStyle style, int w)
     {
+        if (string.IsNullOrEmpty(s)) return;
         x = x * zoomLevel + (isTranslate ? translateX : 0);
         y = y * zoomLevel + (isTranslate ? translateY : 0);
 
-        BeginClipIfNeeded(out int cx, out int cy);
-        _drawRect.Set(x - cx, y - cy - 4, w, 100f);
+        if (isClip)
+        {
+            int cy = clipY + (isTranslate ? clipTY : 0);
+            if (y >= cy + clipH || y + 48 * zoomLevel <= cy) return;
+        }
+
+        BeginClipIfNeeded(out int cx, out int cy2);
+        _drawRect.Set(x - cx, y - cy2 - 4, w, 100f);
         GUI.Label(_drawRect, s, style);
         EndClipIfNeeded();
     }
@@ -529,10 +613,12 @@ public class mGraphics
         float rw = boxW * zoomLevel;
         float rh = boxH * zoomLevel;
 
-        BeginClipIfNeeded(out int cx, out int cy);
+        int clipState = BeginClipSmart(rx, ry, rw, rh, out int cx, out int cy);
+        if (clipState < 0) return;
+
         _drawRect.Set(rx - cx, ry - cy, rw, rh);
         GUI.Label(_drawRect, s, style);
-        EndClipIfNeeded();
+        if (clipState > 0) GUI.EndGroup();
     }
 
     // ─────────────────────────────────────────────

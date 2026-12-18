@@ -296,6 +296,7 @@ public partial class Paint
     /// </summary>
     public static void PaintObsidianSlot(mGraphics g, int x, int y, int w, int h, bool focused = false, bool unlockedTint = false, int radius = 4)
     {
+        if (g.isOutsideClip(x, y, w, h)) return;
         int arc = System.Math.Max(6, radius * 2);
         int bg = unlockedTint ? OBSIDIAN_SLOT_UNLOCK : OBSIDIAN_SLOT_BG;
         g.fillRoundRectAlpha(x, y, w, h, arc, bg, 0.96f);
@@ -311,10 +312,20 @@ public partial class Paint
         }
     }
 
+    /// <summary>Draws only the X6 slot background fill + inner pattern (no border), used when the caller draws border after paintItem.</summary>
+    public static void PaintObsidianSlotBg(mGraphics g, int x, int y, int w, int h, bool unlockedTint = false, int radius = 4)
+    {
+        if (g.isOutsideClip(x, y, w, h)) return;
+        int arc = System.Math.Max(6, radius * 2);
+        int bg = unlockedTint ? OBSIDIAN_SLOT_UNLOCK : OBSIDIAN_SLOT_BG;
+        g.fillRoundRectAlpha(x, y, w, h, arc, bg, 0.96f);
+        PaintObsidianSlotPattern(g, x, y, w, h, unlockedTint);
+    }
+
     /// <summary>Draws the subtle anti-aliased center emblem, corner ticks, and inner top sheen inside a slot (clip-safe).</summary>
     public static void PaintObsidianSlotPattern(mGraphics g, int x, int y, int w, int h, bool unlockedTint)
     {
-        if (w < 10 || h < 10) return;
+        if (w < 10 || h < 10 || g.isOutsideClip(x, y, w, h)) return;
         Texture2D pat = ensureSlotPatternTex();
         Color tint = unlockedTint
             ? new Color(0.62f, 0.94f, 0.98f, 0.12f)
@@ -330,6 +341,7 @@ public partial class Paint
     /// <summary>Redraws the crisp thin rounded slot border (bright jade-teal when unlocked, warm bronze when locked/empty).</summary>
     public static void PaintObsidianSlotBorder(mGraphics g, int x, int y, int w, int h, bool unlockedTint = false, int radius = 4)
     {
+        if (g.isOutsideClip(x, y, w, h)) return;
         int arc = System.Math.Max(6, radius * 2);
         g.setColor(unlockedTint ? OBSIDIAN_SLOT_UNLOCK_BORDER : OBSIDIAN_SLOT_BORDER);
         g.drawRoundRectThickness(x, y, w, h, arc, arc, (mGraphics.zoomLevel >= 3) ? 1.2f : 1f);
@@ -338,6 +350,7 @@ public partial class Paint
     /// <summary>Draws the X6 Obsidian slot selection glow and bright gold rounded border.</summary>
     public static void PaintObsidianSlotFocus(mGraphics g, int x, int y, int w, int h, int radius = 4)
     {
+        if (g.isOutsideClip(x, y, w, h)) return;
         int arc = System.Math.Max(6, radius * 2);
         if (w > 2 && h > 2)
         {

@@ -335,37 +335,71 @@ public partial class GameScr
 		int num = 5;
 		scrMain.setStyle(rows, indexSize, xstart, ystart, columns * indexSize, num * indexSize, true, 6);
 		scrMain.setClip(g, xstart, ystart, scrMain.width + 2, scrMain.height + 2);
-		for (int i = 0; i < rows; i++)
+		int firstRow = (indexSize > 0) ? System.Math.Max(0, scrMain.cmy / indexSize - 1) : 0;
+		int lastRow = (indexSize > 0) ? System.Math.Min(rows - 1, (scrMain.cmy + scrMain.height) / indexSize + 1) : (rows - 1);
+		int slotBase = firstRow * columns;
+		int visSlots = (lastRow >= firstRow) ? ((lastRow - firstRow + 1) * columns) : 0;
+		bool useMask = (items != null && visSlots > 0 && visSlots <= 64);
+		ulong occupiedMask = 0UL;
+		if (useMask)
+		{
+			for (int k = 0; k < items.Length; k++)
+			{
+				Item it = items[k];
+				if (it != null)
+				{
+					int rel = it.indexUI - slotBase;
+					if ((uint)rel < (uint)visSlots)
+					{
+						occupiedMask |= (1UL << rel);
+					}
+				}
+			}
+		}
+		for (int i = firstRow; i <= lastRow; i++)
 		{
 			for (int j = 0; j < columns; j++)
 			{
+				if (useMask)
+				{
+					int rel = (i - firstRow) * columns + j;
+					if ((occupiedMask & (1UL << rel)) != 0UL)
+					{
+						continue;
+					}
+				}
 				Paint.PaintObsidianSlot(g, xstart + j * indexSize + 1, ystart + i * indexSize + 1, indexSize - 2, indexSize - 2, false, false, 4);
 			}
 		}
-		foreach (Item item in items)
+		if (items != null)
 		{
-			if (item != null)
+			for (int k = 0; k < items.Length; k++)
 			{
-				int num2 = item.indexUI / columns;
-				int num3 = item.indexUI - num2 * columns;
-				int sx = xstart + num3 * indexSize;
-				int sy = ystart + num2 * indexSize;
-				if (!item.isLock)
+				Item item = items[k];
+				if (item != null)
 				{
-					Paint.PaintObsidianSlot(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, false, true, 4);
-				}
-				paintItem(g, item, sx, sy, 0, 1);
-				Paint.PaintObsidianSlotBorder(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, !item.isLock, 4);
-				if (item.isLock)
-				{
-					Paint.PaintObsidianLockBadge(g, sx + 1, sy + 1);
-				}
-				string bagBadge = (item.template != null && item.template.id == 1460)
-					? PhucLoi.ResolveItemSlotBadge(item)
-					: ((item.quantity > 1) ? FormatSlotQuantity(item.quantity) : string.Empty);
-				if (!string.IsNullOrEmpty(bagBadge))
-				{
-					mFont.number_yellow.drawString(g, bagBadge, sx + indexSize - 1, sy + indexSize - mFont.number_yellow.getHeight(), 1);
+					int num2 = item.indexUI / columns;
+					if (num2 < firstRow || num2 > lastRow)
+					{
+						continue;
+					}
+					int num3 = item.indexUI - num2 * columns;
+					int sx = xstart + num3 * indexSize;
+					int sy = ystart + num2 * indexSize;
+					Paint.PaintObsidianSlotBg(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, !item.isLock, 4);
+					paintItem(g, item, sx, sy, 0, 1, true);
+					Paint.PaintObsidianSlotBorder(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, !item.isLock, 4);
+					if (item.isLock)
+					{
+						Paint.PaintObsidianLockBadge(g, sx + 1, sy + 1);
+					}
+					string bagBadge = (item.template != null && item.template.id == 1460)
+						? PhucLoi.ResolveItemSlotBadge(item)
+						: ((item.quantity > 1) ? FormatSlotQuantity(item.quantity) : string.Empty);
+					if (!string.IsNullOrEmpty(bagBadge))
+					{
+						mFont.number_yellow.drawString(g, bagBadge, sx + indexSize - 1, sy + indexSize - mFont.number_yellow.getHeight(), 1);
+					}
 				}
 			}
 		}
@@ -383,14 +417,18 @@ public partial class GameScr
         int num = 5;
         scrMain.setStyle(rows, indexSize, xstart, ystart, columns * indexSize, num * indexSize, true, 6);
         scrMain.setClip(g, xstart, ystart, scrMain.width + 2, scrMain.height + 2);
-        for (int i = 0; i < rows; i++)
+        int firstRow = (indexSize > 0) ? System.Math.Max(0, scrMain.cmy / indexSize - 1) : 0;
+        int lastRow = (indexSize > 0) ? System.Math.Min(rows - 1, (scrMain.cmy + scrMain.height) / indexSize + 1) : (rows - 1);
+        for (int i = firstRow; i <= lastRow; i++)
         {
             for (int j = 0; j < columns; j++)
             {
                 Paint.PaintObsidianSlot(g, xstart + j * indexSize + 1, ystart + i * indexSize + 1, indexSize - 2, indexSize - 2, false, false, 4);
             }
         }
-        for (int i = 0; i < items.Length; i++)
+        int startIdx = System.Math.Max(0, firstRow * columns);
+        int endIdx = System.Math.Min(items.Length, (lastRow + 1) * columns);
+        for (int i = startIdx; i < endIdx; i++)
         {
             short id = items[i];
             if (id > 0)
@@ -420,6 +458,10 @@ public partial class GameScr
 
 	public void paintUpgradeEffect(int x, int y, int upgrade, mGraphics g)
 	{
+		if (g.isOutsideClip(x - indexSize, y - indexSize, indexSize * 2, indexSize * 2))
+		{
+			return;
+		}
 		int num = indexSize - 2;
 		int num2 = 0;
 		int num3 = ((upgrade >= 4) ? ((upgrade < 8) ? 1 : ((upgrade < 12) ? 2 : ((upgrade > 14) ? 4 : 3))) : 0);
@@ -567,22 +609,49 @@ public partial class GameScr
 			}
 			scrMain.setStyle(rows, indexSize, xstart, ystart, columns * indexSize, 5 * indexSize, true, 6);
 			scrMain.setClip(g, xstart, ystart, scrMain.width + 2, scrMain.height + 2);
-			for (int i = 0; i < rows; i++)
+			int firstRow = (indexSize > 0) ? System.Math.Max(0, scrMain.cmy / indexSize - 1) : 0;
+			int lastRow = (indexSize > 0) ? System.Math.Min(rows - 1, (scrMain.cmy + scrMain.height) / indexSize + 1) : (rows - 1);
+			int slotBase = firstRow * columns;
+			int visSlots = (lastRow >= firstRow) ? ((lastRow - firstRow + 1) * columns) : 0;
+			bool useMask = (visSlots > 0 && visSlots <= 64);
+			ulong unlockedMask = 0UL;
+			if (useMask)
+			{
+				for (int k = 0; k < items.Length; k++)
+				{
+					Item it = items[k];
+					if (it != null && !it.isLock)
+					{
+						int rel = it.indexUI - slotBase;
+						if ((uint)rel < (uint)visSlots)
+						{
+							unlockedMask |= (1UL << rel);
+						}
+					}
+				}
+			}
+			for (int i = firstRow; i <= lastRow; i++)
 			{
 				for (int j = 0; j < columns; j++)
 				{
-					Paint.PaintObsidianSlot(g, xstart + j * indexSize + 1, ystart + i * indexSize + 1, indexSize - 2, indexSize - 2, false, false, 4);
+					bool isUnlockedSlot = useMask && ((unlockedMask & (1UL << ((i - firstRow) * columns + j))) != 0UL);
+					Paint.PaintObsidianSlot(g, xstart + j * indexSize + 1, ystart + i * indexSize + 1, indexSize - 2, indexSize - 2, false, isUnlockedSlot, 4);
 				}
 			}
-			foreach (Item item in items)
+			for (int k = 0; k < items.Length; k++)
 			{
+				Item item = items[k];
 				if (item != null)
 				{
 					int num = item.indexUI / columns;
+					if (num < firstRow || num > lastRow)
+					{
+						continue;
+					}
 					int num2 = item.indexUI - num * columns;
 					int sx = xstart + num2 * indexSize;
 					int sy = ystart + num * indexSize;
-					if (!item.isLock)
+					if (!useMask && !item.isLock)
 					{
 						Paint.PaintObsidianSlot(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, false, true, 4);
 					}
@@ -651,22 +720,49 @@ public partial class GameScr
 			int num = 5;
 			scrMain.setStyle(rows, indexSize, xstart, ystart, columns * indexSize, num * indexSize, true, 6);
 			scrMain.setClip(g, xstart, ystart, scrMain.width + 2, scrMain.height + 2);
-			for (int i = 0; i < rows; i++)
+			int firstRow = (indexSize > 0) ? System.Math.Max(0, scrMain.cmy / indexSize - 1) : 0;
+			int lastRow = (indexSize > 0) ? System.Math.Min(rows - 1, (scrMain.cmy + scrMain.height) / indexSize + 1) : (rows - 1);
+			int slotBase = firstRow * columns;
+			int visSlots = (lastRow >= firstRow) ? ((lastRow - firstRow + 1) * columns) : 0;
+			bool useMask = (visSlots > 0 && visSlots <= 64);
+			ulong unlockedMask = 0UL;
+			if (useMask)
+			{
+				for (int k = 0; k < items.Length; k++)
+				{
+					Item it = items[k];
+					if (it != null && !it.isLock)
+					{
+						int rel = it.indexUI - slotBase;
+						if ((uint)rel < (uint)visSlots)
+						{
+							unlockedMask |= (1UL << rel);
+						}
+					}
+				}
+			}
+			for (int i = firstRow; i <= lastRow; i++)
 			{
 				for (int j = 0; j < columns; j++)
 				{
-					Paint.PaintObsidianSlot(g, xstart + j * indexSize + 1, ystart + i * indexSize + 1, indexSize - 2, indexSize - 2, false, false, 4);
+					bool isUnlockedSlot = useMask && ((unlockedMask & (1UL << ((i - firstRow) * columns + j))) != 0UL);
+					Paint.PaintObsidianSlot(g, xstart + j * indexSize + 1, ystart + i * indexSize + 1, indexSize - 2, indexSize - 2, false, isUnlockedSlot, 4);
 				}
 			}
-			foreach (Item item in items)
+			for (int k = 0; k < items.Length; k++)
 			{
+				Item item = items[k];
 				if (item != null)
 				{
 					int num2 = item.indexUI / columns;
+					if (num2 < firstRow || num2 > lastRow)
+					{
+						continue;
+					}
 					int num3 = item.indexUI - num2 * columns;
 					int sx = xstart + num3 * indexSize;
 					int sy = ystart + num2 * indexSize;
-					if (!item.isLock)
+					if (!useMask && !item.isLock)
 					{
 						Paint.PaintObsidianSlot(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, false, true, 4);
 					}
@@ -1191,14 +1287,17 @@ public partial class GameScr
 		}
 	}
 
-	public void paintItem(mGraphics g, Item item, int x, int y, int dUpgrade, int dR)
+	public void paintItem(mGraphics g, Item item, int x, int y, int dUpgrade, int dR, bool skipBackground = false)
 	{
 		if (!item.isTypeMounts())
 		{
 			int num = item.upgrade + dUpgrade;
 			if (num > 0)
 			{
-				paintItemBackground(g, item, x, y, dR);
+				if (!skipBackground)
+				{
+					paintItemBackground(g, item, x, y, dR);
+				}
 				if (num >= 4)
 				{
 					int inSz = System.Math.Max(2, indexSize - 2 - 2 * dR);
@@ -1209,12 +1308,12 @@ public partial class GameScr
 					paintUpgradeEffect(x + indexSize / 2, y + indexSize / 2, num, g);
 				}
 			}
-			else
+			else if (!skipBackground)
 			{
 				paintItemBackground(g, item, x, y, dR);
 			}
 		}
-		if (item.isTypeMounts())
+		if (item.isTypeMounts() && !skipBackground)
 		{
 			paintItemBackground(g, item, x, y, dR);
 		}
@@ -2127,13 +2226,13 @@ public partial class GameScr
 		bool isChatItemInfo = isPaintTinNhan && !isMailItemInfo;
 		resetTranslate(g);
 		int num;
-		if (item.expires != 0  && item.options != null && item.options.size() > 0)
+		if (!GameCanvas.isTouchControlLargeScreen && item.expires != 0 && item.options != null && item.options.size() > 0)
 		{
 			for (int i = 0; i < item.options.size(); i++)
 			{
 				ItemOption itemOption = (ItemOption)item.options.elementAt(i);
 				num = itemOption.getOptionString().Length * 5;
-				if (num > inforW && !GameCanvas.isTouchControlLargeScreen)
+				if (num > inforW)
 				{
 					inforW = num;
 				}
@@ -3489,24 +3588,26 @@ public partial class GameScr
 			}
 			scrMain.setStyle(rows, indexSize, xstart, ystart, columns * indexSize, 5 * indexSize, true, 6);
 			scrMain.setClip(g, xstart, ystart, scrMain.width + 2, scrMain.height + 2);
-			for (int i = 0; i < rows; i++)
+			int firstRow = (indexSize > 0) ? System.Math.Max(0, scrMain.cmy / indexSize - 1) : 0;
+			int lastRow = (indexSize > 0) ? System.Math.Min(rows - 1, (scrMain.cmy + scrMain.height) / indexSize + 1) : (rows - 1);
+			for (int i = firstRow; i <= lastRow; i++)
 			{
 				for (int j = 0; j < columns; j++)
 				{
-					Paint.PaintObsidianSlot(g, xstart + j * indexSize + 1, ystart + i * indexSize + 1, indexSize - 2, indexSize - 2, false, false, 4);
+					int idx = i * columns + j;
+					bool unlockedSlot = (idx < items.Length && items[idx] != null && !items[idx].isLock);
+					Paint.PaintObsidianSlot(g, xstart + j * indexSize + 1, ystart + i * indexSize + 1, indexSize - 2, indexSize - 2, false, unlockedSlot, 4);
 				}
 			}
-			for (int k = 0; k < items.Length; k++)
+			int startIdx = System.Math.Max(0, firstRow * columns);
+			int endIdx = System.Math.Min(items.Length, (lastRow + 1) * columns);
+			for (int k = startIdx; k < endIdx; k++)
 			{
 				Item item = items[k];
 				if (item != null)
 				{
 					int num = k / columns;
 					int num2 = k - num * columns;
-					if (!item.isLock)
-					{
-						Paint.PaintObsidianSlot(g, xstart + num2 * indexSize + 1, ystart + num * indexSize + 1, indexSize - 2, indexSize - 2, false, true, 4);
-					}
 					SmallImage.drawSmallImage(g, item.template.iconID, xstart + num2 * indexSize + indexSize / 2, ystart + num * indexSize + indexSize / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 					if (item.isLock)
 					{

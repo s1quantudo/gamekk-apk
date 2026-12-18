@@ -1331,7 +1331,14 @@ public partial class GameScr
 				int sx = itemLeftCol;
 				int sy = itemStartY + i / 2 * stepY;
 				Item bodyIt = currentCharViewInfo.arrItemBody[i + indextabTrangbi];
-				Paint.PaintObsidianSlot(g, sx, sy, num, num, false, bodyIt != null && !bodyIt.isLock, 4);
+				if (bodyIt != null)
+				{
+					Paint.PaintObsidianSlotBg(g, sx, sy, num, num, !bodyIt.isLock, 4);
+				}
+				else
+				{
+					Paint.PaintObsidianSlot(g, sx, sy, num, num, false, false, 4);
+				}
 				if (indextabTrangbi == 0 && bodyIt == null)
 				{
 					if (mResources.ITEMNAME[i].Length > 1)
@@ -1356,7 +1363,14 @@ public partial class GameScr
 				int sx = itemRightEdge - num - 1;
 				int sy = itemStartY + i / 2 * stepY;
 				Item bodyIt = currentCharViewInfo.arrItemBody[i + indextabTrangbi];
-				Paint.PaintObsidianSlot(g, sx, sy, num, num, false, bodyIt != null && !bodyIt.isLock, 4);
+				if (bodyIt != null)
+				{
+					Paint.PaintObsidianSlotBg(g, sx, sy, num, num, !bodyIt.isLock, 4);
+				}
+				else
+				{
+					Paint.PaintObsidianSlot(g, sx, sy, num, num, false, false, 4);
+				}
 				if (indextabTrangbi == 0 && bodyIt == null)
 				{
 					if (mResources.ITEMNAME[i].Length > 1)
@@ -1380,7 +1394,14 @@ public partial class GameScr
 			int sxBot = itemLeftCol + num2 * (num + 3);
 			int syBot = itemStartY + 5 * stepY;
 			Item botIt = currentCharViewInfo.arrItemBody[i + indextabTrangbi];
-			Paint.PaintObsidianSlot(g, sxBot, syBot, num, num, false, botIt != null && !botIt.isLock, 4);
+			if (botIt != null)
+			{
+				Paint.PaintObsidianSlotBg(g, sxBot, syBot, num, num, !botIt.isLock, 4);
+			}
+			else
+			{
+				Paint.PaintObsidianSlot(g, sxBot, syBot, num, num, false, false, 4);
+			}
 			if (indextabTrangbi == 0 && botIt == null)
 			{
 				if (mResources.ITEMNAME[i].Length > 1)
@@ -1413,7 +1434,7 @@ public partial class GameScr
 				{
 					int num5 = itemLeftCol;
 					int slotY = itemStartY + item.indexUI / 2 * stepY;
-					paintItem(g, item, num5 - 1, slotY - 1, 0, 1);
+					paintItem(g, item, num5 - 1, slotY - 1, 0, 1, true);
 					Paint.PaintObsidianSlotBorder(g, num5, slotY, num, num, !item.isLock, 4);
 					if (item.isLock)
 					{
@@ -1425,7 +1446,7 @@ public partial class GameScr
 					// === SỬA: dùng rightColX thay vì popupX + popupW - num - 5 ===
 					int num6 = itemRightEdge - num - 1;
 					int num7 = itemStartY + item.indexUI / 2 * stepY;
-					paintItem(g, item, num6 - 1, num7 - 1, 0, 1);
+					paintItem(g, item, num6 - 1, num7 - 1, 0, 1, true);
 					Paint.PaintObsidianSlotBorder(g, num6, num7, num, num, !item.isLock, 4);
 					if (item.isLock)
 					{
@@ -1460,7 +1481,7 @@ public partial class GameScr
 					}
 					int slotX = itemLeftCol + (num2 - 1) * (num + 3);
 					int num9 = itemStartY + 5 * stepY;
-					paintItem(g, item, slotX - 1, num9 - 1, 0, 1);
+					paintItem(g, item, slotX - 1, num9 - 1, 0, 1, true);
 					Paint.PaintObsidianSlotBorder(g, slotX, num9, num, num, !item.isLock, 4);
 					if (item.isLock)
 					{
@@ -1503,7 +1524,7 @@ public partial class GameScr
 				{
 					int num13 = itemLeftCol;
 					int slotY2 = itemStartY + num10 / 2 * stepY;
-					paintItem(g, item2, num13 - 1, slotY2 - 1, 0, 1);
+					paintItem(g, item2, num13 - 1, slotY2 - 1, 0, 1, true);
 					Paint.PaintObsidianSlotBorder(g, num13, slotY2, num, num, !item2.isLock, 4);
 					if (item2.isLock)
 					{
@@ -1520,7 +1541,7 @@ public partial class GameScr
 					// === SỬA: dùng rightColX thay vì popupX + popupW - num - 5 ===
 					int num14 = itemRightEdge - num - 1;
 					int num15 = itemStartY + num10 / 2 * stepY;
-					paintItem(g, item2, num14 - 1, num15 - 1, 0, 1);
+					paintItem(g, item2, num14 - 1, num15 - 1, 0, 1, true);
 					Paint.PaintObsidianSlotBorder(g, num14, num15, num, num, !item2.isLock, 4);
 					if (item2.isLock)
 					{
@@ -1557,7 +1578,7 @@ public partial class GameScr
 					}
 					int slotX2 = itemLeftCol + (num2 - 1) * (num + 3);
 					int num12 = itemStartY + 5 * stepY;
-					paintItem(g, item2, slotX2 - 1, num12 - 1, 0, 1);
+					paintItem(g, item2, slotX2 - 1, num12 - 1, 0, 1, true);
 					Paint.PaintObsidianSlotBorder(g, slotX2, num12, num, num, !item2.isLock, 4);
 					if (item2.isLock)
 					{
