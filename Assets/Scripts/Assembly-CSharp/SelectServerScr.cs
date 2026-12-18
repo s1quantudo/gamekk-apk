@@ -347,9 +347,12 @@ public class SelectServerScr : mScreen, IActionListener
     public override void updateKey()
     {
         // D-pad navigation
+        bool j2me = global::J2meKeypadOverlay.IsActive;
         bool navUp = GameCanvas.keyPressedz[2] || GameCanvas.keyPressedz[4]
+            || (j2me && GameCanvas.keyPressedz[23])
             || (Main.isPC && (GameCanvas.keyPressedz[24] || GameCanvas.keyPressedz[23] || GameCanvas.keyPressedz[16] || GameCanvas.keyPressedz[18]));
         bool navDown = GameCanvas.keyPressedz[8] || GameCanvas.keyPressedz[6]
+            || (j2me && GameCanvas.keyPressedz[22])
             || (Main.isPC && (GameCanvas.keyPressedz[25] || GameCanvas.keyPressedz[22] || GameCanvas.keyPressedz[17] || GameCanvas.keyPressedz[19]));
         if (navUp)
         {
@@ -538,12 +541,9 @@ public class SelectServerScr : mScreen, IActionListener
                 else
                 {
                     int curMode = global::Main.GetMobileOrientationMode();
-                    v.addElement(new Command("Ngang trái"       + ((curMode == global::Main.ORIENTATION_LANDSCAPE_LEFT)       ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_LEFT, null));
-                    v.addElement(new Command("Ngang phải"       + ((curMode == global::Main.ORIENTATION_LANDSCAPE_RIGHT)      ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_RIGHT, null));
-                    v.addElement(new Command("Tự xoay ngang"    + ((curMode == global::Main.ORIENTATION_AUTO_LANDSCAPE)       ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_AUTO, null));
-                    v.addElement(new Command("Dọc"              + ((curMode == global::Main.ORIENTATION_PORTRAIT)             ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_PORTRAIT, null));
-                    v.addElement(new Command("Dọc ngược"        + ((curMode == global::Main.ORIENTATION_PORTRAIT_UPSIDE_DOWN) ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_PORTRAIT_UPSIDE_DOWN, null));
-                    v.addElement(new Command("Tự xoay tất cả"   + ((curMode == global::Main.ORIENTATION_AUTO_ALL)             ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_AUTO_ALL, null));
+                    bool isPortrait = (curMode == global::Main.ORIENTATION_PORTRAIT);
+                    v.addElement(new Command("Ngang (Tự đảo)" + (!isPortrait ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_AUTO, null));
+                    v.addElement(new Command("Dọc (J2ME)"     + (isPortrait  ? " (Đang dùng)" : string.Empty), this, ACTION_ORIENTATION_PORTRAIT, null));
                 }
                 GameCanvas.menu.startAt(v, 0);
                 break;
@@ -562,39 +562,19 @@ public class SelectServerScr : mScreen, IActionListener
                 break;
 
             case ACTION_ORIENTATION_LEFT:
-                GameCanvas.menu.showMenu = false;
-                GameCanvas.endDlg();
-                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_LANDSCAPE_LEFT);
-                break;
-
             case ACTION_ORIENTATION_RIGHT:
-                GameCanvas.menu.showMenu = false;
-                GameCanvas.endDlg();
-                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_LANDSCAPE_RIGHT);
-                break;
-
             case ACTION_ORIENTATION_AUTO:
+            case ACTION_ORIENTATION_AUTO_ALL:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
                 global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_AUTO_LANDSCAPE);
                 break;
 
             case ACTION_ORIENTATION_PORTRAIT:
-                GameCanvas.menu.showMenu = false;
-                GameCanvas.endDlg();
-                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_PORTRAIT);
-                break;
-
             case ACTION_ORIENTATION_PORTRAIT_UPSIDE_DOWN:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_PORTRAIT_UPSIDE_DOWN);
-                break;
-
-            case ACTION_ORIENTATION_AUTO_ALL:
-                GameCanvas.menu.showMenu = false;
-                GameCanvas.endDlg();
-                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_AUTO_ALL);
+                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_PORTRAIT);
                 break;
 
 

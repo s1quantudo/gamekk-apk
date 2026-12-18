@@ -241,13 +241,14 @@ public partial class GameCanvas : IActionListener
 	public static int getVisibleHeight()
 	{
 		int z = (mGraphics.zoomLevel > 0) ? mGraphics.zoomLevel : 1;
-		int sh = (Screen.height > 0) ? (Screen.height / z) : h;
+		int pixelH = global::J2meKeypadOverlay.IsActive ? global::J2meKeypadOverlay.GameViewportHeightPx : Screen.height;
+		int sh = (pixelH > 0) ? (pixelH / z) : h;
 		return (sh > 0 && sh <= h) ? sh : h;
 	}
 
 	public static int getSafeInsetBottom()
 	{
-		if (Main.isPC || Screen.width <= 0 || Screen.height <= 0)
+		if (Main.isPC || Screen.width <= 0 || Screen.height <= 0 || global::J2meKeypadOverlay.IsActive)
 		{
 			return 0;
 		}

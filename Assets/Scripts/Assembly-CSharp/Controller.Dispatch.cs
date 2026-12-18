@@ -2751,16 +2751,14 @@ public partial class Controller
 				{
 					return;
 				}
-				if ((TileMap.tileTypeAtPixel(obj4.cx, obj4.cy) & TileMap.T_TOP) == TileMap.T_TOP)
+				sbyte b8 = msg.reader().readByte();
+				int sType60 = ((TileMap.tileTypeAtPixel(obj4.cx, obj4.cy) & TileMap.T_TOP) == TileMap.T_TOP) ? 0 : 1;
+				if (GameScr.sks != null && b8 >= 0 && b8 < GameScr.sks.Length && GameScr.sks[b8] != null)
 				{
-					sbyte b8 = msg.reader().readByte();
-					obj4.setSkillPaint(GameScr.sks[b8], 0);
-					Mob.interestChar.myskill.template.id = b8;
+					obj4.setSkillPaint(GameScr.sks[b8], sType60);
 				}
-				else
+				if (Mob.interestChar != null && Mob.interestChar.myskill != null && Mob.interestChar.myskill.template != null)
 				{
-					sbyte b8 = msg.reader().readByte();
-					obj4.setSkillPaint(GameScr.sks[b8], 1);
 					Mob.interestChar.myskill.template.id = b8;
 				}
 				GameCanvas.debug("SA769991v2", 2);
@@ -2783,14 +2781,19 @@ public partial class Controller
 				int num75 = 0;
 				try
 				{
-					for (num75 = 0; num75 < array8.Length; num75++)
+					for (int mIdx = 0; mIdx < array8.Length; mIdx++)
 					{
 						if (msg.reader().available() <= 0)
 						{
 							break;
 						}
 						int iD = msg.reader().readUnsignedByte();
-						mob = (array8[num75] = Mob.get_Mob(iD));
+						mob = Mob.get_Mob(iD);
+						if (mob == null)
+						{
+							continue;
+						}
+						array8[num75] = mob;
 						if (num75 == 0)
 						{
 							if (obj4.cx <= mob.x)
@@ -2802,6 +2805,7 @@ public partial class Controller
 								obj4.cdir = -1;
 							}
 						}
+						num75++;
 					}
 				}
 				catch (Exception)
@@ -2812,9 +2816,9 @@ public partial class Controller
 				if (num75 > 0)
 				{
 					obj4.attMobs = new Mob[num75];
-					for (num75 = 0; num75 < obj4.attMobs.Length; num75++)
+					for (int mCopy = 0; mCopy < obj4.attMobs.Length; mCopy++)
 					{
-						obj4.attMobs[num75] = array8[num75];
+						obj4.attMobs[mCopy] = array8[mCopy];
 					}
 					obj4.mobFocus = obj4.attMobs[0];
 				}

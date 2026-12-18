@@ -44,6 +44,27 @@ public abstract class Dialog
 			GameCanvas.keyHold[5] = true;
 			GameCanvas.keyPressedz[5] = true;
 			break;
+		case 50:
+			if (global::J2meKeypadOverlay.IsActive)
+			{
+				GameCanvas.keyHold[2] = true;
+				GameCanvas.keyPressedz[2] = true;
+			}
+			break;
+		case 56:
+			if (global::J2meKeypadOverlay.IsActive)
+			{
+				GameCanvas.keyHold[8] = true;
+				GameCanvas.keyPressedz[8] = true;
+			}
+			break;
+		case 53:
+			if (global::J2meKeypadOverlay.IsActive)
+			{
+				GameCanvas.keyHold[5] = true;
+				GameCanvas.keyPressedz[5] = true;
+			}
+			break;
 		case 119:
 			GameCanvas.keyHold[16] = true;
 			GameCanvas.keyPressedz[16] = true;

@@ -254,9 +254,11 @@ public static partial class X6Manager
 
     private static float ClampBtnY(float y)
     {
-        float maxY = Screen.height - TAB_BTN_H - 4f;
-        if (maxY < 4f) maxY = 4f;
-        if (y < 4f) y = 4f;
+        float minY = J2meKeypadOverlay.IsActive ? (J2meKeypadOverlay.GameViewportTopPx + 4f) : 4f;
+        float limitH = J2meKeypadOverlay.IsActive ? J2meKeypadOverlay.KeypadTopPx : Screen.height;
+        float maxY = limitH - TAB_BTN_H - 4f;
+        if (maxY < minY) maxY = minY;
+        if (y < minY) y = minY;
         if (y > maxY) y = maxY;
         return y;
     }
@@ -348,11 +350,13 @@ public static partial class X6Manager
         if (maxX < 4) maxX = 4;
         if (x < 4) x = 4;
         if (x > maxX) x = maxX;
+        int minY = J2meKeypadOverlay.IsActive ? (J2meKeypadOverlay.GameViewportTopPx + 4) : 4;
+        int limitH = J2meKeypadOverlay.IsActive ? J2meKeypadOverlay.KeypadTopPx : Screen.height;
         int y = (int)(btn.y + TAB_BTN_H + Mathf.Max(3, z));
-        if (y + panelH > Screen.height - 4)
+        if (y + panelH > limitH - 4)
         {
             int aboveY = (int)(btn.y - panelH - Mathf.Max(3, z));
-            y = (aboveY >= 4) ? aboveY : Mathf.Max(4, Screen.height - panelH - 4);
+            y = (aboveY >= minY) ? aboveY : Mathf.Max(minY, limitH - panelH - 4);
         }
         return new Rect(x, y, TAB_PANEL_W, panelH);
     }
@@ -376,22 +380,26 @@ public static partial class X6Manager
         return true;
     }
 
-    public static bool IsUnityPointerOnOverlay()
+    public static bool IsGuiPointOnOverlay(float mx, float my)
     {
-        if (!mainBooted) return false;
-        Vector3 mp = Input.mousePosition;
-        float mx = mp.x;
-        float my = Screen.height - mp.y;
+        if (!mainBooted || TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
         Vector2 pos = new Vector2(mx, my);
         if (GetTabButtonRect().Contains(pos)) return true;
         if (showPanel && GetTabPanelRect().Contains(pos)) return true;
         return false;
     }
 
+    public static bool IsUnityPointerOnOverlay()
+    {
+        if (!mainBooted) return false;
+        Vector3 mp = Input.mousePosition;
+        return IsGuiPointOnOverlay(mp.x, Screen.height - mp.y);
+    }
+
     public static bool ShouldBlockGamePointer()
     {
         if (!mainBooted) return false;
-        if (TouchKeyLayout.IsEditing) return false;
+        if (TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
         bool downNow = Input.GetMouseButtonDown(0);
         bool heldNow = Input.GetMouseButton(0);
         bool upNow = Input.GetMouseButtonUp(0);
@@ -513,7 +521,7 @@ public static partial class X6Manager
     public static bool OnGUIOverlay()
     {
         if (!mainBooted) return false;
-        if (TouchKeyLayout.IsEditing) return false;
+        if (TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
         EnsureGuiStyle();
 
         bool eaten = false;

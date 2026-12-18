@@ -48,10 +48,11 @@ public partial class GameScr
 	{
 		int topY = ((!GameCanvas.isKiemduyet) ? Info.hI : 16);
 		cy = topY + 18;
-		cxMenu = gW - 80;
-		cxBag = cxMenu - 34;
-		cxChat = cxBag - 34;
-		cxChange = cxChat - 34;
+		int pitch = (global::J2meKeypadOverlay.IsActive && gW < 340) ? 29 : 34;
+		cxMenu = (global::J2meKeypadOverlay.IsActive && gW < 340) ? (gW - 74) : (gW - 80);
+		cxBag = cxMenu - pitch;
+		cxChat = cxBag - pitch;
+		cxChange = cxChat - pitch;
 	}
 
 	public static string stripVipPrefix(string rawName)
@@ -227,10 +228,13 @@ public partial class GameScr
 			}
 
 			// Jump to Focus Button (Outer right-thumb arc)
-			Image jImg = (mScreen.keyTouch == 21) ? imgJumpf : imgJump;
-			if (jImg != null)
+			if (!global::J2meKeypadOverlay.IsActive)
 			{
-				g.drawImage(jImg, getJumpBtnX() + 17, getJumpBtnY() + 17, mGraphics.VCENTER | mGraphics.HCENTER);
+				Image jImg = (mScreen.keyTouch == 21) ? imgJumpf : imgJump;
+				if (jImg != null)
+				{
+					g.drawImage(jImg, getJumpBtnX() + 17, getJumpBtnY() + 17, mGraphics.VCENTER | mGraphics.HCENTER);
+				}
 			}
 		}
 		if (isNotPaintTouchControl())

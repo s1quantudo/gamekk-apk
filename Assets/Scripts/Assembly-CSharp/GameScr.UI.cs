@@ -914,6 +914,10 @@ public partial class GameScr
 
 	public bool isNotPaintTouchControl()
 	{
+		if (global::J2meKeypadOverlay.IsActive)
+		{
+			return true;
+		}
 		if (!GameCanvas.isTouch || Char.ischangingMap || isPaintZone || isPaintAuto)
 		{
 			return true;

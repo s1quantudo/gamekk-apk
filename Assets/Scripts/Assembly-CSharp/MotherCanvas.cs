@@ -56,19 +56,22 @@ public class MotherCanvas
 				newHeight = h / zoomLevel + 2;
 			}
 		}
-		if (!flag && w * h >= 1228800)
+		long screenArea = ((long)UnityEngine.Screen.width * (long)UnityEngine.Screen.height > 0L)
+			? ((long)UnityEngine.Screen.width * (long)UnityEngine.Screen.height)
+			: ((long)w * (long)h);
+		if (!flag && screenArea >= 1228800L)
 		{
 			mGraphics.zoomLevel = (zoomLevel = 4);
 			newWidth = w / zoomLevel + 2;
 			newHeight = h / zoomLevel + 2;
 		}
-		else if (!flag && w * h >= 691200)
+		else if (!flag && screenArea >= 691200L)
 		{
 			mGraphics.zoomLevel = (zoomLevel = 3);
 			newWidth = w / zoomLevel + 2;
 			newHeight = h / zoomLevel + 2;
 		}
-		else if (!flag && w * h >= 240000)
+		else if (!flag && screenArea >= 240000L)
 		{
 			mGraphics.zoomLevel = (zoomLevel = 2);
 			newWidth = w / zoomLevel + 2;

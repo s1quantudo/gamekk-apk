@@ -997,7 +997,7 @@ public partial class GameScr
 		{
 			if (!Main.isPC)
 			{
-				if (TField.isQwerty)
+				if (TField.isQwerty && !global::J2meKeypadOverlay.IsActive)
 				{
 					if (GameCanvas.keyAsciiPress == 113)
 					{
@@ -1474,7 +1474,7 @@ public partial class GameScr
 		}
 
 		// Jump to Focus button (Right-thumb outer combat arc)
-		if (GameCanvas.isPointerHoldIn(getJumpBtnX(), getJumpBtnY(), 34, 34))
+		if (!global::J2meKeypadOverlay.IsActive && GameCanvas.isPointerHoldIn(getJumpBtnX(), getJumpBtnY(), 34, 34))
 		{
 			flag = true;
 			mScreen.keyTouch = 21;

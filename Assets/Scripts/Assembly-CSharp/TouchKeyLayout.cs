@@ -79,6 +79,11 @@ public static class TouchKeyLayout
 
     public static void OpenEditor()
     {
+        if (J2meKeypadOverlay.IsActive)
+        {
+            J2meKeypadOverlay.EnterEditMode();
+            return;
+        }
         EnsureLoaded();
         workHasCustom = hasCustom;
         for (int i = 0; i < KEY_COUNT; i++)

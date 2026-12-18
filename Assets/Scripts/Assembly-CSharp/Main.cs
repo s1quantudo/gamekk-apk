@@ -57,9 +57,12 @@ public class Main : MonoBehaviour
 
     // Tách riêng tracking để tránh duplicate event
     private bool wasMouseDown = false;
+    private int gameViewportTouchId = -1;
     private int lastScreenW = -1;
     private int lastScreenH = -1;
     private Rect lastSafeArea = default(Rect);
+    private bool lastPortraitJ2me = false;
+    private Coroutine unlockAutoLandscapeCo;
 
     public const int ORIENTATION_LANDSCAPE_LEFT = 0;
     public const int ORIENTATION_LANDSCAPE_RIGHT = 1;
@@ -69,6 +72,7 @@ public class Main : MonoBehaviour
     public const int ORIENTATION_AUTO_ALL = 5;
 
     private static bool booting;
+    private static int _cachedOrientationMode = -1;
 
     private static bool IsMobilePlatform()
     {
@@ -85,9 +89,9 @@ public class Main : MonoBehaviour
 
     private static int NormalizeOrientationMode(int mode)
     {
-        if (mode < ORIENTATION_LANDSCAPE_LEFT || mode > ORIENTATION_AUTO_ALL)
-            return ORIENTATION_LANDSCAPE_LEFT;
-        return mode;
+        if (mode == ORIENTATION_PORTRAIT || mode == ORIENTATION_PORTRAIT_UPSIDE_DOWN)
+            return ORIENTATION_PORTRAIT;
+        return ORIENTATION_AUTO_LANDSCAPE;
     }
 
     private static int LoadMobileOrientationModeDirect()
@@ -96,36 +100,105 @@ public class Main : MonoBehaviour
         {
             string hex = PlayerPrefs.GetString("mobileOrientationMode", string.Empty);
             if (!string.IsNullOrEmpty(hex) && hex.Length >= 2)
-                return NormalizeOrientationMode(System.Convert.ToInt32(hex.Substring(0, 2), 16));
+            {
+                _cachedOrientationMode = NormalizeOrientationMode(System.Convert.ToInt32(hex.Substring(0, 2), 16));
+                return _cachedOrientationMode;
+            }
         }
         catch { }
-        return ORIENTATION_LANDSCAPE_LEFT;
+        _cachedOrientationMode = ORIENTATION_AUTO_LANDSCAPE;
+        return _cachedOrientationMode;
     }
 
     private static int LoadMobileOrientationMode()
     {
-        return NormalizeOrientationMode(RMS.loadRMSInt("mobileOrientationMode"));
+        _cachedOrientationMode = NormalizeOrientationMode(RMS.loadRMSInt("mobileOrientationMode"));
+        return _cachedOrientationMode;
+    }
+
+    public static bool IsPortraitJ2meMode()
+    {
+        if (isPC || !IsMobilePlatform()) return false;
+        if (_cachedOrientationMode < 0)
+        {
+            LoadMobileOrientationModeDirect();
+        }
+        return _cachedOrientationMode == ORIENTATION_PORTRAIT;
+    }
+
+    private void ScheduleUnlockAutoLandscape()
+    {
+        if (unlockAutoLandscapeCo != null)
+        {
+            StopCoroutine(unlockAutoLandscapeCo);
+        }
+        unlockAutoLandscapeCo = StartCoroutine(UnlockAutoLandscapeAfterRotate());
+    }
+
+    private IEnumerator UnlockAutoLandscapeAfterRotate()
+    {
+        for (int i = 0; i < 30; i++)
+        {
+            if (_cachedOrientationMode != ORIENTATION_AUTO_LANDSCAPE)
+            {
+                unlockAutoLandscapeCo = null;
+                yield break;
+            }
+            if (Screen.width >= Screen.height)
+            {
+                break;
+            }
+            yield return null;
+        }
+        if (_cachedOrientationMode == ORIENTATION_AUTO_LANDSCAPE)
+        {
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+        }
+        unlockAutoLandscapeCo = null;
     }
 
     private static void ApplyMobileOrientationDirect(int mode)
     {
         mode = NormalizeOrientationMode(mode);
+        _cachedOrientationMode = mode;
 
-        Screen.autorotateToPortrait = mode == ORIENTATION_PORTRAIT || mode == ORIENTATION_AUTO_ALL;
-        Screen.autorotateToPortraitUpsideDown = mode == ORIENTATION_PORTRAIT_UPSIDE_DOWN || mode == ORIENTATION_AUTO_ALL;
-        Screen.autorotateToLandscapeLeft = mode == ORIENTATION_LANDSCAPE_LEFT || mode == ORIENTATION_AUTO_LANDSCAPE || mode == ORIENTATION_AUTO_ALL;
-        Screen.autorotateToLandscapeRight = mode == ORIENTATION_LANDSCAPE_RIGHT || mode == ORIENTATION_AUTO_LANDSCAPE || mode == ORIENTATION_AUTO_ALL;
-
-        if (mode == ORIENTATION_LANDSCAPE_RIGHT)
-            Screen.orientation = ScreenOrientation.LandscapeRight;
-        else if (mode == ORIENTATION_AUTO_LANDSCAPE || mode == ORIENTATION_AUTO_ALL)
-            Screen.orientation = ScreenOrientation.AutoRotation;
-        else if (mode == ORIENTATION_PORTRAIT)
+        if (mode == ORIENTATION_PORTRAIT)
+        {
+            if (main != null && main.unlockAutoLandscapeCo != null)
+            {
+                main.StopCoroutine(main.unlockAutoLandscapeCo);
+                main.unlockAutoLandscapeCo = null;
+            }
+            Screen.autorotateToPortrait = true;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = false;
+            Screen.autorotateToLandscapeRight = false;
             Screen.orientation = ScreenOrientation.Portrait;
-        else if (mode == ORIENTATION_PORTRAIT_UPSIDE_DOWN)
-            Screen.orientation = ScreenOrientation.PortraitUpsideDown;
+        }
         else
-            Screen.orientation = ScreenOrientation.LandscapeLeft;
+        {
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            if (Screen.height > Screen.width)
+            {
+                // Ép quay sang ngang trước khi mở tự đảo trái/phải để Android không bị kẹt dọc
+                Screen.orientation = ScreenOrientation.LandscapeLeft;
+                if (main != null)
+                {
+                    main.ScheduleUnlockAutoLandscape();
+                }
+            }
+            else
+            {
+                Screen.orientation = ScreenOrientation.AutoRotation;
+            }
+        }
     }
 
     public static int GetMobileOrientationMode()
@@ -141,16 +214,23 @@ public class Main : MonoBehaviour
     public static void SetMobileOrientationMode(int mode)
     {
         if (X6Manager.IsResetting) return;
-        RMS.saveRMSInt("mobileOrientationMode", NormalizeOrientationMode(mode));
-        ApplyMobileOrientation();
+        int normalized = NormalizeOrientationMode(mode);
+        _cachedOrientationMode = normalized;
+        if (normalized != ORIENTATION_PORTRAIT)
+        {
+            J2meKeypadOverlay.ExitEditMode();
+        }
+        J2meKeypadOverlay.ReleaseAllKeys();
+        RMS.saveRMSInt("mobileOrientationMode", normalized);
+        PlayerPrefs.Save();
+        ApplyMobileOrientationDirect(normalized);
     }
 
     private static bool IsScreenReadyForOrientationMode(int mode)
     {
         mode = NormalizeOrientationMode(mode);
         if (Screen.width <= 0 || Screen.height <= 0) return false;
-        if (mode == ORIENTATION_AUTO_ALL) return true;
-        if (mode == ORIENTATION_PORTRAIT || mode == ORIENTATION_PORTRAIT_UPSIDE_DOWN)
+        if (mode == ORIENTATION_PORTRAIT)
             return Screen.height >= Screen.width;
         return Screen.width >= Screen.height;
     }
@@ -217,6 +297,14 @@ public class Main : MonoBehaviour
             ApplyMobileOrientationDirect(mode);
             yield return null;
         }
+        if (mode == ORIENTATION_AUTO_LANDSCAPE && Screen.width >= Screen.height)
+        {
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+        }
         yield return StartCoroutine(GkkAssetPackManager.EnsurePackReadyCoroutine(BootGame));
     }
 
@@ -256,6 +344,7 @@ public class Main : MonoBehaviour
         lastScreenW = Screen.width;
         lastScreenH = Screen.height;
         lastSafeArea = Screen.safeArea;
+        lastPortraitJ2me = J2meKeypadOverlay.IsActive;
         started = true;
     }
 
@@ -347,25 +436,41 @@ public class Main : MonoBehaviour
         int sw = Screen.width;
         int sh = Screen.height;
         if (sw <= 0 || sh <= 0) return;
+        J2meKeypadOverlay.RefreshMetrics();
+        bool portraitActive = J2meKeypadOverlay.IsActive;
         Rect sa = Screen.safeArea;
         bool sizeChanged = (sw != lastScreenW || sh != lastScreenH);
+        bool portraitChanged = (portraitActive != lastPortraitJ2me);
         bool safeAreaChanged = !isPC && (
             Mathf.Abs(sa.x - lastSafeArea.x) >= 1f
             || Mathf.Abs(sa.y - lastSafeArea.y) >= 1f
             || Mathf.Abs(sa.width - lastSafeArea.width) >= 1f
             || Mathf.Abs(sa.height - lastSafeArea.height) >= 1f);
-        if (sizeChanged || safeAreaChanged)
+        if (sizeChanged || safeAreaChanged || portraitChanged)
         {
             lastScreenW = sw;
             lastScreenH = sh;
             lastSafeArea = sa;
+            lastPortraitJ2me = portraitActive;
+            if (!portraitActive)
+            {
+                J2meKeypadOverlay.ExitEditMode();
+                J2meKeypadOverlay.ReleaseAllKeys();
+            }
+            gameViewportTouchId = -1;
             X6Manager.SyncScreenMetricsAllTabs();
         }
     }
 
     private void OnApplicationFocus(bool hasFocus)
     {
-        if (!hasFocus || !started || X6Manager.IsResetting) return;
+        if (!hasFocus)
+        {
+            J2meKeypadOverlay.ReleaseAllKeys();
+            gameViewportTouchId = -1;
+            return;
+        }
+        if (!started || X6Manager.IsResetting) return;
         NsoFPS.ReapplyRuntime();
         if (!isPC)
         {
@@ -375,7 +480,13 @@ public class Main : MonoBehaviour
 
     private void OnApplicationPause(bool pauseStatus)
     {
-        if (pauseStatus || !started || X6Manager.IsResetting) return;
+        if (pauseStatus)
+        {
+            J2meKeypadOverlay.ReleaseAllKeys();
+            gameViewportTouchId = -1;
+            return;
+        }
+        if (!started || X6Manager.IsResetting) return;
         NsoFPS.ReapplyRuntime();
         if (!isPC)
         {
@@ -388,6 +499,7 @@ public class Main : MonoBehaviour
     {
         if (!started || canvas == null) return;
         CheckScreenMetricsChanged();
+        J2meKeypadOverlay.UpdateInput();
         checkMouseInput();
         X6Manager.UpdateNetworkAll();
     }
@@ -431,7 +543,14 @@ public class Main : MonoBehaviour
         if (type == EventType.Repaint)
         {
             X6Manager.PaintCurrent();
+            J2meKeypadOverlay.DrawOverlay();
             paintCount++;
+        }
+
+        if (J2meKeypadOverlay.HandleGUIEvent())
+        {
+            Event.current.Use();
+            return;
         }
 
         if (X6Manager.OnGUIOverlay())
@@ -598,9 +717,128 @@ public class Main : MonoBehaviour
         }
     }
 
-    // Mouse input — dùng Input API thuần, không cần Event.current
+    // Mouse / Touch input — dùng Input API thuần, không cần Event.current
     private void checkMouseInput()
     {
+        if (J2meKeypadOverlay.IsEditing)
+        {
+            if (wasMouseDown)
+            {
+                wasMouseDown = false;
+            }
+            gameViewportTouchId = -1;
+            return;
+        }
+
+        int zoom = X6Manager.GetActiveZoomLevel();
+
+        // Chế độ Dọc (J2ME): tách hẳn touch vùng game phía trên với multi-touch bàn phím J2ME phía dưới
+        if (J2meKeypadOverlay.IsActive)
+        {
+            float vpTop = J2meKeypadOverlay.GameViewportTopPx;
+            float vpBottom = J2meKeypadOverlay.KeypadTopPx;
+
+            if (Input.touchCount > 0)
+            {
+                wasMouseDown = false;
+                if (gameViewportTouchId < 0)
+                {
+                    for (int i = 0; i < Input.touchCount; i++)
+                    {
+                        Touch t = Input.GetTouch(i);
+                        if (t.phase != TouchPhase.Began) continue;
+                        float guiY = Screen.height - t.position.y;
+                        if (guiY < vpTop || guiY >= vpBottom) continue;
+                        if (X6Manager.IsGuiPointOnOverlay(t.position.x, guiY)) continue;
+
+                        gameViewportTouchId = t.fingerId;
+                        int x = (int)(t.position.x / zoom);
+                        int y = (int)((guiY - vpTop) / zoom);
+                        X6Manager.PointerPressed(x, y);
+                        lastMousePos.Set(x, y);
+                        break;
+                    }
+                }
+                else
+                {
+                    bool found = false;
+                    for (int i = 0; i < Input.touchCount; i++)
+                    {
+                        Touch t = Input.GetTouch(i);
+                        if (t.fingerId != gameViewportTouchId) continue;
+                        found = true;
+                        float guiY = Mathf.Clamp(Screen.height - t.position.y, vpTop, Mathf.Max(vpTop, vpBottom - 1f));
+                        int x = (int)(t.position.x / zoom);
+                        int y = (int)((guiY - vpTop) / zoom);
+                        if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary)
+                        {
+                            X6Manager.PointerDragged(x, y);
+                            lastMousePos.Set(x, y);
+                        }
+                        else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
+                        {
+                            X6Manager.PointerReleased(x, y);
+                            gameViewportTouchId = -1;
+                        }
+                        break;
+                    }
+                    if (!found)
+                    {
+                        X6Manager.PointerReleased((int)lastMousePos.x, (int)lastMousePos.y);
+                        gameViewportTouchId = -1;
+                    }
+                }
+                return;
+            }
+            else if (gameViewportTouchId >= 0)
+            {
+                X6Manager.PointerReleased((int)lastMousePos.x, (int)lastMousePos.y);
+                gameViewportTouchId = -1;
+            }
+
+            if (X6Manager.ShouldBlockGamePointer())
+            {
+                if (!Input.GetMouseButton(0) && !Input.GetMouseButtonDown(0))
+                {
+                    wasMouseDown = false;
+                }
+                return;
+            }
+
+            if (Input.GetMouseButtonDown(0))
+            {
+                Vector3 mp = Input.mousePosition;
+                float guiY = Screen.height - mp.y;
+                if (guiY >= vpTop && guiY < vpBottom)
+                {
+                    int x = (int)(mp.x / zoom);
+                    int y = (int)((guiY - vpTop) / zoom);
+                    X6Manager.PointerPressed(x, y);
+                    lastMousePos.Set(x, y);
+                    wasMouseDown = true;
+                }
+            }
+            else if (Input.GetMouseButton(0) && wasMouseDown)
+            {
+                Vector3 mp = Input.mousePosition;
+                float guiY = Mathf.Clamp(Screen.height - mp.y, vpTop, Mathf.Max(vpTop, vpBottom - 1f));
+                int x = (int)(mp.x / zoom);
+                int y = (int)((guiY - vpTop) / zoom);
+                X6Manager.PointerDragged(x, y);
+                lastMousePos.Set(x, y);
+            }
+            if (Input.GetMouseButtonUp(0) && wasMouseDown)
+            {
+                Vector3 mp = Input.mousePosition;
+                float guiY = Mathf.Clamp(Screen.height - mp.y, vpTop, Mathf.Max(vpTop, vpBottom - 1f));
+                X6Manager.PointerReleased((int)(mp.x / zoom), (int)((guiY - vpTop) / zoom));
+                wasMouseDown = false;
+            }
+            return;
+        }
+
+        gameViewportTouchId = -1;
+
         if (X6Manager.ShouldBlockGamePointer())
         {
             if (!Input.GetMouseButton(0) && !Input.GetMouseButtonDown(0))
@@ -609,8 +847,6 @@ public class Main : MonoBehaviour
             }
             return;
         }
-
-        int zoom = X6Manager.GetActiveZoomLevel();
 
         if (Input.GetMouseButtonDown(0))
         {

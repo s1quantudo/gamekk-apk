@@ -285,17 +285,18 @@ public class Menu
         SyncFromExternalInts();
 
         bool pc = Main.isPC;
+        bool j2me = global::J2meKeypadOverlay.IsActive;
         // Phím trái/phải
         bool pressLeft = pc
             ? (GameCanvas.keyPressedz[23] || GameCanvas.keyPressedz[24] || GameCanvas.keyPressedz[18] || GameCanvas.keyPressedz[16])
-            : (GameCanvas.keyPressedz[2] || GameCanvas.keyPressedz[4]);
+            : (GameCanvas.keyPressedz[2] || GameCanvas.keyPressedz[4] || (j2me && GameCanvas.keyPressedz[23]));
         bool pressRight = pc
             ? (GameCanvas.keyPressedz[22] || GameCanvas.keyPressedz[25] || GameCanvas.keyPressedz[19] || GameCanvas.keyPressedz[17])
-            : (GameCanvas.keyPressedz[8] || GameCanvas.keyPressedz[6]);
+            : (GameCanvas.keyPressedz[8] || GameCanvas.keyPressedz[6] || (j2me && GameCanvas.keyPressedz[22]));
         if (pressLeft || pressRight)
         {
             int sz = menuItems.size();
-            if (pc && menuSelectedItem < 0)
+            if ((pc || j2me) && menuSelectedItem < 0)
             {
                 menuSelectedItem = pressLeft ? (sz - 1) : 0;
             }

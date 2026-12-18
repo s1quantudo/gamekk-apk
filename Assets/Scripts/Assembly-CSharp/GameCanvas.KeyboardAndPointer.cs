@@ -244,35 +244,40 @@ public partial class GameCanvas
 			}
 			break;
 		case 50:
-			if (currentScreen == GameScr.instance && isMoveNumberPad && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
+			if (((currentScreen == GameScr.instance && isMoveNumberPad) || (global::J2meKeypadOverlay.IsActive && !HasFocusedPcTField())) && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
 			{
 				keyHold[2] = true;
 				keyPressedz[2] = true;
 			}
 			break;
 		case 52:
-			if (currentScreen == GameScr.instance && isMoveNumberPad && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
+			if (((currentScreen == GameScr.instance && isMoveNumberPad) || (global::J2meKeypadOverlay.IsActive && !HasFocusedPcTField())) && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
 			{
 				keyHold[4] = true;
 				keyPressedz[4] = true;
 			}
 			break;
 		case 54:
-			if (currentScreen == GameScr.instance && isMoveNumberPad && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
+			if (((currentScreen == GameScr.instance && isMoveNumberPad) || (global::J2meKeypadOverlay.IsActive && !HasFocusedPcTField())) && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
 			{
 				keyHold[6] = true;
 				keyPressedz[6] = true;
 			}
 			break;
 		case 56:
-			if (currentScreen == GameScr.instance && isMoveNumberPad && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
+			if (((currentScreen == GameScr.instance && isMoveNumberPad) || (global::J2meKeypadOverlay.IsActive && !HasFocusedPcTField())) && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
 			{
 				keyHold[8] = true;
 				keyPressedz[8] = true;
 			}
 			break;
 		case 53:
-			if (currentScreen == GameScr.instance && isMoveNumberPad && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
+			if (global::J2meKeypadOverlay.IsActive && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale && !HasFocusedPcTField())
+			{
+				keyHold[5] = true;
+				keyPressedz[5] = true;
+			}
+			else if (currentScreen == GameScr.instance && isMoveNumberPad && !ChatTextField.gI().isShow && !GameScr.isPaintAuctionSale)
 			{
 				keyHold[27] = true;
 				keyPressedz[27] = true;
@@ -485,6 +490,11 @@ public partial class GameCanvas
 			keyReleasedz[Key.NUM8] = true;
 			break;
 		case 53:
+			if (global::J2meKeypadOverlay.IsActive)
+			{
+				keyHold[5] = false;
+				keyReleasedz[5] = true;
+			}
 			keyHold[27] = false;
 			keyReleasedz[27] = true;
 			break;

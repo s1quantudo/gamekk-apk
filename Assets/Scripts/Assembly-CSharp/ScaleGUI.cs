@@ -13,9 +13,11 @@ public class ScaleGUI
 
 	public static void initScaleGUI()
 	{
-		Res.println("Init Scale GUI: Screen.w=" + Screen.width + " Screen.h=" + Screen.height);
+		J2meKeypadOverlay.RefreshMetrics();
+		int targetH = J2meKeypadOverlay.IsActive ? J2meKeypadOverlay.GameViewportHeightPx : Screen.height;
+		Res.println("Init Scale GUI: Screen.w=" + Screen.width + " Screen.h=" + Screen.height + " targetH=" + targetH);
 		WIDTH = Screen.width;
-		HEIGHT = Screen.height;
+		HEIGHT = targetH;
 		scaleScreen = false;
 		if (Screen.width <= 1200)
 		{

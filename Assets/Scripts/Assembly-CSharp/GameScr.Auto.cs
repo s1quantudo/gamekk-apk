@@ -496,7 +496,15 @@ public partial class GameScr
 				InfoMe.addInfo("Đã nạp lại cài đặt 4 Tab (Nhân vật 1)", 20, mFont.tahoma_7_yellow);
 				return;
 			}
-			sbyte[] tab1Bytes = global::GameScr.ExportAutoSettingsBytes();
+			sbyte[] tab1Bytes = null;
+			using (global::GameContext.Enter(global::GameContext.Root))
+			{
+				if (!global::Main.started)
+				{
+					global::GameScr.LoadAutoSettings();
+				}
+				tab1Bytes = global::GameScr.ExportAutoSettingsBytes();
+			}
 			if (tab1Bytes != null)
 			{
 				ImportAutoSettingsBytes(tab1Bytes);

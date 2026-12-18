@@ -362,11 +362,11 @@ public partial class Char
 	}
 
 	public void setSkillPaint(SkillPaint skillPaint, int sType)
-	{   
-		if (Handle.T != null)
-        {
-            return;
-        }
+	{
+		if (me && Handle.T != null)
+		{
+			return;
+		}
 		long currentTimeMillis = mSystem.getCurrentTimeMillis();
 		if (me)
 		{
@@ -447,11 +447,11 @@ public partial class Char
 	{
 		int num = 0;
 		try
-		{   
-			 if (Handle.T != null)
-            {
-                return;
-            }
+		{
+			if (me && Handle.T != null)
+			{
+				return;
+			}
 			GameCanvas.debug("SetAttk", 0);
 			if (me)
 			{   
@@ -605,54 +605,57 @@ public partial class Char
 			}
 			else if (skillPaint != null && (mobFocus != null || charFocus != null))
 			{
-				
 				GameCanvas.debug("SkB", 0);
-				if (attMobs != null && attChars != null)
+				EffectCharPaint hitEff = (GameScr.efs != null && skillPaint.effId > 0 && skillPaint.effId - 1 < GameScr.efs.Length)
+					? GameScr.efs[skillPaint.effId - 1]
+					: null;
+				if (hitEff != null && attMobs != null && attChars != null)
 				{
-					
 					effPaints = new EffectPaint[attMobs.Length + attChars.Length];
 					for (int num4 = 0; num4 < attMobs.Length; num4++)
 					{
 						effPaints[num4] = new EffectPaint();
-						effPaints[num4].effCharPaint = GameScr.efs[skillPaint.effId - 1];
+						effPaints[num4].effCharPaint = hitEff;
 						effPaints[num4].eMob = attMobs[num4];
 					}
 					for (int num5 = 0; num5 < attChars.Length; num5++)
 					{
 						effPaints[num5 + attMobs.Length] = new EffectPaint();
-						effPaints[num5 + attMobs.Length].effCharPaint = GameScr.efs[skillPaint.effId - 1];
+						effPaints[num5 + attMobs.Length].effCharPaint = hitEff;
 						effPaints[num5 + attMobs.Length].eChar = attChars[num5];
 					}
 					attMobs = null;
 					attChars = null;
 				}
-				else if (attMobs != null)
+				else if (hitEff != null && attMobs != null)
 				{
-					
 					effPaints = new EffectPaint[attMobs.Length];
 					for (int num6 = 0; num6 < attMobs.Length; num6++)
 					{
 						effPaints[num6] = new EffectPaint();
-						effPaints[num6].effCharPaint = GameScr.efs[skillPaint.effId - 1];
+						effPaints[num6].effCharPaint = hitEff;
 						effPaints[num6].eMob = attMobs[num6];
 					}
 					attMobs = null;
 				}
-				else if (attChars != null)
+				else if (hitEff != null && attChars != null)
 				{
-					
 					effPaints = new EffectPaint[attChars.Length];
 					for (int num7 = 0; num7 < attChars.Length; num7++)
 					{
 						effPaints[num7] = new EffectPaint();
-						effPaints[num7].effCharPaint = GameScr.efs[skillPaint.effId - 1];
+						effPaints[num7].effCharPaint = hitEff;
 						effPaints[num7].eChar = attChars[num7];
 					}
 					attChars = null;
 				}
+				else
+				{
+					attMobs = null;
+					attChars = null;
+				}
 				GameCanvas.debug("SkC", 0);
-				
-				if (effPaints.Length > 1 && effPaints[0] != null)
+				if (effPaints != null && effPaints.Length > 1 && effPaints[0] != null)
 				{
 					
 					EPosition firstPos2 = new EPosition();
