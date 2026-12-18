@@ -28,9 +28,11 @@ public partial class GameScr
 			|| isPaintGiaoDo || isPaintGotNgoc || isPaintThaoNgoc;
 	}
 
+	private readonly MyVector _portraitUpgMats = new MyVector();
+
 	public static bool isPortraitDockedInfo()
 	{
-		if (!isPortraitItemGridPopup() || isDauGia || isPaintPhucLoi || isPaintHoatDong || isMailItemInfo || isPaintTinNhan || (instance != null && instance.featurePanelInfoItem))
+		if (!isPortraitItemGridPopup() || (isPaintUpGrade && indexMenu == 0) || isDauGia || isPaintPhucLoi || isPaintHoatDong || isMailItemInfo || isPaintTinNhan || (instance != null && instance.featurePanelInfoItem))
 		{
 			return false;
 		}
@@ -70,9 +72,10 @@ public partial class GameScr
 
 			if (isPortraitItemGridPopup())
 			{
-				popupW = System.Math.Min(262, pVisW - 6);
 				if (isPaintInfoMe && indexMenu == 4)
 				{
+					// Trang bị: chứa lưới trang bị + nhân vật + 4 ô ngọc dọc bên phải bên trong khung
+					popupW = System.Math.Min(256, pVisW - 6);
 					int eqSlot = System.Math.Max(20, indexSize - 2);
 					int eqStep = eqSlot + 2;
 					int eqMinH = 32 + 5 * eqStep + eqSlot + 10;
@@ -80,24 +83,34 @@ public partial class GameScr
 				}
 				else if (isPaintInfoMe && (indexMenu == 5 || (indexMenu == 6 && indexBijuuMenu == 0)))
 				{
+					// Thú cưỡi & Vĩ thú: thu gọn ôm sát khung 168px bên trong + bảng thông tin dưới
+					popupW = System.Math.Min(184, pVisW - 8);
 					popupH = System.Math.Min(198, pMaxH);
 				}
-				else if (isPaintUpGrade || isPaintConvert || isPaintSplit || isPaintTinhluyen || isPaintDichChuyen
+				else if (isPaintUpGrade)
+				{
+					// Nâng cấp (cả tab 0 Nâng cấp lẫn tab 1 Hành trang): thu hẹp 200px, dưới tab 0 là bảng cuộn Đá & Bảo hiểm
+					popupW = System.Math.Min(200, pVisW - 8);
+					popupH = System.Math.Min(200, pMaxH);
+				}
+				else if (isPaintConvert || isPaintSplit || isPaintTinhluyen || isPaintDichChuyen
 					|| isPaintUpPearl || isPaintLuyenThach || isPaintTrade || isPaintLuyenNgoc || isPaintKhamNgoc
 					|| isPaintGiaoDo || isPaintGotNgoc || isPaintThaoNgoc)
 				{
+					popupW = System.Math.Min(256, pVisW - 6);
 					int craftMinH = 33 + 5 * indexSize + 28;
 					popupH = System.Math.Min(System.Math.Max(h, craftMinH), pMaxH);
 				}
 				else
 				{
-					// Hành trang / Rương đồ / Shop: bao trọn tiêu đề + 5 hàng ô vật phẩm (5 * indexSize) + thanh Xu/Yên/Lượng
+					// Hành trang / Rương đồ / Shop: thu hẹp 200px cả bảng trên lẫn bảng thông tin dưới
+					popupW = System.Math.Min(200, pVisW - 8);
 					int bagMinH = 33 + 5 * indexSize + 27;
 					popupH = System.Math.Min(bagMinH, pMaxH);
 				}
 				popupX = pVisW / 2 - popupW / 2;
 				int availBelow = pCmdY - 3 - (pTopMin + popupH + 3);
-				if (availBelow >= 64)
+				if (availBelow >= 56)
 				{
 					popupY = pTopMin;
 				}
@@ -109,7 +122,25 @@ public partial class GameScr
 			}
 
 			popupW = System.Math.Max(200, pVisW - 6);
-			if (isPaintZone || isPaintItemDell)
+			if (isPaintInfoMe && indexMenu == 3)
+			{
+				// Thông tin: 2 cột gọn trên dưới, cao 224px -> đúng 15 dòng mỗi bên (15*12=180px), còn lại cuộn
+				popupW = System.Math.Min(254, pVisW - 8);
+				popupH = System.Math.Min(224, pMaxH);
+			}
+			else if (isPaintInfoMe && indexMenu == 1)
+			{
+				// Kỹ năng: thu nhỏ gọn gàng ở giữa màn hình
+				popupW = System.Math.Min(222, pVisW - 8);
+				popupH = System.Math.Min(224, pMaxH);
+			}
+			else if (isPaintInfoMe && indexMenu == 2)
+			{
+				// Tiềm năng: thu nhỏ gọn gàng ở giữa màn hình
+				popupW = System.Math.Min(214, pVisW - 8);
+				popupH = System.Math.Min(204, pMaxH);
+			}
+			else if (isPaintZone || isPaintItemDell)
 			{
 				popupW = System.Math.Min(240, pVisW - 6);
 				popupH = System.Math.Min(System.Math.Max(h, 33 + 5 * indexSize + 24), pMaxH);
@@ -919,8 +950,17 @@ public partial class GameScr
 		GameCanvas.paintz.paintFrame(popupX, popupY, popupW, popupH, g);
 		if (paintMoney && !isPaintItemDell)
 		{
-			mFont.tahoma_7_white.drawString(g, mResources.XU + ": " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().xu), popupX + 6, popupY + popupH - 16, 0);
-			mFont.tahoma_7_white.drawString(g, mResources.YEN + ": " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().yen), popupX + popupW - 6, popupY + popupH - 16, 1);
+			bool compactMoney = GameCanvas.isPortraitUI() && popupW <= 204;
+			if (compactMoney)
+			{
+				mFont.tahoma_7_white.drawString2(g, mResources.XU + ": " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().xu), popupX + 5, popupY + popupH - 15, 0, 5.6f);
+				mFont.tahoma_7_white.drawString2(g, mResources.YEN + ": " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().yen), popupX + popupW - 5, popupY + popupH - 15, 1, 5.6f);
+			}
+			else
+			{
+				mFont.tahoma_7_white.drawString(g, mResources.XU + ": " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().xu), popupX + 6, popupY + popupH - 16, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.YEN + ": " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().yen), popupX + popupW - 6, popupY + popupH - 16, 1);
+			}
 			if (isPaintTrade)
 			{
 				if (GameCanvas.gameTick % 10 > 4)
@@ -941,6 +981,10 @@ public partial class GameScr
 				{
 					mFont.tahoma_7_yellow.drawString(g, mResources.SELECT_ITEM, popupX + popupW / 2, popupY + popupH - 14, 2);
 				}
+			}
+			else if (compactMoney)
+			{
+				mFont.tahoma_7_yellow.drawString2(g, mResources.LUONG + ": " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().luong), popupX + popupW / 2, popupY + popupH - 15, 2, 5.6f);
 			}
 			else
 			{
@@ -988,7 +1032,14 @@ public partial class GameScr
 				{
 					string dualFooter = "Coin: " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().coin)
 						+ " | CoinGKK: " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().coinGKK);
-					mFont.tahoma_7_yellow.drawString(g, dualFooter, popupX + popupW / 2, popupY + popupH - 18, 2);
+					if (GameCanvas.isPortraitUI() && popupW <= 204)
+					{
+						mFont.tahoma_7_yellow.drawString2(g, dualFooter, popupX + popupW / 2, popupY + popupH - 17, 2, 5.8f);
+					}
+					else
+					{
+						mFont.tahoma_7_yellow.drawString(g, dualFooter, popupX + popupW / 2, popupY + popupH - 18, 2);
+					}
 				}
 				else if (isEventShopBox)
 				{
@@ -1025,6 +1076,134 @@ public partial class GameScr
         }
     }
 
+	private void getUpgradeSlotCoords(out int slot0X, out int slot1X, out int slotY, out int gridX, out int gridY, out int arrowX)
+	{
+		gridY = popupY + 34 + indexSize;
+		slotY = gridY - indexSize - 3;
+		if (GameCanvas.isPortraitUI() && isPaintUpGrade)
+		{
+			gridX = popupX + (popupW - columns * indexSize) / 2;
+			slot0X = popupX + popupW / 2 - indexSize - 14;
+			slot1X = popupX + popupW / 2 + 14;
+			arrowX = popupX + popupW / 2;
+		}
+		else
+		{
+			gridX = popupX + 3;
+			slot0X = popupX + 45;
+			slot1X = popupX + 100;
+			arrowX = slot0X + 43;
+		}
+	}
+
+	private void collectPortraitUpgradeMaterials(MyVector dst)
+	{
+		dst.removeAllElements();
+		Char my = Char.getMyChar();
+		if (my == null || my.arrItemBag == null)
+		{
+			return;
+		}
+		for (int i = 0; i < my.arrItemBag.Length; i++)
+		{
+			Item it = my.arrItemBag[i];
+			if (it != null && it.template != null && (it.template.type == 26 || it.template.type == 28))
+			{
+				dst.addElement(it);
+			}
+		}
+	}
+
+	private bool getPortraitUpgradeMaterialsRect(out int px, out int py, out int pw, out int ph, out int gridX, out int gridY, out int gridW, out int gridH)
+	{
+		px = popupX;
+		pw = popupW;
+		py = popupY + popupH + 3;
+		ph = GameCanvas.getCmdBarY() - 3 - py;
+		gridW = columns * indexSize;
+		gridX = px + (pw - gridW) / 2;
+		gridY = py + 17;
+		gridH = ph - 21;
+		return ph >= 52 && gridH >= indexSize;
+	}
+
+	private void paintPortraitUpgradeMaterials(mGraphics g)
+	{
+		int px, py, pw, ph, gx, gy, gw, gh;
+		if (!getPortraitUpgradeMaterialsRect(out px, out py, out pw, out ph, out gx, out gy, out gw, out gh))
+		{
+			return;
+		}
+		resetTranslate(g);
+		g.setClip(0, -200, GameCanvas.w, 200 + GameCanvas.h);
+		Paint.paintSubFrame(g, px - 1, py - 1, pw + 2, ph + 2, 6);
+		collectPortraitUpgradeMaterials(_portraitUpgMats);
+		int count = _portraitUpgMats.size();
+		mFont.tahoma_7b_yellow.drawString2(g, "Đá & Bảo hiểm (" + count + ")", px + pw / 2, py + 3, mFont.CENTER, 6.2f);
+		Paint.PaintObsidianSubBox(g, gx - 2, gy - 2, gw + 4, gh + 4, 5);
+		if (count <= 0)
+		{
+			mFont.tahoma_7_grey.drawString(g, "Không có đá / bảo hiểm", px + pw / 2, gy + gh / 2 - 5, mFont.CENTER);
+			return;
+		}
+		int totalRows = (count + columns - 1) / columns;
+		scrInfo.setStyle(totalRows, indexSize, gx, gy, gw, gh, true, columns);
+		scrInfo.setClip(g, gx, gy, gw + 2, gh + 2);
+		int firstRow = (indexSize > 0) ? System.Math.Max(0, scrInfo.cmy / indexSize - 1) : 0;
+		int lastRow = (indexSize > 0) ? System.Math.Min(totalRows - 1, (scrInfo.cmy + scrInfo.height) / indexSize + 1) : (totalRows - 1);
+		for (int r = firstRow; r <= lastRow; r++)
+		{
+			for (int c = 0; c < columns; c++)
+			{
+				int idx = r * columns + c;
+				int sx = gx + c * indexSize;
+				int sy = gy + r * indexSize;
+				if (idx < count)
+				{
+					Item it = (Item)_portraitUpgMats.elementAt(idx);
+					Paint.PaintObsidianSlotBg(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, !it.isLock, 4);
+					paintItem(g, it, sx, sy, 0, 1, true);
+					Paint.PaintObsidianSlotBorder(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, !it.isLock, 4);
+					if (it.isLock)
+					{
+						Paint.PaintObsidianLockBadge(g, sx + 1, sy + 1);
+					}
+				}
+				else
+				{
+					Paint.PaintObsidianSlot(g, sx + 1, sy + 1, indexSize - 2, indexSize - 2, false, false, 4);
+				}
+			}
+		}
+		resetTranslate(g);
+		g.setClip(0, -200, GameCanvas.w, 200 + GameCanvas.h);
+	}
+
+	private bool updateKeyPortraitUpgradeMaterials()
+	{
+		int px, py, pw, ph, gx, gy, gw, gh;
+		if (!getPortraitUpgradeMaterialsRect(out px, out py, out pw, out ph, out gx, out gy, out gw, out gh))
+		{
+			return false;
+		}
+		collectPortraitUpgradeMaterials(_portraitUpgMats);
+		int count = _portraitUpgMats.size();
+		if (count <= 0)
+		{
+			return false;
+		}
+		int totalRows = (count + columns - 1) / columns;
+		scrInfo.setStyle(totalRows, indexSize, gx, gy, gw, gh, true, columns);
+		ScrollResult sr = scrInfo.updateKey();
+		if (sr.isFinish && sr.selected >= 0 && sr.selected < count)
+		{
+			Item mat = (Item)_portraitUpgMats.elementAt(sr.selected);
+			addPortraitUpgradeMaterial(mat);
+			return true;
+		}
+		return sr.isDowning || GameCanvas.isPointerHoldIn(px, py, pw, ph);
+	}
+
 	public void paintUpgrade(mGraphics g, string[] titles)
 	{
 		try
@@ -1032,11 +1211,10 @@ public partial class GameScr
 			rows = 3;
 			GameCanvas.paintz.paintFrame(popupX, popupY, popupW, popupH, g);
 			paintTitle(g, titles[indexMenu], titles.Length > 1);
-			xstart = popupX + 3;
-			ystart = popupY + 34 + indexSize;
-			int num = popupX + 45;
-			int num2 = popupX + 100;
-			int num3 = ystart - indexSize - 3;
+			int num, num2, num3, gridX, gridY, arrowX;
+			getUpgradeSlotCoords(out num, out num2, out num3, out gridX, out gridY, out arrowX);
+			xstart = gridX;
+			ystart = gridY;
 			Paint.PaintObsidianSlot(g, num, num3, indexSize, indexSize, false, itemUpGrade != null && !itemUpGrade.isLock, 4);
 			if (itemUpGrade != null)
 			{
@@ -1048,7 +1226,7 @@ public partial class GameScr
 				}
 				mFont.tahoma_7_yellow.drawString(g, "(+" + itemUpGrade.upgrade + ")", num - 5, num3 + indexSize / 2 - 5, mFont.RIGHT);
 			}
-			SmallImage.drawSmallImage(g, 942, num + 43, ystart - 15, 0, StaticObj.VCENTER_HCENTER);
+			SmallImage.drawSmallImage(g, 942, arrowX, ystart - 15, 0, StaticObj.VCENTER_HCENTER);
 			Paint.PaintObsidianSlot(g, num2, num3, indexSize, indexSize, false, itemUpGrade != null && !itemUpGrade.isUpMax() && !itemUpGrade.isLock, 4);
 			if (itemUpGrade != null && !itemUpGrade.isUpMax())
 			{
@@ -1058,7 +1236,7 @@ public partial class GameScr
 				{
 					Paint.PaintObsidianLockBadge(g, num2, num3);
 				}
-				mFont.tahoma_7_yellow.drawString(g, "(+" + (itemUpGrade.upgrade + 1) + ")", num2 + indexSize + 10, num3 + indexSize / 2 - 5, mFont.LEFT);
+				mFont.tahoma_7_yellow.drawString(g, "(+" + (itemUpGrade.upgrade + 1) + ")", num2 + indexSize + (GameCanvas.isPortraitUI() ? 6 : 10), num3 + indexSize / 2 - 5, mFont.LEFT);
 			}
 			if (indexTitle == 1)
 			{
@@ -1232,19 +1410,22 @@ public partial class GameScr
 				int num8 = indexSelect - num7 * columns;
 				Paint.PaintObsidianSlotFocus(g, xstart + num8 * indexSize + 1, ystart + num7 * indexSize + 1, indexSize - 2, indexSize - 2, 4);
 			}
-			if (effUpok == null)
+			if (effUpok != null)
 			{
-				return;
-			}
-			SmallImage.drawSmallImage(g, effUpok.arrEfInfo[indexEff].idImg, num + indexSize / 2 + effUpok.arrEfInfo[indexEff].dx + 1, num3 + indexSize / 2 + 9 + effUpok.arrEfInfo[indexEff].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-			if (GameCanvas.gameTick % 2 == 0)
-			{
-				indexEff++;
-				if (indexEff >= effUpok.arrEfInfo.Length)
+				SmallImage.drawSmallImage(g, effUpok.arrEfInfo[indexEff].idImg, num + indexSize / 2 + effUpok.arrEfInfo[indexEff].dx + 1, num3 + indexSize / 2 + 9 + effUpok.arrEfInfo[indexEff].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+				if (GameCanvas.gameTick % 2 == 0)
 				{
-					indexEff = 0;
-					effUpok = null;
+					indexEff++;
+					if (indexEff >= effUpok.arrEfInfo.Length)
+					{
+						indexEff = 0;
+						effUpok = null;
+					}
 				}
+			}
+			if (GameCanvas.isPortraitUI() && isPaintUpGrade && indexMenu == 0)
+			{
+				paintPortraitUpgradeMaterials(g);
 			}
 		}
 		catch (Exception ex)

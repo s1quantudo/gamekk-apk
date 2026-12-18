@@ -89,27 +89,82 @@ public class ChatTextField : IActionListener
 		isShow = false;
 	}
 
-	public void RecalculateLayout()
+	private bool isPortrait4ChannelMode()
+	{
+		if (!GameCanvas.isPortraitUI() || !isShow)
+		{
+			return false;
+		}
+		if (string.IsNullOrEmpty(to))
+		{
+			return true;
+		}
+		return to.Equals(mResources.PUBLICCHAT[0])
+			|| to.Equals(mResources.GLOBALCHAT[0])
+			|| to.Equals(mResources.CLANCHAT[0])
+			|| to.Equals(mResources.PARTYCHAT[0]);
+	}
+
+	private void getPortraitChatBoxLayout(out int boxX, out int boxY, out int boxW, out int boxH, out int tabY, out int tabH, out int pad)
 	{
 		int cmdY = GameCanvas.getCmdBarY();
-		int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+		int safeL = GameCanvas.getSafeLeftPad();
+		pad = 5;
+		tabH = 18;
+		int tfH = (tfChat != null) ? tfChat.getVisualHeight() : 22;
+		boxX = safeL;
+		boxW = GameCanvas.getVisibleWidth() - safeL - GameCanvas.getSafeRightPad();
+		boxH = pad + tabH + 4 + tfH + pad;
+		boxY = cmdY - boxH - 4;
+		tabY = boxY + pad;
+	}
+
+	private void syncChatRects()
+	{
+		int cmdY = GameCanvas.getCmdBarY();
+		int btnW = GameCanvas.getCmdButtonW();
+		int btnH = GameCanvas.getCmdButtonH();
 		int safeL = GameCanvas.getSafeLeftPad();
 		if (tfChat != null)
 		{
-			tfChat.x = safeL;
-			tfChat.width = GameCanvas.getVisibleWidth() - safeL - GameCanvas.getSafeRightPad();
-			tfChat.y = cmdY - tfChat.getVisualHeight() - 6;
+			if (GameCanvas.isPortraitUI() && (string.IsNullOrEmpty(to)
+				|| to.Equals(mResources.PUBLICCHAT[0])
+				|| to.Equals(mResources.GLOBALCHAT[0])
+				|| to.Equals(mResources.CLANCHAT[0])
+				|| to.Equals(mResources.PARTYCHAT[0])))
+			{
+				int boxX, boxY, boxW, boxH, tabY, tabH, pad;
+				getPortraitChatBoxLayout(out boxX, out boxY, out boxW, out boxH, out tabY, out tabH, out pad);
+				tfChat.x = boxX + pad;
+				tfChat.width = boxW - pad * 2;
+				tfChat.y = tabY + tabH + 4;
+			}
+			else
+			{
+				tfChat.x = safeL;
+				tfChat.width = GameCanvas.getVisibleWidth() - safeL - GameCanvas.getSafeRightPad();
+				tfChat.y = cmdY - tfChat.getVisualHeight() - 6;
+			}
 		}
 		if (left != null)
 		{
 			left.x = safeL;
 			left.y = cmdY;
+			left.w = btnW;
+			left.h = btnH;
 		}
 		if (right != null)
 		{
 			right.x = GameCanvas.getSafeRightX(btnW);
 			right.y = cmdY;
+			right.w = btnW;
+			right.h = btnH;
 		}
+	}
+
+	public void RecalculateLayout()
+	{
+		syncChatRects();
 	}
 
 	public static ChatTextField gI()
@@ -144,30 +199,18 @@ public class ChatTextField : IActionListener
 	public void startChat(IChatable parentScreen, string to)
 	{
 		this.parentScreen = parentScreen;
-		int cmdY = GameCanvas.getCmdBarY();
-		int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
-		int safeL = GameCanvas.getSafeLeftPad();
-		tfChat.x = safeL;
-		tfChat.width = GameCanvas.getVisibleWidth() - safeL - GameCanvas.getSafeRightPad();
-		tfChat.y = cmdY - tfChat.getVisualHeight() - 6;
-		if (left != null)
-		{
-			left.x = safeL;
-			left.y = cmdY;
-		}
+		this.to = string.IsNullOrEmpty(to) ? mResources.PUBLICCHAT[0] : to;
+		syncChatRects();
 		if (right != null)
 		{
-			right.x = GameCanvas.getSafeRightX(btnW);
-			right.y = cmdY;
 			right.caption = mResources.CLOSE;
 		}
-		this.to = to;
 		if (GameCanvas.currentDialog == null)
 		{
 			isShow = true;
 		}
 		tfChat.setText(string.Empty);
-		tfChat.title_Null = to;
+		tfChat.title_Null = this.to;
 		tfChat.clearAll();
 		tfChat.isFocus = true;
 		tfChat.cmdDoneAction = cmdFireChat;
@@ -217,6 +260,34 @@ public class ChatTextField : IActionListener
 	{
 		if (isShow)
 		{
+			if (isPortrait4ChannelMode() && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				int boxX, boxY, boxW, boxH, tabY, tabH, pad;
+				getPortraitChatBoxLayout(out boxX, out boxY, out boxW, out boxH, out tabY, out tabH, out pad);
+				const int gap = 3;
+				int innerW = boxW - pad * 2;
+				int tabW = (innerW - gap * 3) / 4;
+				string[] chTargets = new string[]
+				{
+					mResources.PUBLICCHAT[0],
+					mResources.GLOBALCHAT[0],
+					mResources.CLANCHAT[0],
+					mResources.PARTYCHAT[0]
+				};
+				for (int i = 0; i < 4; i++)
+				{
+					int tx = boxX + pad + i * (tabW + gap);
+					if (GameCanvas.isPointerHoldIn(tx, tabY - 2, tabW, tabH + 4))
+					{
+						to = chTargets[i];
+						tfChat.title_Null = to;
+						Sound.play(Sound.MBClick, 0.45f);
+						GameCanvas.isPointerClick = false;
+						GameCanvas.isPointerJustRelease = false;
+						break;
+					}
+				}
+			}
 			tfChat.update();
 			tfChat.isFocus = true;
 			if (tfChat.justReturnFromTextBox)
@@ -238,6 +309,36 @@ public class ChatTextField : IActionListener
 		g.setClip(0, -200, GameCanvas.w, 200 + GameCanvas.h);
 		if (isShow)
 		{
+			if (isPortrait4ChannelMode())
+			{
+				syncChatRects();
+				int boxX, boxY, boxW, boxH, tabY, tabH, pad;
+				getPortraitChatBoxLayout(out boxX, out boxY, out boxW, out boxH, out tabY, out tabH, out pad);
+				g.fillRoundRectAlpha(boxX, boxY + 1, boxW, boxH, 8, 0x000000, 0.45f);
+				g.fillRoundRectAlpha(boxX, boxY, boxW, boxH, 8, Paint.OBSIDIAN_BG, 0.96f);
+				g.setColor(Paint.OBSIDIAN_GOLD_BORDER);
+				g.drawRoundRect(boxX, boxY, boxW, boxH, 8, 8);
+
+				const int gap = 3;
+				int innerW = boxW - pad * 2;
+				int tabW = (innerW - gap * 3) / 4;
+				string[] chLabels = new string[] { "Công cộng", "Thế giới", "Gia tộc", "Nhóm" };
+				string[] chTargets = new string[]
+				{
+					mResources.PUBLICCHAT[0],
+					mResources.GLOBALCHAT[0],
+					mResources.CLANCHAT[0],
+					mResources.PARTYCHAT[0]
+				};
+				string curTo = string.IsNullOrEmpty(to) ? mResources.PUBLICCHAT[0] : to;
+				for (int i = 0; i < 4; i++)
+				{
+					int tx = boxX + pad + i * (tabW + gap);
+					bool active = curTo.Equals(chTargets[i]);
+					Paint.PaintObsidianButton(g, tx, tabY, tabW, tabH, active, 4);
+					(active ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white).drawStringVCenter(g, chLabels[i], tx + tabW / 2, tabY, tabH, mFont.CENTER);
+				}
+			}
 			tfChat.paint(g);
 		}
 	}

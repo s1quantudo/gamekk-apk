@@ -186,6 +186,29 @@ public static partial class X6Manager
         return tab >= 0 && tab < MAX_TAB && booted[tab];
     }
 
+    public static int GetOpenedTabCount()
+    {
+        int cnt = 0;
+        for (int i = 0; i < MAX_TAB; i++)
+        {
+            if (booted[i]) cnt++;
+        }
+        return cnt;
+    }
+
+    public static int OpenNextAvailableTab()
+    {
+        for (int i = 0; i < MAX_TAB; i++)
+        {
+            if (!booted[i])
+            {
+                SwitchTabFromHotkey(i);
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public static void SwitchTab(int tab)
     {
         RequestSwitchTab(tab);

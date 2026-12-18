@@ -885,12 +885,12 @@ public partial class GameScr
 		int maxBottom;
 		if (GameCanvas.isPortraitUI())
 		{
-			int colX, btnW, btnH, yMenu, yBag, yTray, yMod;
-			getPortraitRightColLayout(out colX, out btnW, out btnH, out yMenu, out yBag, out yTray, out yMod);
-			cardY = yMod + btnH + 5 + VecTime.size() * 18;
-			int skX, skY, skSz;
-			getPortraitSkillSlotRect(0, out skX, out skY, out skSz);
-			maxBottom = skY - 6;
+			int bx, by, bw, bh, mx, my, mw, mh;
+			getPortraitHudBarRect(out bx, out by, out bw, out bh, out mx, out my, out mw, out mh);
+			cardY = my + mh + 3 + VecTime.size() * 18;
+			int btnSz, xTray, yTray, xAuto, yAuto, xMenu, yMenu, xBag, yBag, xMod, yMod, modW, modH;
+			getPortraitBottomHudLayout(out btnSz, out xTray, out yTray, out xAuto, out yAuto, out xMenu, out yMenu, out xBag, out yBag, out xMod, out yMod, out modW, out modH);
+			maxBottom = yMod - 6;
 		}
 		else
 		{

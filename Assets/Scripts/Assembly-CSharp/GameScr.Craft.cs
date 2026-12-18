@@ -400,6 +400,73 @@ public partial class GameScr
 		}
 	}
 
+	private void addPortraitUpgradeMaterial(Item mat)
+	{
+		if (mat == null || mat.template == null || arrItemUpGrade == null)
+		{
+			return;
+		}
+		Item[] bag = Char.getMyChar().arrItemBag;
+		if (bag == null || mat.indexUI < 0 || mat.indexUI >= bag.Length || bag[mat.indexUI] != mat)
+		{
+			return;
+		}
+		int type = mat.template.type;
+		if (type != 26 && type != 28)
+		{
+			return;
+		}
+		if (type == 28)
+		{
+			for (int i = 0; i < arrItemUpGrade.Length; i++)
+			{
+				if (arrItemUpGrade[i] != null && arrItemUpGrade[i].template != null && arrItemUpGrade[i].template.type == 28)
+				{
+					Item prev = arrItemUpGrade[i];
+					bag[mat.indexUI] = null;
+					if (prev.indexUI >= 0 && prev.indexUI < bag.Length)
+					{
+						bag[prev.indexUI] = prev;
+					}
+					arrItemUpGrade[i] = mat;
+					Sound.play(Sound.MBClick, 0.5f);
+					refreshPortraitUpgradeBeginCmd();
+					return;
+				}
+			}
+		}
+		for (int j = 0; j < arrItemUpGrade.Length; j++)
+		{
+			if (arrItemUpGrade[j] == null)
+			{
+				arrItemUpGrade[j] = mat;
+				bag[mat.indexUI] = null;
+				Sound.play(Sound.MBClick, 0.5f);
+				refreshPortraitUpgradeBeginCmd();
+				return;
+			}
+		}
+		GameCanvas.msgdlg.setInfo(mResources.CRYSTAL_FULL, null, new Command(mResources.CLOSE, 2), null);
+		GameCanvas.msgdlg.show();
+	}
+
+	private void refreshPortraitUpgradeBeginCmd()
+	{
+		left = (center = null);
+		updateCommandForUI();
+		if (left == null && itemUpGrade != null && arrItemUpGrade != null)
+		{
+			for (int i = 0; i < arrItemUpGrade.Length; i++)
+			{
+				if (arrItemUpGrade[i] != null)
+				{
+					left = new Command(mResources.BEGIN, 110981);
+					break;
+				}
+			}
+		}
+	}
+
 	private void actItemUpgradeMoveOut()
 	{
 		Item item = getItemFocus(10);

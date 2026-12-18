@@ -818,6 +818,11 @@ public partial class GameScr
 			}
 			isPaintItemInfo = false;
 			scrMain.clear();
+			scrInfo.clear();
+			if (GameCanvas.isPortraitUI())
+			{
+				setPopupSize(FRAME_L_W, FRAME_L_H);
+			}
 		}
 		if (isPaintItemInfo)
 		{
@@ -1461,6 +1466,10 @@ public partial class GameScr
 		{
 			if (indexMenu == 0)
 			{
+				if (GameCanvas.isPortraitUI() && isPaintUpGrade && updateKeyPortraitUpgradeMaterials())
+				{
+					return;
+				}
 				doTouchUpgrade();
 			}
 			else
@@ -1972,9 +1981,8 @@ public partial class GameScr
 
 	private void doTouchUpgrade()
 	{
-		int x = popupX + 45;
-		int y = popupY + 32;
-		int x2 = popupX + 100;
+		int x, x2, y, gridX, gridY, arrowX;
+		getUpgradeSlotCoords(out x, out x2, out y, out gridX, out gridY, out arrowX);
 		if (!GameCanvas.isPointerJustRelease)
 		{
 			return;
@@ -2004,7 +2012,14 @@ public partial class GameScr
 				}
 			}
 		}
-		if (GameCanvas.isPointerHoldIn(popupX, popupY + 2 * Hitem + 5, popupW, popupH - Hitem * 3))
+		if (GameCanvas.isPortraitUI() && isPaintUpGrade)
+		{
+			if (GameCanvas.isPointerHoldIn(gridX, gridY, columns * indexSize, 3 * indexSize))
+			{
+				indexPointer(gridX, gridY, 6, 3, 2);
+			}
+		}
+		else if (GameCanvas.isPointerHoldIn(popupX, popupY + 2 * Hitem + 5, popupW, popupH - Hitem * 3))
 		{
 			indexPointer(popupX, popupY + 2 * Hitem + 5, 6, 3, 2);
 		}

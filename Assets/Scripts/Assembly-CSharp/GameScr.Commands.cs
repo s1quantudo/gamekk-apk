@@ -1872,6 +1872,12 @@ public partial class GameScr
 			}
 			break;
 		}
+		case 19901:
+			if (p is string modLbl)
+			{
+				handleCustomMenuClick(modLbl);
+			}
+			break;
 		case 1511:
 			empty = GameCanvas.inputDlg.tfInput.getText();
 			GameCanvas.endDlg();

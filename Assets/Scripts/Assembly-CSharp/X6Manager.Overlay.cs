@@ -385,6 +385,8 @@ public static partial class X6Manager
     private static string _toastMsg = string.Empty;
     private static double _toastUntil = 0d;
     private static GUIStyle _toastStyle;
+    private static GUIStyle _topTabNumStyle;
+    private static GUIStyle _topTabAddStyle;
 
     private static void ShowTabToast(int tab, bool openingNew)
     {
@@ -434,7 +436,7 @@ public static partial class X6Manager
         float w = Mathf.Min(Screen.width - 24f, sz.x + padX * 2f);
         float h = sz.y + padY * 2f;
         float x = (Screen.width - w) * 0.5f;
-        float y = Mathf.Max(8f, 10f * z);
+        float y = J2meKeypadOverlay.GameViewportTopPx + Mathf.Max(8f, 8f * z);
         Rect r = new Rect(x, y, w, h);
         float rad = h * 0.48f;
         DrawRoundFill(new Rect(r.x, r.y + 2f, r.width, r.height), new Color(0f, 0f, 0f, 0.45f), rad);
@@ -494,9 +496,160 @@ public static partial class X6Manager
         return true;
     }
 
+    private static float SkipCutoutOverlapX(float curX, float rectW, float rectY, float rectH, float gap)
+    {
+        Rect[] cutouts = Screen.cutouts;
+        if (cutouts == null || cutouts.Length == 0) return curX;
+        int sh = Screen.height;
+        for (int c = 0; c < cutouts.Length; c++)
+        {
+            Rect cr = cutouts[c];
+            if (cr.width <= 0f || cr.height <= 0f) continue;
+            // Convert Unity bottom-left cutout rect to IMGUI top-left coords
+            float cgTop = sh - cr.yMax;
+            float cgBot = sh - cr.yMin;
+            bool yOverlap = (rectY < cgBot + 2f) && (rectY + rectH > cgTop - 2f);
+            bool xOverlap = (curX < cr.xMax + gap * 0.5f) && (curX + rectW > cr.xMin - gap * 0.5f);
+            if (yOverlap && xOverlap)
+            {
+                curX = cr.xMax + gap;
+            }
+        }
+        return curX;
+    }
+
+    private static bool DrawPortraitTopTabBar(Event ev, bool isRepaint, bool isMouse)
+    {
+        int barH = J2meKeypadOverlay.GameViewportTopPx;
+        if (barH <= 0) return false;
+        EnsureGuiStyle();
+
+        int sw = Screen.width;
+        bool eaten = false;
+
+        // Nền kín hoàn toàn (không trong suốt) vùng né tai thỏ / đục lỗ
+        if (isRepaint)
+        {
+            DrawRoundFill(new Rect(0f, 0f, sw, barH), new Color(0.085f, 0.055f, 0.062f, 1.00f), 0f);
+            DrawRoundFill(new Rect(0f, barH * 0.45f, sw, barH * 0.55f), new Color(0.115f, 0.072f, 0.078f, 1.00f), 0f);
+            float seamH = Mathf.Clamp(barH * 0.04f, 1.8f, 3.2f);
+            DrawRoundFill(new Rect(0f, barH - seamH, sw, seamH), new Color(0.66f, 0.37f, 0.21f, 0.96f), 0f);
+        }
+
+        // Các hình chữ nhật ĐỨNG biểu hiện cho các tab đã mở + dấu '+' bên phải tab cuối (ẩn khi đủ 9 tab)
+        float rectH = Mathf.Clamp(barH * 0.72f, 26f, 82f);
+        float rectW = Mathf.Clamp(rectH * 0.72f, 18f, 58f);
+        float gap = Mathf.Clamp(rectW * 0.22f, 4f, 14f);
+        float padL = Mathf.Clamp(sw * 0.02f, 8f, 24f);
+        float rectY = Mathf.Max(2f, barH - rectH - Mathf.Clamp(barH * 0.10f, 3f, 8f));
+        float rad = Mathf.Clamp(rectW * 0.16f, 3f, 8f);
+
+        if (_topTabNumStyle == null)
+        {
+            _topTabNumStyle = new GUIStyle(GUI.skin.label);
+            _topTabNumStyle.alignment = TextAnchor.MiddleCenter;
+            _topTabNumStyle.fontStyle = FontStyle.Bold;
+            _topTabNumStyle.clipping = TextClipping.Overflow;
+        }
+        _topTabNumStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(rectW * 0.52f), 11, 30);
+
+        if (_topTabAddStyle == null)
+        {
+            _topTabAddStyle = new GUIStyle(GUI.skin.label);
+            _topTabAddStyle.alignment = TextAnchor.MiddleCenter;
+            _topTabAddStyle.fontStyle = FontStyle.Bold;
+            _topTabAddStyle.clipping = TextClipping.Overflow;
+        }
+        _topTabAddStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(rectW * 0.72f), 14, 38);
+
+        int openedCount = 0;
+        float curX = padL;
+        for (int i = 0; i < MAX_TAB; i++)
+        {
+            if (!booted[i]) continue;
+            openedCount++;
+            curX = SkipCutoutOverlapX(curX, rectW, rectY, rectH, gap);
+            if (curX + rectW > sw - 4f) break;
+
+            Rect r = new Rect(curX, rectY, rectW, rectH);
+            if (isMouse && Clicked(r))
+            {
+                SwitchTabFromHotkey(i);
+                consumeTouchUntilRelease = true;
+                eaten = true;
+            }
+
+            if (isRepaint)
+            {
+                bool isActive = (i == currentTab);
+                bool isOnline = IsTabOnline(i);
+                Color bg = isActive
+                    ? new Color(0.68f, 0.19f, 0.10f, 0.98f)
+                    : (isOnline ? new Color(0.09f, 0.24f, 0.19f, 0.96f) : new Color(0.18f, 0.14f, 0.11f, 0.95f));
+                Color bd = isActive
+                    ? new Color(1.00f, 0.87f, 0.44f, 1.00f)
+                    : (isOnline ? new Color(0.26f, 0.72f, 0.54f, 0.90f) : new Color(0.66f, 0.52f, 0.34f, 0.85f));
+                float bw = isActive ? Mathf.Max(1.6f, rectW * 0.055f) : Mathf.Max(1.1f, rectW * 0.038f);
+                DrawRoundFill(r, bg, rad);
+                DrawRoundBorder(r, bd, bw, rad);
+
+                _topTabNumStyle.normal.textColor = isActive
+                    ? new Color(1.00f, 0.96f, 0.82f, 1f)
+                    : new Color(0.84f, 0.96f, 0.90f, 0.96f);
+                Rect lblR = new Rect(r.x, r.y, r.width, r.height * 0.78f);
+                GUI.Label(lblR, (i + 1).ToString(), _topTabNumStyle);
+
+                // Tiny status dot at bottom center of standing rectangle
+                float dotSz = Mathf.Clamp(rectW * 0.18f, 3f, 8f);
+                Rect dotR = new Rect(r.x + (r.width - dotSz) * 0.5f, r.yMax - dotSz - Mathf.Max(2f, rectH * 0.09f), dotSz, dotSz);
+                Color dotCol = isActive
+                    ? new Color(1f, 0.89f, 0.42f, 1f)
+                    : (isOnline ? new Color(0.32f, 0.95f, 0.62f, 1f) : new Color(0.88f, 0.65f, 0.28f, 0.85f));
+                DrawRoundFill(dotR, dotCol, dotSz * 0.5f);
+            }
+
+            curX += rectW + gap;
+        }
+
+        // Bên phải tab cuối cùng có dấu '+' để thêm tab mới; đủ 9 tab thì ẩn dấu '+'
+        if (openedCount < MAX_TAB)
+        {
+            curX = SkipCutoutOverlapX(curX, rectW, rectY, rectH, gap);
+            if (curX + rectW <= sw - 4f)
+            {
+                Rect addR = new Rect(curX, rectY, rectW, rectH);
+                if (isMouse && Clicked(addR))
+                {
+                    OpenNextAvailableTab();
+                    consumeTouchUntilRelease = true;
+                    eaten = true;
+                }
+                if (isRepaint)
+                {
+                    DrawRoundFill(addR, new Color(0.17f, 0.11f, 0.09f, 0.96f), rad);
+                    DrawRoundBorder(addR, new Color(0.82f, 0.60f, 0.30f, 0.92f), Mathf.Max(1.2f, rectW * 0.04f), rad);
+                    _topTabAddStyle.normal.textColor = new Color(1.00f, 0.88f, 0.48f, 1f);
+                    GUI.Label(addR, "+", _topTabAddStyle);
+                }
+            }
+        }
+
+        if (!eaten && isMouse && ev.type == EventType.MouseDown && ev.mousePosition.y < barH)
+        {
+            consumeTouchUntilRelease = true;
+            ev.Use();
+            eaten = true;
+        }
+        return eaten;
+    }
+
     public static bool IsGuiPointOnOverlay(float mx, float my)
     {
-        if (!mainBooted || TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing || J2meKeypadOverlay.IsActive) return false;
+        if (!mainBooted || TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
+        if (J2meKeypadOverlay.IsActive)
+        {
+            return J2meKeypadOverlay.GameViewportTopPx > 0 && my < J2meKeypadOverlay.GameViewportTopPx;
+        }
         Vector2 pos = new Vector2(mx, my);
         if (GetTabButtonRect().Contains(pos)) return true;
         if (showPanel && GetTabPanelRect().Contains(pos)) return true;
@@ -505,14 +658,19 @@ public static partial class X6Manager
 
     public static bool IsUnityPointerOnOverlay()
     {
-        if (!mainBooted || J2meKeypadOverlay.IsActive) return false;
+        if (!mainBooted) return false;
         Vector3 mp = Input.mousePosition;
         return IsGuiPointOnOverlay(mp.x, Screen.height - mp.y);
     }
 
     public static bool ShouldBlockGamePointer()
     {
-        if (!mainBooted || J2meKeypadOverlay.IsActive) return false;
+        if (!mainBooted) return false;
+        if (TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
+        if (J2meKeypadOverlay.IsActive)
+        {
+            return IsUnityPointerOnOverlay();
+        }
         if (TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
         bool downNow = Input.GetMouseButtonDown(0);
         bool heldNow = Input.GetMouseButton(0);
@@ -638,21 +796,22 @@ public static partial class X6Manager
         if (TouchKeyLayout.IsEditing || J2meKeypadOverlay.IsEditing) return false;
         Event ev = Event.current;
         if (ev == null) return false;
-        // Màn dọc: bỏ nút X6 Tab (dùng giữ * + 1..9 để mở/chuyển 9 tab), chỉ hiện toast chuyển tab gọn
-        if (J2meKeypadOverlay.IsActive)
-        {
-            showPanel = false;
-            if (ev.type == EventType.Repaint)
-            {
-                DrawPortraitTabToast();
-            }
-            return false;
-        }
         bool isRepaint = (ev.type == EventType.Repaint);
         bool isMouse = (ev.type == EventType.MouseDown || ev.type == EventType.MouseDrag || ev.type == EventType.MouseUp);
         if (!isRepaint && !isMouse) return false;
-
         if (isRepaint) EnsureGuiStyle();
+
+        // Màn dọc: vùng né đục lỗ phía trên hiển thị thanh Tab hình chữ nhật đứng + dấu '+' (ẩn khi đủ 9 tab)
+        if (J2meKeypadOverlay.IsActive)
+        {
+            showPanel = false;
+            bool barEaten = DrawPortraitTopTabBar(ev, isRepaint, isMouse);
+            if (isRepaint)
+            {
+                DrawPortraitTabToast();
+            }
+            return barEaten;
+        }
 
         bool eaten = false;
         int z = GetUiScale();

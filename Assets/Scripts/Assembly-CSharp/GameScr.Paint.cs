@@ -13,9 +13,9 @@ public partial class GameScr
 		int baseY = hMiniMap + 15;
 		if (GameCanvas.isPortraitUI())
 		{
-			int colX, btnW, btnH, yMenu, yBag, yTray, yMod;
-			getPortraitRightColLayout(out colX, out btnW, out btnH, out yMenu, out yBag, out yTray, out yMod);
-			baseY = yMod + btnH + 5;
+			int bx, by, bw, bh, mx, my, mw, mh;
+			getPortraitHudBarRect(out bx, out by, out bw, out bh, out mx, out my, out mw, out mh);
+			baseY = my + mh + 3;
 		}
 		for (int i = 0; i < VecTime.size(); i++)
 		{

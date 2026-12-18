@@ -237,12 +237,14 @@ public static class J2meKeypadOverlay
     private static readonly int[] _nextFingerKeys = new int[MAX_FINGERS];
     private static readonly int[] _nextHoldCount = new int[KEY_COUNT];
 
-    // Hold '*' + digit '1'..'9' -> switch/open Tab 1..Tab 9
+    // Hold '*' >= 0.5s + digit '1'..'9' -> switch/open Tab 1..Tab 9
     private const int KEY_STAR_IDX = 1;
+    private const double STAR_HOLD_ACTIVATE_SEC = 0.50d;
+    private static bool _starComboActive;
     private static bool _starComboConsumed;
     private static double _starDownTime;
-    private static bool _starHintShown;
     private static readonly bool[] _digitSuppressed = new bool[KEY_COUNT];
+    private static GUIStyle _tabCornerStyle;
 
     private static int GetDigitTabIndex(int keyIdx)
     {
@@ -416,10 +418,12 @@ public static class J2meKeypadOverlay
             return;
         }
 
-        // Không né đục lỗ phía trên: cho khung game tràn lên kịch trần (y = 0)
-        int topInset = 0;
+        // Vùng né tai thỏ / đục lỗ phía trên -> làm thanh Tab nền kín (hình chữ nhật đứng + dấu cộng)
+        int rawTopInset = Mathf.Max(0, Mathf.RoundToInt(sh - sa.yMax));
+        int minTopBar = Mathf.Clamp(Mathf.RoundToInt(zoom * 24f), 48, 128);
+        int topInset = Mathf.Max(rawTopInset, minTopBar);
         int bottomInset = Mathf.Max(0, Mathf.RoundToInt(sa.yMin));
-        int usableH = Mathf.Max(200, sh - bottomInset);
+        int usableH = Mathf.Max(200, sh - topInset - bottomInset);
 
         int rawVpH = Mathf.RoundToInt(usableH * VIEWPORT_USABLE_RATIO);
         int minVpH = Mathf.RoundToInt(usableH * 0.54f);
@@ -509,8 +513,8 @@ public static class J2meKeypadOverlay
             _fingerIds[i] = -1;
             _fingerKeyIdx[i] = -1;
         }
+        _starComboActive = false;
         _starComboConsumed = false;
-        _starHintShown = false;
         for (int k = 0; k < KEY_COUNT; k++)
         {
             _keyHoldCount[k] = 0;
@@ -628,27 +632,27 @@ public static class J2meKeypadOverlay
             }
         }
 
-        // 1. Xử lý phím '*' trước để biết đang giữ '*' kết hợp phím số 1..9 hay bấm '*' đơn lẻ
+        // 1. Xử lý phím '*': giữ đủ 0.5s mới kích hoạt chế độ chọn Tab1..Tab9
         bool starNowDown = _nextHoldCount[KEY_STAR_IDX] > 0;
         bool starWasDown = _keyIsDown[KEY_STAR_IDX];
         _keyHoldCount[KEY_STAR_IDX] = _nextHoldCount[KEY_STAR_IDX];
         if (starNowDown && !starWasDown)
         {
             _keyIsDown[KEY_STAR_IDX] = true;
+            _starComboActive = false;
             _starComboConsumed = false;
-            _starHintShown = false;
             _starDownTime = Time.realtimeSinceStartupAsDouble;
         }
-        else if (starNowDown && starWasDown && !_starComboConsumed && !_starHintShown)
+        else if (starNowDown && starWasDown && !_starComboActive)
         {
-            if (Time.realtimeSinceStartupAsDouble - _starDownTime >= 0.28d)
+            if (Time.realtimeSinceStartupAsDouble - _starDownTime >= STAR_HOLD_ACTIVATE_SEC)
             {
-                _starHintShown = true;
-                X6Manager.ShowHintToast("Giữ * + 1..9 để chuyển Tab", 0.95d);
+                _starComboActive = true;
+                X6Manager.ShowHintToast("Chọn phím 1..9 để mở Tab1–Tab9", 1.0d);
             }
         }
 
-        // 2. Xử lý tất cả các phím còn lại (nếu đang giữ '*' + bấm 1..9 => mở/chuyển Tab 1..9)
+        // 2. Xử lý tất cả các phím còn lại (chỉ kích hoạt chuyển Tab khi đã giữ '*' >= 0.5s)
         for (int k = 0; k < KEY_COUNT; k++)
         {
             if (k == KEY_STAR_IDX) continue;
@@ -659,7 +663,7 @@ public static class J2meKeypadOverlay
             {
                 _keyIsDown[k] = true;
                 int digitTab = GetDigitTabIndex(k);
-                if (starNowDown && digitTab >= 0)
+                if (starNowDown && _starComboActive && digitTab >= 0)
                 {
                     _digitSuppressed[k] = true;
                     _starComboConsumed = true;
@@ -685,14 +689,15 @@ public static class J2meKeypadOverlay
             }
         }
 
-        // 3. Nhả phím '*': nếu chưa dùng combo với phím số thì gửi phím '*' bình thường vào game
+        // 3. Nhả phím '*': nếu nhả trước 0.5s (chưa kích hoạt chế độ Tab) thì gửi phím '*' bình thường vào game
         if (!starNowDown && starWasDown)
         {
             _keyIsDown[KEY_STAR_IDX] = false;
+            bool wasActive = _starComboActive;
             bool consumed = _starComboConsumed;
+            _starComboActive = false;
             _starComboConsumed = false;
-            _starHintShown = false;
-            if (!consumed)
+            if (!wasActive && !consumed)
             {
                 X6Manager.KeyPressed(KeyDefs[KEY_STAR_IDX].KeyCode);
                 X6Manager.KeyReleased(KeyDefs[KEY_STAR_IDX].KeyCode);
@@ -1624,9 +1629,9 @@ public static class J2meKeypadOverlay
             GUI.color = new Color(1f, 1f, 1f, _keypadOpacity);
             GUI.DrawTexture(drawR, faceTex, ScaleMode.StretchToFill, true);
 
-            // Golden selection highlight in Edit Mode OR Hold-'*' Tab Picker mode
+            // Golden selection highlight in Edit Mode OR Hold-'*' (>= 0.5s) Tab Picker mode
             int digitTab = GetDigitTabIndex(i);
-            bool starMode = !IsEditing && _keyIsDown[KEY_STAR_IDX];
+            bool starMode = !IsEditing && _keyIsDown[KEY_STAR_IDX] && _starComboActive;
             bool starDigitActive = starMode && digitTab >= 0 && digitTab == X6Manager.currentTab;
             if (selected || starDigitActive)
             {
@@ -1664,19 +1669,27 @@ public static class J2meKeypadOverlay
                 GUI.Label(drawR, def.SubLabel, _subLabelStyle);
             }
 
-            // Hiển thị nhãn T1..T9 & chấm xanh tab đã mở khi giữ phím '*'
+            // Hiện chữ nhỏ gọn Tab1..Tab9 ở góc trên-phải mỗi phím số sau khi giữ '*' đủ 0.5s
             if (starMode && digitTab >= 0)
             {
-                float badgeW = Mathf.Clamp(34f * uiScale, 20f, 44f);
-                float badgeH = Mathf.Clamp(20f * uiScale, 13f, 26f);
-                Rect badgeR = new Rect(drawR.xMax - badgeW - 4f * uiScale, drawR.y + 4f * uiScale, badgeW, badgeH);
+                if (_tabCornerStyle == null)
+                {
+                    _tabCornerStyle = new GUIStyle(GUI.skin.label);
+                    _tabCornerStyle.alignment = TextAnchor.MiddleCenter;
+                    _tabCornerStyle.fontStyle = FontStyle.Bold;
+                    _tabCornerStyle.clipping = TextClipping.Overflow;
+                }
+                _tabCornerStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(baseDim * 0.145f), 9, 20);
+                float badgeW = Mathf.Clamp(drawR.width * 0.42f, 30f, 66f);
+                float badgeH = Mathf.Clamp(_tabCornerStyle.fontSize + 6f, 14f, 26f);
+                Rect badgeR = new Rect(drawR.xMax - badgeW - 3f * uiScale, drawR.y + 3f * uiScale, badgeW, badgeH);
                 Color badgeBg = starDigitActive
                     ? new Color(0.76f, 0.24f, 0.10f, 0.95f)
                     : (X6Manager.IsTabBooted(digitTab) ? new Color(0.10f, 0.42f, 0.28f, 0.92f) : new Color(0.18f, 0.12f, 0.12f, 0.88f));
-                DrawRectFill(badgeR, badgeBg, 4f);
-                DrawRectBorder(badgeR, new Color(1f, 0.82f, 0.40f, 0.92f), 1.1f, 4f);
-                _tagStyle.normal.textColor = new Color(1f, 0.94f, 0.74f, 1f);
-                GUI.Label(badgeR, "T" + (digitTab + 1), _tagStyle);
+                DrawRectFill(badgeR, badgeBg, 3f);
+                DrawRectBorder(badgeR, new Color(1f, 0.82f, 0.40f, 0.90f), 1.0f, 3f);
+                _tabCornerStyle.normal.textColor = new Color(1f, 0.94f, 0.74f, 1f);
+                GUI.Label(badgeR, "Tab" + (digitTab + 1), _tabCornerStyle);
             }
         }
 

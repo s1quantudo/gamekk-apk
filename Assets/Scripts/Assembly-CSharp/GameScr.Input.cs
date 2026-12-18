@@ -1241,13 +1241,13 @@ public partial class GameScr
 			}
 		}
 
-		// 2. Cột 4 nút dọc cạnh phải dưới MiniMap: Menu, H.Trang, 10 Tab, Mod (bỏ Chat vì có phím 0)
-		int colX, btnW, btnH, yMenu, yBag, yTray, yMod;
-		getPortraitRightColLayout(out colX, out btnW, out btnH, out yMenu, out yBag, out yTray, out yMod);
+		// 2. Cụm 4 icon góc dưới-trái: Hàng trên [10 Tab][Auto] | Hàng dưới đáy [Menu][Túi đồ] + Góc dưới-phải [Mod]
+		int btnSz, xTray, yTray, xAuto, yAuto, xMenu, yMenu, xBag, yBag, xMod, yMod, modW, modH;
+		getPortraitBottomHudLayout(out btnSz, out xTray, out yTray, out xAuto, out yAuto, out xMenu, out yMenu, out xBag, out yBag, out xMod, out yMod, out modW, out modH);
 
 		if (isPaintGridMenu)
 		{
-			if (GameCanvas.isPointerHoldIn(colX - 2, yTray - 1, btnW + 4, btnH + 2))
+			if (GameCanvas.isPointerHoldIn(xTray - 2, yTray - 2, btnSz + 4, btnSz + 4))
 			{
 				flag = true;
 				mScreen.keyTouch = 22;
@@ -1255,7 +1255,7 @@ public partial class GameScr
 				{
 					Sound.play(Sound.MBClick, 0.5f);
 					isExpandTopGrid = !isExpandTopGrid;
-					if (isExpandTopGrid) isMenuCustomOpen = false;
+					isMenuCustomOpen = false;
 					GameCanvas.isPointerJustRelease = false;
 					GameCanvas.isPointerClick = false;
 					return;
@@ -1344,63 +1344,45 @@ public partial class GameScr
 			isExpandTopGrid = false;
 		}
 
-		// Menu con của Mod (hiện ngay bên TRÁI cột nút phải)
-		if (isMenuCustomOpen)
-		{
-			MyVector vLabels = getCustomMenuLabels();
-			int subW = 58;
-			int subH = 18;
-			int subGap = 2;
-			int totalH = vLabels.size() * (subH + subGap);
-			int skX, skY, skSz;
-			getPortraitSkillSlotRect(0, out skX, out skY, out skSz);
-			int subX = System.Math.Max(4, colX - subW - 4);
-			int subY0 = yMod;
-			if (subY0 + totalH > skY - 4)
-			{
-				subY0 = System.Math.Max(4, skY - 4 - totalH);
-			}
-			for (int i = 0; i < vLabels.size(); i++)
-			{
-				string label = (string)vLabels.elementAt(i);
-				int subY = subY0 + i * (subH + subGap);
-				if (GameCanvas.isPointerHoldIn(subX - 2, subY, subW + 4, subH))
-				{
-					flag = true;
-					if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-					{
-						Sound.play(Sound.MBClick, 0.5f);
-						handleCustomMenuClick(label);
-						GameCanvas.isPointerJustRelease = false;
-						GameCanvas.isPointerClick = false;
-						return;
-					}
-				}
-			}
-		}
-
-		// Nút Mod
-		if (GameCanvas.isPointerHoldIn(colX - 2, yMod - 1, btnW + 4, btnH + 2))
+		// Icon Auto nhanh (hàng trên bên phải 10 Tab)
+		if (GameCanvas.isPointerHoldIn(xAuto - 2, yAuto - 2, btnSz + 4, btnSz + 4))
 		{
 			flag = true;
-			mScreen.keyTouch = 15;
 			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
 			{
+				isExpandTopGrid = false;
+				isMenuCustomOpen = false;
+				bool isAnyAutoActive = IsAutoActiveState();
+				if (isAnyAutoActive)
+				{
+					if (IsRootTab()) Handle.Abort();
+					auto = 0;
+					isTudanh = false;
+					ChatPopup.addChatPopupMultiLine("[NSO] Tắt Auto", 1000, Char.getMyChar());
+				}
+				else
+				{
+					if (IsRootTab())
+					{
+						Handle.TS(-1);
+						ChatPopup.addChatPopupMultiLine("[NSO] Bật Tàn Sát", 1000, Char.getMyChar());
+					}
+					else
+					{
+						auto = 1;
+						lockAutoMove = false;
+						ChatPopup.addChatPopupMultiLine("[NSO] Bật Auto", 1000, Char.getMyChar());
+					}
+				}
 				Sound.play(Sound.MBClick, 0.5f);
-				isMenuCustomOpen = !isMenuCustomOpen;
-				if (isMenuCustomOpen) isExpandTopGrid = false;
 				GameCanvas.isPointerJustRelease = false;
 				GameCanvas.isPointerClick = false;
 				return;
 			}
 		}
-		if (isMenuCustomOpen && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease && !flag)
-		{
-			isMenuCustomOpen = false;
-		}
 
-		// Nút Menu
-		if (GameCanvas.isPointerHoldIn(colX - 2, yMenu - 1, btnW + 4, btnH + 2))
+		// Icon Menu (dưới đáy góc trái) -> mở Menu ngang bản 40
+		if (GameCanvas.isPointerHoldIn(xMenu - 2, yMenu - 2, btnSz + 4, btnSz + 4))
 		{
 			flag = true;
 			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
@@ -1415,8 +1397,8 @@ public partial class GameScr
 			}
 		}
 
-		// Nút Hành trang
-		if (GameCanvas.isPointerHoldIn(colX - 2, yBag - 1, btnW + 4, btnH + 2))
+		// Icon Túi đồ / Hành trang (bên phải Menu)
+		if (GameCanvas.isPointerHoldIn(xBag - 2, yBag - 2, btnSz + 4, btnSz + 4))
 		{
 			flag = true;
 			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
@@ -1425,6 +1407,21 @@ public partial class GameScr
 				isExpandTopGrid = false;
 				isMenuCustomOpen = false;
 				doBag();
+				GameCanvas.isPointerJustRelease = false;
+				GameCanvas.isPointerClick = false;
+				return;
+			}
+		}
+
+		// Nút Mod (góc dưới-phải) -> mở Menu ngang từng mục giống F1 / Menu bản 40
+		if (GameCanvas.isPointerHoldIn(xMod - 2, yMod - 2, modW + 4, modH + 4))
+		{
+			flag = true;
+			mScreen.keyTouch = 15;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				openPortraitModMenu();
 				GameCanvas.isPointerJustRelease = false;
 				GameCanvas.isPointerClick = false;
 				return;
