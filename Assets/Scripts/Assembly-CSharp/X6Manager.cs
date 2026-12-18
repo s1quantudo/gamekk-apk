@@ -31,6 +31,7 @@ public static partial class X6Manager
     private static bool showPanel;
     private static int logicTick;
     private static int pendingSwitchTab = -1;
+    private static int pendingCloseTab = -1;
     public static bool IsResetting { get; private set; }
 
     private static readonly string[] SharedDisplayKeys = new string[]
@@ -222,6 +223,20 @@ public static partial class X6Manager
         ShowTabToast(tab, openingNew);
     }
 
+    public static bool RequestCloseActiveTab()
+    {
+        if (!mainBooted) return false;
+        int tab = currentTab;
+        if (tab <= 0 || tab >= MAX_TAB || !booted[tab])
+        {
+            ShowHintToast("Tab 1 là tab gốc, không thể đóng");
+            return false;
+        }
+        pendingCloseTab = tab;
+        showPanel = false;
+        return true;
+    }
+
     private static void RequestSwitchTab(int tab)
     {
         if (tab < 0 || tab >= MAX_TAB) return;
@@ -231,6 +246,48 @@ public static partial class X6Manager
 
     private static void ProcessPendingSwitch()
     {
+        if (pendingCloseTab >= 0)
+        {
+            int closeTab = pendingCloseTab;
+            pendingCloseTab = -1;
+            if (closeTab > 0 && closeTab < MAX_TAB && booted[closeTab])
+            {
+                ClearTabPointerState(closeTab);
+                try
+                {
+                    using (GameContext.Enter(Tabs[closeTab]))
+                    {
+                        GameScr.auto = 0;
+                        GameScr.isTudanh = false;
+                        Session_ME.suppressAutoReconnectOnce = true;
+                        Session_ME.isRelogin = false;
+                        Session_ME.huyLock();
+                        Session_ME.gI().close();
+                    }
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError("X6 close tab " + (closeTab + 1) + " error: " + e);
+                }
+                booted[closeTab] = false;
+                Tabs[closeTab] = new GameContext(closeTab);
+                if (currentTab == closeTab)
+                {
+                    int nextTab = 0;
+                    for (int k = closeTab - 1; k >= 0; k--)
+                    {
+                        if (booted[k])
+                        {
+                            nextTab = k;
+                            break;
+                        }
+                    }
+                    currentTab = nextTab;
+                    ClearTabPointerState(currentTab);
+                    ShowHintToast("Đã đóng Tab " + (closeTab + 1) + " → Tab " + (nextTab + 1));
+                }
+            }
+        }
         if (pendingSwitchTab < 0) return;
         int tab = pendingSwitchTab;
         pendingSwitchTab = -1;

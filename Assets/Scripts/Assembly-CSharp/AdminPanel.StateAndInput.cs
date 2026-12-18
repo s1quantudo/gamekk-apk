@@ -505,6 +505,18 @@ public partial class AdminPanel
 		py = GameScr.popupY;
 		pw = GameScr.popupW;
 		ph = GameScr.popupH;
+		if (GameCanvas.isPortraitUI())
+		{
+			lx = px + 6;
+			ly = py + 14;
+			tabW = global::System.Math.Max(60, (pw - 12 - 6) / 3);
+			sepX = ly + 40; // Top tabs bottom Y in Portrait
+			vx = px + 6;
+			vy = sepX + 4;
+			vw = global::System.Math.Max(140, pw - 12);
+			vh = System.Math.Max(100, (py + ph - 6) - vy);
+			return;
+		}
 		tabW = pw < 220 ? global::System.Math.Max(26, pw / 3 - 8) : 72;
 		lx = px + 6;
 		ly = py + 14;
@@ -530,13 +542,15 @@ public partial class AdminPanel
 		int px, py, pw, ph, lx, ly, tabW, sepX, vx, vy, vw, vh;
 		GetLayout(out px, out py, out pw, out ph, out lx, out ly, out tabW, out sepX, out vx, out vy, out vw, out vh);
 
-		// 1. Cột trái: 6 Tab điều hướng
-		int tabStep = ph < 185 ? global::System.Math.Max(14, (ph - 43) / 6) : 24;
-		int tabH = tabStep - 2;
+		// 1. 6 Tab điều hướng (lưới 2x3 phía trên ở màn dọc, cột trái ở màn ngang)
+		bool port = GameCanvas.isPortraitUI();
+		int tabStep = port ? 20 : (ph < 185 ? global::System.Math.Max(14, (ph - 43) / 6) : 24);
+		int tabH = port ? 18 : (tabStep - 2);
 		for (int i = 0; i < TAB_TITLES.Length; i++)
 		{
-			int ty = ly + i * tabStep;
-			if (IsTap(lx, ty, tabW, tabH))
+			int tx = port ? (lx + (i % 3) * (tabW + 3)) : lx;
+			int ty = port ? (ly + (i / 3) * tabStep) : (ly + i * tabStep);
+			if (IsTap(tx, ty, tabW, tabH))
 			{
 				if (_selectedTab != i)
 				{
@@ -560,8 +574,9 @@ public partial class AdminPanel
 			}
 		}
 
-		// 2. Nút Làm mới trạng thái góc trên phải trong khung
-		if (IsTap(px + pw - 52, py + 14, 46, 16))
+		// 2. Nút Làm mới trạng thái
+		int reloadY = port ? vy : (py + 14);
+		if (IsTap(px + pw - 52, reloadY, 46, 16))
 		{
 			Service.gI().sendAdminStatusRequest();
 			Service.gI().requestCurrencyRoleSync();

@@ -135,17 +135,27 @@ public static class ClanList
         int width = listW();
         int height = listH();
         int headerY = listY() - 20;
-        int colNameX = xstart + 8;
-        int colLevelX = xstart + 102;
-        int colLeaderX = xstart + 132;
-        int colMemberX = xstart + 213;
-        int colActionCenter = actionCenterX();
+        bool portrait = GameCanvas.isPortraitUI();
+        int colNameX = xstart + (portrait ? 5 : 8);
+        int colNameMaxW = portrait ? 62 : 86;
+        int colLevelX = portrait ? (xstart + 71) : (xstart + 102);
+        int colLeaderX = portrait ? (xstart + 91) : (xstart + 132);
+        int colLeaderMaxW = portrait ? 54 : 82;
+        int colMemberCenter = portrait ? (xstart + 178) : (xstart + 237);
+        int colActionCenter = portrait ? (xstart + width - 26) : (actionCenterX() + 10);
         int headerTextY = headerY + (20 - mFont.tahoma_7_yellow.getHeight()) / 2;
 
         mFont.tahoma_7_yellow.drawString(g, "Tên", colNameX, headerTextY, 0);
         mFont.tahoma_7_yellow.drawString(g, "Cấp", colLevelX, headerTextY, 0);
-        mFont.tahoma_7_yellow.drawString(g, "Tộc trưởng", colLeaderX, headerTextY, 0);
-        mFont.tahoma_7_yellow.drawString(g, "Thành viên ▼", colMemberX, headerTextY, 0);
+        mFont.tahoma_7_yellow.drawString(g, portrait ? "Trưởng" : "Tộc trưởng", colLeaderX, headerTextY, 0);
+        if (portrait)
+        {
+            mFont.tahoma_7_yellow.drawString(g, "TV ▼", colMemberCenter, headerTextY, mFont.CENTER);
+        }
+        else
+        {
+            mFont.tahoma_7_yellow.drawString(g, "Thành viên ▼", xstart + 213, headerTextY, 0);
+        }
 
         g.setColor(6425);
         g.fillRect(xstart - 2, ystart - 2, width + 4, height + 4);
@@ -179,27 +189,27 @@ public static class ClanList
                 g.setColor(11953425);
                 g.drawRect(xstart + 2, rowY + 2, width - 4, ROW_H - 2);
             }
-            mFont.tahoma_7_white.drawString(g, trimText(mFont.tahoma_7_white, clan.clanName, 86), colNameX, textY, 0);
+            mFont.tahoma_7_white.drawString(g, trimText(mFont.tahoma_7_white, clan.clanName, colNameMaxW), colNameX, textY, 0);
             mFont.tahoma_7_green.drawString(g, string.Empty + clan.level, colLevelX, textY, 0);
             SmallImage.drawSmallImage(g, 1216, colLeaderX + 5, rowY + ROW_H / 2 + 1, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-            mFont.tahoma_7_yellow.drawString(g, trimText(mFont.tahoma_7_yellow, clan.leaderName, 82), colLeaderX + 13, textY, 0);
-            mFont.tahoma_7_white.drawString(g, clan.currentMembers + "/" + clan.maxMembers, xstart + 237, textY, mFont.CENTER);
+            mFont.tahoma_7_yellow.drawString(g, trimText(mFont.tahoma_7_yellow, clan.leaderName, colLeaderMaxW), colLeaderX + 13, textY, 0);
+            mFont.tahoma_7_white.drawString(g, clan.currentMembers + "/" + clan.maxMembers, colMemberCenter, textY, mFont.CENTER);
 
             if (playerHasClan)
             {
-                mFont.tahoma_7_grey.drawString(g, "Đã có", colActionCenter + 10, textY, mFont.CENTER);
+                mFont.tahoma_7_grey.drawString(g, "Đã có", colActionCenter, textY, mFont.CENTER);
             }
             else if (clan.isApplied)
             {
-                mFont.tahoma_7_grey.drawString(g, "Đã nộp đơn", colActionCenter + 10, textY, mFont.CENTER);
+                mFont.tahoma_7_grey.drawString(g, portrait ? "Đã xin" : "Đã nộp đơn", colActionCenter, textY, mFont.CENTER);
             }
             else if (clan.currentMembers >= clan.maxMembers)
             {
-                mFont.tahoma_7_grey.drawString(g, "Đã Đầy", colActionCenter + 10, textY, mFont.CENTER);
+                mFont.tahoma_7_grey.drawString(g, "Đã Đầy", colActionCenter, textY, mFont.CENTER);
             }
             else
             {
-                mFont.tahoma_7_green.drawString(g, "Xin Vào", colActionCenter + 10, textY, mFont.CENTER);
+                mFont.tahoma_7_green.drawString(g, "Xin Vào", colActionCenter, textY, mFont.CENTER);
             }
         }
 
@@ -284,7 +294,8 @@ public static class ClanList
             {
                 mFont.tahoma_7_white.drawString(g, "-", colClassCenter, textY, mFont.CENTER);
             }
-            mFont.tahoma_7_white.drawString(g, trimText(mFont.tahoma_7_white, request.name, 168), colNameX, textY, 0);
+            int reqNameMaxW = System.Math.Max(60, colLevelCenter - colNameX - 18);
+            mFont.tahoma_7_white.drawString(g, trimText(mFont.tahoma_7_white, request.name, reqNameMaxW), colNameX, textY, 0);
             mFont.tahoma_7_green.drawString(g, string.Empty + request.level, colLevelCenter, textY, mFont.CENTER);
         }
         GameScr.resetTranslate(g);

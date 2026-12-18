@@ -500,8 +500,36 @@ public static class TinNhan
 
     private const int   CHAT_HEADER_H = 27;
 
+    private const int PORTRAIT_TAB_BAR_H = 40;
+
+    private static void GetPortraitChannelTabRect(int i, int numTabs, out int bx, out int by, out int bw, out int bh)
+    {
+        int x0 = GameScr.popupX + 4;
+        int availW = GameScr.popupW - 8;
+        int y0 = GameScr.popupY + CHAT_HEADER_H + 2;
+        int cols = (numTabs <= 3) ? System.Math.Max(1, numTabs) : ((numTabs + 1) / 2);
+        int gap = 2;
+        bw = System.Math.Max(36, (availW - (cols - 1) * gap) / cols);
+        bh = 17;
+        int r = i / cols;
+        int c = i % cols;
+        bx = x0 + c * (bw + gap);
+        by = y0 + r * (bh + 2);
+    }
+
     private static ContentPaneLayout GetContentPaneLayout()
     {
+        if (GameCanvas.isPortraitUI())
+        {
+            int topY = GameScr.popupY + CHAT_HEADER_H + PORTRAIT_TAB_BAR_H;
+            return new ContentPaneLayout
+            {
+                x = GameScr.popupX + 4,
+                y = topY,
+                w = GameScr.popupW - 8,
+                h = System.Math.Max(60, (GameScr.popupY + GameScr.popupH - 41) - topY)
+            };
+        }
         int tabPaneW = 82;
         return new ContentPaneLayout
         {
@@ -552,7 +580,7 @@ public static class TinNhan
         layout.menuX   = GameScr.popupX;
         layout.menuY   = GameScr.popupY + GameScr.popupH - 40 - layout.menuH;
         int pad = 5;
-        layout.gridSide = 74;
+        layout.gridSide = GameCanvas.isPortraitUI() ? 56 : 74;
         layout.gridX    = layout.menuX + pad;
         layout.innerY   = layout.menuY + pad;
         layout.rightX   = layout.gridX + layout.gridSide + pad;
@@ -627,6 +655,14 @@ public static class TinNhan
     private static void GetMailButtonLayout(out int x, out int y, out int w, out int h)
     {
         EnsureMailImages();
+        if (GameCanvas.isPortraitUI())
+        {
+            w = 20;
+            h = 20;
+            x = GameScr.popupX + GameScr.popupW - 50;
+            y = GameScr.popupY + 3;
+            return;
+        }
         int tabPaneW = 82;
         Image btn = imgMail != null ? imgMail : imgMailFocus;
         w = btn != null ? mGraphics.getImageWidth(btn) : 24;
@@ -1120,10 +1156,21 @@ public static class TinNhan
 
     public static void ApplyFrameXLLayout()
     {
-        // Khung XL chuẩn OCD: 430 x 230 px (clamp an toàn theo visW & cmdY/chiều cao khả dụng, chừa chỗ nút đóng bên phải)
         int visW = GameCanvas.getVisibleWidth();
         int visH = GameCanvas.getVisibleHeight();
         int cmdY = GameCanvas.getCmdBarY();
+        if (GameCanvas.isPortraitUI())
+        {
+            int pChatW = System.Math.Max(200, visW - 6);
+            int pAvailH = System.Math.Max(200, cmdY - 6);
+            int pChatH = System.Math.Min(390, pAvailH);
+            GameScr.popupW = pChatW;
+            GameScr.popupH = pChatH;
+            GameScr.popupX = (visW - pChatW) / 2;
+            GameScr.popupY = System.Math.Max(3, (cmdY - pChatH) / 2);
+            return;
+        }
+        // Khung XL chuẩn OCD: 430 x 230 px (clamp an toàn theo visW & cmdY/chiều cao khả dụng, chừa chỗ nút đóng bên phải)
         int closePad = 24;
         int maxW = System.Math.Max(280, visW - closePad - 8);
         int chatW = System.Math.Min(430, maxW);
@@ -2245,6 +2292,7 @@ private static bool IsCoordTextToken(string token)
         }
 
         // --- Normal flow (plus menu closed) ---
+        bool portTin = GameCanvas.isPortraitUI();
         int tabPaneW = 82;
         int numTabs, tabTopY, tabH;
         GetLeftTabLayout(out numTabs, out tabTopY, out tabH);
@@ -2253,10 +2301,18 @@ private static bool IsCoordTextToken(string token)
         {
             for (int i = 0; i < numTabs; i++)
             {
-                int bx = GameScr.popupX + 4;
-                int by = tabTopY + i * tabH + 1;
-                int bw = tabPaneW - 8;
-                int bh = tabH - 3;
+                int bx, by, bw, bh;
+                if (portTin)
+                {
+                    GetPortraitChannelTabRect(i, numTabs, out bx, out by, out bw, out bh);
+                }
+                else
+                {
+                    bx = GameScr.popupX + 4;
+                    by = tabTopY + i * tabH + 1;
+                    bw = tabPaneW - 8;
+                    bh = tabH - 3;
+                }
                 if (GameCanvas.isPointerHoldIn(bx, by, bw, bh))
                 {
                     if (selectedTabIndex != i)
@@ -2479,6 +2535,7 @@ private static bool IsCoordTextToken(string token)
     {
         if (!GameScr.isPaintTinNhan) return;
 
+        bool portTin = GameCanvas.isPortraitUI();
         int tabPaneW = 82;
 
         // Outer X6 Obsidian rounded frame (fill + shadow + bronze-gold border)
@@ -2487,15 +2544,37 @@ private static bool IsCoordTextToken(string token)
         int numTabs, tabTopY, tabH;
         GetLeftTabLayout(out numTabs, out tabTopY, out tabH);
 
-        // Left channel sidebar backdrop
-        g.fillRoundRectAlpha(GameScr.popupX + 2, GameScr.popupY + 2, tabPaneW - 3, GameScr.popupH - 43, 12, Paint.OBSIDIAN_SUB_BG, 0.78f);
+        if (!portTin)
+        {
+            // Left channel sidebar backdrop
+            g.fillRoundRectAlpha(GameScr.popupX + 2, GameScr.popupY + 2, tabPaneW - 3, GameScr.popupH - 43, 12, Paint.OBSIDIAN_SUB_BG, 0.78f);
+        }
+
+        // Top channel header inside chat frame
+        int hdrX = portTin ? (GameScr.popupX + 2) : (GameScr.popupX + tabPaneW);
+        int hdrY = GameScr.popupY + 2;
+        int hdrW = portTin ? (GameScr.popupW - 4) : (GameScr.popupW - tabPaneW - 2);
+        int hdrH = CHAT_HEADER_H - 2;
+        g.fillRoundRectAlpha(hdrX, hdrY, hdrW, hdrH, 10, Paint.OBSIDIAN_HEADER_BG, 0.95f);
+        Paint.PaintOrganicCardOverlay(g, hdrX + 2, hdrY + 2, hdrW - 4, hdrH - 4, 0.17f, selectedTabIndex * 23 + 11);
+        int hdrRightReserve = portTin ? 56 : 28;
+        string hdrTitle = FitTextWidth(GetCurrentHeaderTitle(), mFont.tahoma_7b_yellow, System.Math.Max(40, hdrW - 8 - hdrRightReserve));
+        mFont.tahoma_7b_yellow.drawStringVCenter(g, hdrTitle, hdrX + 8, GameScr.popupY, CHAT_HEADER_H, mFont.LEFT);
 
         for (int i = 0; i < numTabs; i++)
         {
-            int bx = GameScr.popupX + 4;
-            int by = tabTopY + i * tabH + 1;
-            int bw = tabPaneW - 8;
-            int bh = tabH - 3;
+            int bx, by, bw, bh;
+            if (portTin)
+            {
+                GetPortraitChannelTabRect(i, numTabs, out bx, out by, out bw, out bh);
+            }
+            else
+            {
+                bx = GameScr.popupX + 4;
+                by = tabTopY + i * tabH + 1;
+                bw = tabPaneW - 8;
+                bh = tabH - 3;
+            }
             bool isSel = (i == selectedTabIndex);
             bool isHeld = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(bx, by, bw, bh);
 
@@ -2503,18 +2582,18 @@ private static bool IsCoordTextToken(string token)
             g.fillRoundRectAlpha(bx, by + 1, bw, bh, 8, 0x000000, 0.34f);
             if (isSel)
             {
-                // Active gold-bronze tactile button
                 g.fillRoundRectAlpha(bx, by, bw, bh, 8, 0x4A3214, 0.98f);
                 Paint.PaintTabCardDecor(g, bx, by, bw, bh, true, i * 19 + 3, true, 3);
                 g.fillRoundRectAlpha(bx + 1, by + 1, bw - 2, System.Math.Max(2, bh / 2 - 1), 6, 0xFFE599, 0.14f);
                 g.setColor(0xF2C65E);
                 g.drawRoundRect(bx, by, bw, bh, 8, 8);
-                // Left glowing active bar
-                g.fillRoundRectAlpha(bx + 2, by + 3, 2, System.Math.Max(4, bh - 6), 2, 0xFFDC72, 0.96f);
+                if (!portTin)
+                {
+                    g.fillRoundRectAlpha(bx + 2, by + 3, 2, System.Math.Max(4, bh - 6), 2, 0xFFDC72, 0.96f);
+                }
             }
             else
             {
-                // Normal dark-slate tactile button
                 g.fillRoundRectAlpha(bx, by, bw, bh, 8, isHeld ? 0x2A3447 : 0x1E2534, 0.95f);
                 Paint.PaintTabCardDecor(g, bx, by, bw, bh, isHeld, i * 19 + 3, true, 0);
                 g.fillRoundRectAlpha(bx + 1, by + 1, bw - 2, System.Math.Max(2, bh / 2 - 2), 6, 0xFFFFFF, 0.06f);
@@ -2524,8 +2603,15 @@ private static bool IsCoordTextToken(string token)
 
             string tname = i < 6 ? tabNames[i] : activePrivateTab.ownerName;
             mFont tabFont = isSel ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white;
-            tname = FitTextWidth(tname, tabFont, bw - 8);
-            tabFont.drawStringVCenter(g, tname, bx + bw / 2, by, bh, mFont.CENTER);
+            tname = FitTextWidth(tname, tabFont, bw - 6);
+            if (portTin && bw < 68)
+            {
+                tabFont.drawString2(g, tname, bx + bw / 2, by + (bh - 9) / 2, mFont.CENTER, 5.6f);
+            }
+            else
+            {
+                tabFont.drawStringVCenter(g, tname, bx + bw / 2, by, bh, mFont.CENTER);
+            }
         }
         PaintMailButton(g);
 
@@ -2550,16 +2636,6 @@ private static bool IsCoordTextToken(string token)
                     GameScr.popupX + GameScr.popupW / 2, footerY, mFont.CENTER);
         }
         else PaintFooterActive(g);
-
-        // Top-right channel header inside chat frame (reserving >= 26px on the right for Close 'X')
-        int hdrX = GameScr.popupX + tabPaneW;
-        int hdrY = GameScr.popupY + 2;
-        int hdrW = GameScr.popupW - tabPaneW - 2;
-        int hdrH = CHAT_HEADER_H - 2;
-        g.fillRoundRectAlpha(hdrX, hdrY, hdrW, hdrH, 10, Paint.OBSIDIAN_HEADER_BG, 0.95f);
-        Paint.PaintOrganicCardOverlay(g, hdrX + 2, hdrY + 2, hdrW - 4, hdrH - 4, 0.17f, selectedTabIndex * 23 + 11);
-        string hdrTitle = FitTextWidth(GetCurrentHeaderTitle(), mFont.tahoma_7b_yellow, System.Math.Max(40, hdrW - 8 - 28));
-        mFont.tahoma_7b_yellow.drawStringVCenter(g, hdrTitle, hdrX + 8, GameScr.popupY, CHAT_HEADER_H, mFont.LEFT);
 
         ContentPaneLayout cp = GetContentPaneLayout();
         g.setColor(16432793);
@@ -2622,7 +2698,14 @@ private static bool IsCoordTextToken(string token)
         Image btn = isFocus && imgMailFocus != null ? imgMailFocus : imgMail;
         if (btn != null)
         {
-            g.drawImage(btn, x, y, 0);
+            if (GameCanvas.isPortraitUI())
+            {
+                g.drawRegion(btn, 0, 0, mGraphics.getImageWidth(btn), mGraphics.getImageHeight(btn), 0, x + w / 2, y + h / 2, mGraphics.HCENTER | mGraphics.VCENTER, w, h);
+            }
+            else
+            {
+                g.drawImage(btn, x, y, 0);
+            }
         }
         
         int unreadCount = TinNhanMail.GetUnreadMailCount();
@@ -2946,7 +3029,8 @@ private static bool IsCoordTextToken(string token)
         int metaY = ShouldPaintMailPopupItems()
             ? layout.metaY
             : layout.btnY - mFont.tahoma_7_yellow.getHeight() - 8;
-        mFont.tahoma_7_yellow.drawString(g, FitTextWidth(sender, mFont.tahoma_7_yellow, layout.w / 2 - 20),
+        int maxSenderW = System.Math.Max(36, layout.w - mFont.tahoma_7_white.getWidth(expire) - 24);
+        mFont.tahoma_7_yellow.drawString(g, FitTextWidth(sender, mFont.tahoma_7_yellow, maxSenderW),
             layout.claimX, metaY, 0);
         mFont.tahoma_7_white.drawString(g, expire, layout.x + layout.w - 4, metaY, mFont.RIGHT);
     }

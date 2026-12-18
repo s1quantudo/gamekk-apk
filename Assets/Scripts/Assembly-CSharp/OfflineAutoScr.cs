@@ -619,8 +619,435 @@ public class OfflineAutoScr : IActionListener
 		}
 	}
 
+	private const int PORTRAIT_OFFLINE_ROWS = 18;
+	private const int PORTRAIT_OFFLINE_STEP = 20;
+
+	private static void paintOfflineAutoPortrait(mGraphics g)
+	{
+		int px = GameScr.popupX;
+		int py = GameScr.popupY;
+		int pw = GameScr.popupW;
+		int ph = GameScr.popupH;
+
+		GameScr.resetTranslate(g);
+		GameCanvas.paintz.paintFrame(px, py, pw, ph, g);
+		Paint.paintCloseButtonX(g, px, py, pw, Paint.isDownCloseButtonX(px, py, pw));
+
+		// Dòng 1 Header: TREO OFF + nút Mua thêm giờ (gọn trái của nút X)
+		mFont.tahoma_7b_yellow.drawString(g, "TREO OFF", px + 10, py + 8, mFont.LEFT);
+		int buyW = 76;
+		int buyH = 16;
+		int buyX = px + pw - 28 - buyW - 4;
+		int buyY = py + 5;
+		bool buyHold = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(buyX, buyY, buyW, buyH);
+		Paint.PaintObsidianButton(g, buyX, buyY, buyW, buyH, buyHold, 5, true);
+		mFont.tahoma_7_yellow.drawStringVCenter(g, "Mua thêm giờ", buyX + buyW / 2, buyY, buyH, mFont.CENTER);
+
+		// Dòng 2 Header: Thời gian Linh Khí tách riêng hoàn toàn khỏi nút Mua thêm giờ
+		string timeStr = BuildQuotaSummaryText();
+		mFont timeFont = !_activated
+			? mFont.tahoma_7_red
+			: (_linhKhiRemainSec > 0 ? mFont.tahoma_7_green : mFont.tahoma_7_white);
+		timeFont.drawString(g, TrimToWidth(timeFont, timeStr, pw - 20), px + 10, py + 23, mFont.LEFT);
+
+		// Khung cuộn 1 cột gọn gàng xếp chồng 3 phần (Sinh tồn -> Đánh quái -> Nhặt đồ)
+		int boxX = px + 8;
+		int boxY = py + 36;
+		int boxW = pw - 16;
+		int boxH = ph - 74;
+		Paint.paintSubFrame(g, boxX, boxY, boxW, boxH, 6);
+
+		_repScroll.setStyle(PORTRAIT_OFFLINE_ROWS, PORTRAIT_OFFLINE_STEP, boxX + 2, boxY + 2, boxW - 4, boxH - 4, true, 1);
+		_repScroll.setClip(g, boxX + 2, boxY + 2, boxW - 4, boxH - 4);
+
+		int lx = boxX + 6;
+		int rx = boxX + boxW - 6;
+		int midX = boxX + boxW / 2 + 2;
+		int y0 = boxY + 5;
+
+		// Row 0: Header Sinh tồn
+		mFont.tahoma_7b_yellow.drawString(g, "SINH TỒN & HỖ TRỢ", lx + 2, y0 + 0 * PORTRAIT_OFFLINE_STEP + 2, mFont.LEFT);
+
+		// Row 1: Hồi Sinh Lượng
+		int r1 = y0 + 1 * PORTRAIT_OFFLINE_STEP;
+		GameCanvas.paintz.paintCheckPass(g, lx, r1 + 1, true, false);
+		mFont.tahoma_7b_white.drawString(g, "Hồi Sinh Lượng", lx + 16, r1 + 1, mFont.LEFT);
+		mFont.tahoma_7_yellow.drawString2(g, "Bắt buộc", rx, r1 + 2, mFont.RIGHT, 5.8f);
+
+		// Row 2: Chết quá [15] lần dừng (Khóa)
+		int r2 = y0 + 2 * PORTRAIT_OFFLINE_STEP;
+		g.fillRoundRectAlpha(lx, r2 + 1, 13, 13, 4, Paint.OBSIDIAN_BTN_DISABLED, 0.85f);
+		g.setColor(0x555E6E);
+		g.drawRoundRect(lx, r2 + 1, 13, 13, 4, 4);
+		mFont.tahoma_7_grey.drawString(g, "Chết quá", lx + 16, r2 + 1, mFont.LEFT);
+		g.fillRoundRectAlpha(lx + 64, r2, 22, 14, 4, Paint.OBSIDIAN_BTN_DISABLED, 0.75f);
+		g.setColor(0x4E5766);
+		g.drawRoundRect(lx + 64, r2, 22, 14, 4, 4);
+		mFont.tahoma_7_grey.drawStringVCenter(g, cfgMaxDeaths.ToString(), lx + 75, r2, 14, mFont.CENTER);
+		mFont.tahoma_7_grey.drawString(g, "lần dừng (Khóa)", lx + 90, r2 + 1, mFont.LEFT);
+
+		// Row 3: Auto HP, MP + [60%] [40%]
+		int r3 = y0 + 3 * PORTRAIT_OFFLINE_STEP;
+		int mpX = rx - 32;
+		int hpX = mpX - 35;
+		DrawCheckbox(g, lx, r3, "Auto HP, MP", cfgAutoHpMp, hpX - lx - 4, true);
+		Paint.PaintObsidianInputBox(g, hpX, r3, 32, 14, cfgAutoHpMp, Paint.OBSIDIAN_GOLD_BORDER, false);
+		(cfgAutoHpMp ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, cfgHpPercent + "%", hpX + 16, r3, 14, mFont.CENTER);
+		Paint.PaintObsidianInputBox(g, mpX, r3, 32, 14, cfgAutoHpMp, Paint.OBSIDIAN_GOLD_BORDER, false);
+		(cfgAutoHpMp ? mFont.tahoma_7_blue1 : mFont.tahoma_7_silver).drawStringVCenter(g, cfgMpPercent + "%", mpX + 16, r3, 14, mFont.CENTER);
+
+		// Row 4: Auto dùng thức ăn + [Lv.70]
+		int r4 = y0 + 4 * PORTRAIT_OFFLINE_STEP;
+		int foodX = rx - 42;
+		DrawCheckbox(g, lx, r4, "Auto dùng thức ăn", cfgAutoFood, foodX - lx - 4, true);
+		Paint.PaintObsidianButton(g, foodX, r4 - 1, 42, 15, false, 4, cfgAutoFood);
+		(cfgAutoFood ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, "Lv." + cfgFoodLevel, foodX + 21, r4 - 1, 15, mFont.CENTER);
+
+		// Row 5: Chiêu hỗ trợ | Phân thân
+		int r5 = y0 + 5 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r5, "Chiêu hỗ trợ", cfgAutoBuffSkills, midX - lx - 4, true);
+		DrawCheckbox(g, midX, r5, "Phân thân", cfgUseClone, rx - midX, true);
+
+		// Row 6: Tự sát khi hết MP
+		int r6 = y0 + 6 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r6, "Tự sát khi hết MP", cfgSuicideOnNoMp, rx - lx, true);
+
+		// Row 7: Skill + [Tự động] + [ID]
+		int r7 = y0 + 7 * PORTRAIT_OFFLINE_STEP;
+		mFont.tahoma_7_white.drawString(g, "Skill:", lx + 2, r7 + 1, mFont.LEFT);
+		int skIdX = rx - 26;
+		int skBtnX = lx + 32;
+		int skBtnW = System.Math.Max(60, skIdX - 4 - skBtnX);
+		Paint.PaintObsidianButton(g, skBtnX, r7 - 1, skBtnW, 15, false, 4, true);
+		mFont.tahoma_7_yellow.drawStringVCenter(g, TrimToWidth(mFont.tahoma_7_yellow, GetSelectedSkillLabel(), skBtnW - 6), skBtnX + skBtnW / 2, r7 - 1, 15, mFont.CENTER);
+		Paint.PaintObsidianButton(g, skIdX, r7 - 1, 26, 15, false, 4, true);
+		mFont.tahoma_7_white.drawStringVCenter(g, "ID", skIdX + 13, r7 - 1, 15, mFont.CENTER);
+
+		// Row 8: Auto dùng item + [Nhập ID]
+		int r8 = y0 + 8 * PORTRAIT_OFFLINE_STEP;
+		int aiBtnW = 54;
+		int aiBtnX = rx - aiBtnW;
+		int aiCount = CountIdTokens(cfgAutoUseItemIds);
+		string aiLbl = aiCount > 0 ? ("Auto dùng item (" + aiCount + ")") : "Auto dùng item";
+		DrawCheckbox(g, lx, r8, aiLbl, cfgAutoUseItems, aiBtnX - lx - 4, true);
+		Paint.PaintObsidianButton(g, aiBtnX, r8 - 1, aiBtnW, 15, false, 4, cfgAutoUseItems);
+		(cfgAutoUseItems ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, "Nhập ID", aiBtnX + aiBtnW / 2, r8 - 1, 15, mFont.CENTER);
+
+		// Row 9: Divider + Header ĐÁNH QUÁI
+		int r9 = y0 + 9 * PORTRAIT_OFFLINE_STEP;
+		g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+		g.fillRect(lx, r9 + 1, rx - lx, 1);
+		mFont.tahoma_7b_yellow.drawString(g, "ĐÁNH QUÁI", lx + 2, r9 + 5, mFont.LEFT);
+		mFont.tahoma_7_silver.drawString(g, "(ID và Loại)", lx + 62, r9 + 5, mFont.LEFT);
+
+		// Row 10: ID quái + [Nhập ID] + hint
+		int r10 = y0 + 10 * PORTRAIT_OFFLINE_STEP;
+		int mobBtnW = 52;
+		int mobBtnX = rx - mobBtnW;
+		int mobCnt = CountIdTokens(cfgMobIds);
+		string mobLbl = (!cfgUseMobIdFilter || mobCnt == 0) ? "ID quái (Full map)" : ("ID quái (" + mobCnt + " ID)");
+		DrawCheckbox(g, lx, r10, mobLbl, cfgUseMobIdFilter, mobBtnX - lx - 4, true);
+		Paint.PaintObsidianButton(g, mobBtnX, r10 - 1, mobBtnW, 15, false, 4, true);
+		mFont.tahoma_7_yellow.drawStringVCenter(g, "Nhập ID", mobBtnX + mobBtnW / 2, r10 - 1, 15, mFont.CENTER);
+
+		// Row 11..13: 5 loại quái (2 cột rộng thoáng)
+		int r11 = y0 + 11 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r11, "Quái thường", cfgHitNormal, midX - lx - 4, true);
+		DrawCheckbox(g, midX, r11, "Tinh anh", cfgHitElite, rx - midX, true);
+		int r12 = y0 + 12 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r12, "Thủ lĩnh", cfgHitChief, midX - lx - 4, true);
+		DrawCheckbox(g, midX, r12, "Tà thú", cfgHitTaThu, rx - midX, true);
+		int r13 = y0 + 13 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r13, "Boss", cfgHitBoss, midX - lx - 4, true);
+
+		// Row 14: Divider + Header NHẶT ĐỒ
+		int r14 = y0 + 14 * PORTRAIT_OFFLINE_STEP;
+		g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+		g.fillRect(lx, r14 + 1, rx - lx, 1);
+		mFont.tahoma_7b_yellow.drawString(g, "NHẶT ĐỒ", lx + 2, r14 + 5, mFont.LEFT);
+
+		// Row 15..17: Nhặt đồ
+		int r15 = y0 + 15 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r15, "Không nhặt gì", cfgLootNothing, rx - lx, true);
+		int r16 = y0 + 16 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r16, "Nhặt đồ Xịn", cfgLootGood, midX - lx - 4, !cfgLootNothing);
+		DrawCheckbox(g, midX, r16, "Nhặt tất cả", cfgLootAll, rx - midX, !cfgLootNothing);
+		int r17 = y0 + 17 * PORTRAIT_OFFLINE_STEP;
+		int lootBtnW = 52;
+		int lootBtnX = rx - lootBtnW;
+		bool lootBtnEnabled = !cfgLootNothing && cfgLootById;
+		int lootCnt = CountIdTokens(cfgLootItemIds);
+		string lootLbl = (lootBtnEnabled && lootCnt > 0) ? ("Nhặt theo ID (" + lootCnt + ")") : "Nhặt theo ID";
+		DrawCheckbox(g, lx, r17, lootLbl, cfgLootById, lootBtnX - lx - 4, !cfgLootNothing);
+		Paint.PaintObsidianButton(g, lootBtnX, r17 - 1, lootBtnW, 15, false, 4, lootBtnEnabled);
+		(lootBtnEnabled ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, "Nhập ID", lootBtnX + lootBtnW / 2, r17 - 1, 15, mFont.CENTER);
+
+		// --- Footer 2 tầng tách bạch: dòng trạng thái/cảnh báo ở trên + nút Bắt đầu TREO căn giữa ở dưới ---
+		GameScr.resetTranslate(g);
+		string statusHint;
+		mFont statusFont;
+		if (!_loadedFromServer) { statusHint = "Đang đồng bộ dữ liệu..."; statusFont = mFont.tahoma_7_silver; }
+		else if (!_activated) { statusHint = "Tài khoản chưa kích hoạt!"; statusFont = mFont.tahoma_7_red; }
+		else if (!_canStartHere) { statusHint = _mapErrorMsg; statusFont = mFont.tahoma_7_red; }
+		else { statusHint = "Tốc độ 100ms · Lưu cài đặt riêng từng Tab"; statusFont = mFont.tahoma_7_silver; }
+		statusFont.drawString2(g, TrimToWidth(statusFont, statusHint, pw - 16), px + pw / 2, py + ph - 35, mFont.CENTER, 6.0f);
+
+		int startW = 132;
+		int startH = 19;
+		int startX = px + (pw - startW) / 2;
+		int startY = py + ph - 23;
+		bool canClickStart = _loadedFromServer && _activated && _canStartHere;
+		bool startHold = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(startX, startY, startW, startH);
+		Paint.PaintObsidianButton(g, startX, startY, startW, startH, startHold || canClickStart, 5, canClickStart);
+		if (canClickStart)
+		{
+			g.setColor(Paint.OBSIDIAN_GOLD_BRIGHT);
+			g.drawRoundRect(startX, startY, startW, startH, 10, 10);
+		}
+		(canClickStart ? mFont.tahoma_7b_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, "Bắt đầu TREO", startX + startW / 2, startY, startH, mFont.CENTER);
+	}
+
+	private static void updateKeyOfflineAutoPortrait()
+	{
+		GameScr gs = GameScr.gI();
+		int px = GameScr.popupX;
+		int py = GameScr.popupY;
+		int pw = GameScr.popupW;
+		int ph = GameScr.popupH;
+
+		if (GameCanvas.keyPressedz[13] || GameCanvas.keyPressedz[15])
+		{
+			GameCanvas.clearKeyPressed();
+			gs.resetButton();
+			return;
+		}
+
+		int boxX = px + 8;
+		int boxY = py + 36;
+		int boxW = pw - 16;
+		int boxH = ph - 74;
+		bool releaseBeforeScroll = GameCanvas.isPointerJustRelease;
+		ScrollResult sr = null;
+		if (_repScroll != null)
+		{
+			_repScroll.setStyle(PORTRAIT_OFFLINE_ROWS, PORTRAIT_OFFLINE_STEP, boxX + 2, boxY + 2, boxW - 4, boxH - 4, true, 1);
+			sr = _repScroll.updateKey();
+			_repScroll.updatecm();
+		}
+
+		if (releaseBeforeScroll)
+		{
+			if (Paint.isPointInCloseButtonX(px, py, pw, GameCanvas.px, GameCanvas.py))
+			{
+				ClearPointer();
+				gs.resetButton();
+				return;
+			}
+			int buyW = 76;
+			int buyH = 16;
+			int buyX = px + pw - 28 - buyW - 4;
+			int buyY = py + 5;
+			if (GameCanvas.isPointerHoldIn(buyX, buyY, buyW, buyH))
+			{
+				ClearPointer();
+				if (!_activated)
+				{
+					GameCanvas.startOKDlg("Tài khoản chưa kích hoạt, không thể mua thời gian Treo OFF.");
+					return;
+				}
+				Command ok = new Command(mResources.OK, _listener, CMD_BUY_INPUT_OK, null);
+				GameCanvas.inputDlg.show("Nhập số giờ muốn mua (10.000 Lượng/giờ, 1-720):", ok, TField.INPUT_TYPE_NUMERIC);
+				return;
+			}
+			int startW = 132;
+			int startH = 19;
+			int startX = px + (pw - startW) / 2;
+			int startY = py + ph - 23;
+			if (GameCanvas.isPointerHoldIn(startX, startY, startW, startH))
+			{
+				ClearPointer();
+				if (!_loadedFromServer) { GameCanvas.startOKDlg("Đang tải thông tin từ máy chủ, vui lòng đợi giây lát."); return; }
+				if (!_activated) { GameCanvas.startOKDlg("Tài khoản chưa kích hoạt! Vui lòng kích hoạt tài khoản trước khi sử dụng Treo OFF."); return; }
+				if (!_canStartHere) { GameCanvas.startOKDlg(string.IsNullOrEmpty(_mapErrorMsg) ? "Không thể Treo OFF tại bản đồ này." : _mapErrorMsg); return; }
+				if (!cfgHitNormal && !cfgHitElite && !cfgHitChief && !cfgHitTaThu && !cfgHitBoss) { GameCanvas.startOKDlg("Vui lòng tích chọn ít nhất 1 loại quái để đánh."); return; }
+				if (_linhKhiRemainSec <= 0 && _freeRemainSec <= 0 && _paidRemainSec <= 0) { GameCanvas.startOKDlg("Bạn đã hết thời gian Treo OFF! Hãy bấm 'Mua thêm giờ' (10.000 Lượng/giờ)."); return; }
+				SaveRms();
+				GameCanvas.startYesNoDlg(
+					"Bạn chắc chứ!!!\nBắt đầu Treo OFF tại bản đồ này? Game sẽ thoát về màn hình đăng nhập.",
+					new Command(mResources.YES, _listener, CMD_START_CONFIRM_YES, null),
+					new Command(mResources.NO, _listener, CMD_START_CONFIRM_NO, null));
+				return;
+			}
+		}
+
+		if (sr == null || !sr.isFinish || _repScroll.isDownWhenRunning)
+		{
+			return;
+		}
+		if (GameCanvas.px < boxX || GameCanvas.px > boxX + boxW || GameCanvas.py < boxY || GameCanvas.py > boxY + boxH)
+		{
+			return;
+		}
+
+		int lx = boxX + 6;
+		int rx = boxX + boxW - 6;
+		int midX = boxX + boxW / 2 + 2;
+		int y0 = boxY + 5;
+		int relY = GameCanvas.py - y0 + _repScroll.cmy;
+		int row = (relY >= -2) ? (relY / PORTRAIT_OFFLINE_STEP) : -1;
+		int tx = GameCanvas.px;
+
+		switch (row)
+		{
+		case 3:
+		{
+			int mpX = rx - 32;
+			int hpX = mpX - 35;
+			if (tx >= mpX - 2)
+			{
+				ClearPointer();
+				GameCanvas.inputDlg.show("Nhập %MP tự bơm (1 - 99):", new Command(mResources.OK, _listener, CMD_INPUT_MP_OK, null), TField.INPUT_TYPE_NUMERIC);
+				GameCanvas.inputDlg.tfInput.setText(cfgMpPercent.ToString());
+			}
+			else if (tx >= hpX - 2)
+			{
+				ClearPointer();
+				GameCanvas.inputDlg.show("Nhập %HP tự bơm (1 - 99):", new Command(mResources.OK, _listener, CMD_INPUT_HP_OK, null), TField.INPUT_TYPE_NUMERIC);
+				GameCanvas.inputDlg.tfInput.setText(cfgHpPercent.ToString());
+			}
+			else
+			{
+				ClearPointer();
+				cfgAutoHpMp = !cfgAutoHpMp;
+				SaveRms();
+			}
+			break;
+		}
+		case 4:
+		{
+			int foodX = rx - 42;
+			ClearPointer();
+			if (tx >= foodX - 2) CycleFoodLevel();
+			else cfgAutoFood = !cfgAutoFood;
+			SaveRms();
+			break;
+		}
+		case 5:
+			ClearPointer();
+			if (tx >= midX - 4) cfgUseClone = !cfgUseClone;
+			else cfgAutoBuffSkills = !cfgAutoBuffSkills;
+			SaveRms();
+			break;
+		case 6:
+			ClearPointer();
+			cfgSuicideOnNoMp = !cfgSuicideOnNoMp;
+			SaveRms();
+			break;
+		case 7:
+		{
+			int skIdX = rx - 26;
+			ClearPointer();
+			if (tx >= skIdX - 2)
+			{
+				GameCanvas.inputDlg.show(BuildSkillHelpPrompt(), new Command(mResources.OK, _listener, CMD_INPUT_SKILL_OK, null), TField.INPUT_TYPE_NUMERIC);
+				if (cfgAttackSkillId > 0) GameCanvas.inputDlg.tfInput.setText(cfgAttackSkillId.ToString());
+			}
+			else
+			{
+				CycleAttackSkill();
+				SaveRms();
+			}
+			break;
+		}
+		case 8:
+		{
+			int aiBtnX = rx - 54;
+			ClearPointer();
+			if (tx >= aiBtnX - 2)
+			{
+				GameCanvas.inputDlg.show("Nhập danh sách ID vật phẩm tự dùng (cách nhau dấu phẩy, vd: 275,276,538):", new Command(mResources.OK, _listener, CMD_INPUT_AUTO_ITEM_OK, null), TField.INPUT_TYPE_ANY);
+				GameCanvas.inputDlg.tfInput.setText(cfgAutoUseItemIds ?? string.Empty);
+			}
+			else
+			{
+				cfgAutoUseItems = !cfgAutoUseItems;
+				SaveRms();
+			}
+			break;
+		}
+		case 10:
+		{
+			int mobBtnX = rx - 52;
+			ClearPointer();
+			if (tx >= mobBtnX - 2)
+			{
+				GameCanvas.inputDlg.show(BuildMobMapHelpPrompt(), new Command(mResources.OK, _listener, CMD_INPUT_MOB_IDS_OK, null), TField.INPUT_TYPE_ANY);
+				GameCanvas.inputDlg.tfInput.setText(cfgMobIds ?? string.Empty);
+			}
+			else
+			{
+				cfgUseMobIdFilter = !cfgUseMobIdFilter;
+				SaveRms();
+			}
+			break;
+		}
+		case 11:
+			ClearPointer();
+			if (tx >= midX - 4) cfgHitElite = !cfgHitElite;
+			else cfgHitNormal = !cfgHitNormal;
+			SaveRms();
+			break;
+		case 12:
+			ClearPointer();
+			if (tx >= midX - 4) cfgHitTaThu = !cfgHitTaThu;
+			else cfgHitChief = !cfgHitChief;
+			SaveRms();
+			break;
+		case 13:
+			ClearPointer();
+			cfgHitBoss = !cfgHitBoss;
+			SaveRms();
+			break;
+		case 15:
+			ClearPointer();
+			cfgLootNothing = !cfgLootNothing;
+			if (cfgLootNothing) { cfgLootGood = false; cfgLootAll = false; cfgLootById = false; }
+			else if (!cfgLootGood && !cfgLootAll && !cfgLootById) cfgLootGood = true;
+			SaveRms();
+			break;
+		case 16:
+			ClearPointer();
+			cfgLootNothing = false;
+			if (tx >= midX - 4) { cfgLootAll = !cfgLootAll; if (cfgLootAll) cfgLootGood = false; }
+			else { cfgLootGood = !cfgLootGood; if (cfgLootGood) cfgLootAll = false; }
+			SaveRms();
+			break;
+		case 17:
+		{
+			int lootBtnX = rx - 52;
+			ClearPointer();
+			if (!cfgLootNothing && cfgLootById && tx >= lootBtnX - 2)
+			{
+				GameCanvas.inputDlg.show("Nhập danh sách ID vật phẩm cần nhặt (cách nhau dấu phẩy):", new Command(mResources.OK, _listener, CMD_INPUT_LOOT_IDS_OK, null), TField.INPUT_TYPE_ANY);
+				GameCanvas.inputDlg.tfInput.setText(cfgLootItemIds ?? string.Empty);
+			}
+			else if (!cfgLootNothing)
+			{
+				cfgLootById = !cfgLootById;
+				SaveRms();
+			}
+			break;
+		}
+		}
+	}
+
 	private static void paintOfflineAutoXL(mGraphics g)
 	{
+		if (GameCanvas.isPortraitUI())
+		{
+			paintOfflineAutoPortrait(g);
+			return;
+		}
 		int px = GameScr.popupX;
 		int py = GameScr.popupY;
 		int pw = GameScr.popupW;
@@ -836,6 +1263,11 @@ public class OfflineAutoScr : IActionListener
 
 	private static void updateKeyOfflineAutoXL()
 	{
+		if (GameCanvas.isPortraitUI())
+		{
+			updateKeyOfflineAutoPortrait();
+			return;
+		}
 		GameScr gs = GameScr.gI();
 		int px = GameScr.popupX;
 		int py = GameScr.popupY;
@@ -1179,53 +1611,76 @@ public class OfflineAutoScr : IActionListener
 
 		mFont.tahoma_7b_yellow.drawString(g, "BÁO CÁO THU HOẠCH TREO OFF", px + pw / 2, py + 8, mFont.CENTER);
 
-		// Summary sub-box (3 columns)
+		// Summary sub-box: màn dọc xếp 2 cột x 5 dòng thoáng; màn ngang giữ nguyên 3 cột
+		bool portRep = GameCanvas.isPortraitUI();
 		int sumX = px + 8;
 		int sumY = py + 26;
 		int sumW = pw - 16;
-		int sumH = 58;
+		int sumH = portRep ? 80 : 58;
 		Paint.paintSubFrame(g, sumX, sumY, sumW, sumH, 6);
 
-		int colW = sumW / 3;
-		int col1X = sumX + 6;
-		int col2X = sumX + colW + 6;
-		int col3X = sumX + colW * 2 + 6;
-		int col1MaxW = colW - 10;
-		int col2MaxW = colW - 10;
-		int col3MaxW = (sumX + sumW) - col3X - 4;
-		int r1Y = sumY + 6;
-		int r2Y = sumY + 22;
-		int r3Y = sumY + 38;
-
-		g.setColor(Paint.OBSIDIAN_SUB_BORDER);
-		g.fillRect(sumX + colW, sumY + 5, 1, sumH - 10);
-		g.fillRect(sumX + colW * 2, sumY + 5, 1, sumH - 10);
-
-		// Cột 1: Thời gian / Exp / Yên
 		string timeText = "Thời gian: " + FormatDuration(_repDurationSec);
 		string expText = "Exp: +" + FormatLong(_repExpGained) + (_repLevelsGained > 0 ? (" (+" + _repLevelsGained + " Lv)") : string.Empty);
 		string yenText = "Yên: +" + FormatLong(_repYenGained);
-		mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, timeText, col1MaxW), col1X, r1Y, mFont.LEFT);
-		mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, expText, col1MaxW), col1X, r2Y, mFont.LEFT);
-		mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, yenText, col1MaxW), col1X, r3Y, mFont.LEFT);
-
-		// Cột 2: Xu / Lượng / CoinGKK
 		string xuText = (_repValidFields & 1) != 0 ? ("Xu: +" + FormatLong(_repXuGained)) : "Xu: --";
 		string luongText = (_repValidFields & 2) != 0 ? ("Lượng: +" + FormatLong(_repLuongGained)) : "Lượng: --";
 		string coinText = "CoinGKK: +" + FormatLong(_repCoinGkkGained);
-		mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, xuText, col2MaxW), col2X, r1Y, mFont.LEFT);
-		mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, luongText, col2MaxW), col2X, r2Y, mFont.LEFT);
-		mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, coinText, col2MaxW), col2X, r3Y, mFont.LEFT);
-
-		// Cột 3: Lí do / Hi sinh / Quái (thường-tinh anh-thủ lĩnh)
 		string reasonText = "Lí do: " + _repStopReason;
 		string deathText = "Hi sinh: " + _repDeaths + " lần";
 		string mobText = (_repValidFields & 4) != 0
 			? ("Quái: " + _repNormalKills + "-" + _repEliteKills + "-" + _repChiefKills)
 			: ("Quái: " + FormatLong(_repMobsKilled));
-		mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, reasonText, col3MaxW), col3X, r1Y, mFont.LEFT);
-		mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, deathText, col3MaxW), col3X, r2Y, mFont.LEFT);
-		mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, mobText, col3MaxW), col3X, r3Y, mFont.LEFT);
+
+		if (portRep)
+		{
+			int colW2 = sumW / 2;
+			int c1X = sumX + 6;
+			int c2X = sumX + colW2 + 6;
+			int maxW1 = colW2 - 10;
+			int maxW2 = (sumX + sumW) - c2X - 4;
+			g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+			g.fillRect(sumX + colW2, sumY + 5, 1, sumH - 10);
+			int ry0 = sumY + 5;
+			mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, timeText, maxW1), c1X, ry0 + 0 * 14, mFont.LEFT);
+			mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, expText, maxW1), c1X, ry0 + 1 * 14, mFont.LEFT);
+			mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, yenText, maxW1), c1X, ry0 + 2 * 14, mFont.LEFT);
+			mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, xuText, maxW1), c1X, ry0 + 3 * 14, mFont.LEFT);
+			mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, luongText, maxW1), c1X, ry0 + 4 * 14, mFont.LEFT);
+
+			mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, coinText, maxW2), c2X, ry0 + 0 * 14, mFont.LEFT);
+			mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, reasonText, maxW2), c2X, ry0 + 1 * 14, mFont.LEFT);
+			mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, deathText, maxW2), c2X, ry0 + 2 * 14, mFont.LEFT);
+			mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, mobText, maxW2), c2X, ry0 + 3 * 14, mFont.LEFT);
+		}
+		else
+		{
+			int colW = sumW / 3;
+			int col1X = sumX + 6;
+			int col2X = sumX + colW + 6;
+			int col3X = sumX + colW * 2 + 6;
+			int col1MaxW = colW - 10;
+			int col2MaxW = colW - 10;
+			int col3MaxW = (sumX + sumW) - col3X - 4;
+			int r1Y = sumY + 6;
+			int r2Y = sumY + 22;
+			int r3Y = sumY + 38;
+
+			g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+			g.fillRect(sumX + colW, sumY + 5, 1, sumH - 10);
+			g.fillRect(sumX + colW * 2, sumY + 5, 1, sumH - 10);
+
+			mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, timeText, col1MaxW), col1X, r1Y, mFont.LEFT);
+			mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, expText, col1MaxW), col1X, r2Y, mFont.LEFT);
+			mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, yenText, col1MaxW), col1X, r3Y, mFont.LEFT);
+
+			mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, xuText, col2MaxW), col2X, r1Y, mFont.LEFT);
+			mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, luongText, col2MaxW), col2X, r2Y, mFont.LEFT);
+			mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, coinText, col2MaxW), col2X, r3Y, mFont.LEFT);
+
+			mFont.tahoma_7_yellow.drawString(g, TrimToWidth(mFont.tahoma_7_yellow, reasonText, col3MaxW), col3X, r1Y, mFont.LEFT);
+			mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, deathText, col3MaxW), col3X, r2Y, mFont.LEFT);
+			mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, mobText, col3MaxW), col3X, r3Y, mFont.LEFT);
+		}
 
 		// Items sub-box (scrollable)
 		int listX = px + 8;
@@ -1241,24 +1696,27 @@ public class OfflineAutoScr : IActionListener
 		}
 
 		int rowH = 22;
-		int rows = (_repItems.Length + 1) / 2;
+		int cols = portRep ? 1 : 2;
+		int rows = (_repItems.Length + cols - 1) / cols;
 		_repScroll.setStyle(rows, rowH, listX + 2, listY + 2, listW - 4, listH - 4, true, 1);
 		_repScroll.setClip(g, listX + 2, listY + 2, listW - 4, listH - 4);
 
-		int halfW = (listW - 12) / 2;
+		int cellW = (cols == 1) ? (listW - 12) : ((listW - 12) / 2);
 		for (int i = 0; i < _repItems.Length; i++)
 		{
-			int row = i / 2;
-			int col = i % 2;
-			int ix = listX + 6 + col * (halfW + 4);
+			int row = i / cols;
+			int col = i % cols;
+			int ix = listX + 6 + col * (cellW + 4);
 			int iy = listY + 4 + row * rowH;
 			ReportItem it = _repItems[i];
 			if (it.iconId > 0)
 			{
 				SmallImage.drawSmallImage(g, it.iconId, ix + 9, iy + 9, 0, StaticObj.VCENTER_HCENTER);
 			}
-			mFont.tahoma_7_white.drawString(g, TrimLabel(it.name, 20), ix + 22, iy + 4, mFont.LEFT);
-			mFont.tahoma_7_yellow.drawString(g, "x" + FormatLong(it.qty), ix + halfW - 4, iy + 4, mFont.RIGHT);
+			string qtyStr = "x" + FormatLong(it.qty);
+			int qtyW = mFont.tahoma_7_yellow.getWidth(qtyStr);
+			mFont.tahoma_7_white.drawString(g, TrimToWidth(mFont.tahoma_7_white, it.name, cellW - 28 - qtyW), ix + 22, iy + 4, mFont.LEFT);
+			mFont.tahoma_7_yellow.drawString(g, qtyStr, ix + cellW - 4, iy + 4, mFont.RIGHT);
 		}
 		GameScr.resetTranslate(g);
 	}

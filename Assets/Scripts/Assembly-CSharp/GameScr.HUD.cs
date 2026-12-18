@@ -75,7 +75,7 @@ public partial class GameScr
 		out int xBag, out int yBag,
 		out int xMod, out int yMod, out int modW, out int modH)
 	{
-		btnSz = 22;
+		btnSz = (gW >= 260) ? 24 : 22;
 		const int gap = 3;
 		int leftX = 4;
 		int botY = gH - btnSz - 4;
@@ -810,41 +810,11 @@ public partial class GameScr
 	private void paintPortraitIconMenuGlyph(mGraphics g, int x, int y, int sz, int col)
 	{
 		g.setColor(col);
-		int lx = x + 5;
-		int lw = sz - 10;
-		g.fillRect(lx, y + 6, lw, 2);
-		g.fillRect(lx, y + 10, lw, 2);
-		g.fillRect(lx, y + 14, lw, 2);
-	}
-
-	private void paintPortraitIconTrayGlyph(mGraphics g, int x, int y, int sz, int col)
-	{
-		g.setColor(col);
-		int gx = x + 4;
-		int gy = y + 5;
-		for (int r = 0; r < 2; r++)
-		{
-			for (int c = 0; c < 3; c++)
-			{
-				g.fillRect(gx + c * 5, gy + r * 5, 3, 3);
-			}
-		}
-		g.setColor(0xF5A642);
-		g.fillRect(x + 6, y + 16, sz - 12, 2);
-	}
-
-	private void paintPortraitIconAutoGlyph(mGraphics g, int x, int y, int sz, bool active)
-	{
-		// Biểu tượng tia sét Auto sắc nét
-		int col = active ? 0x7BFFB7 : 0xFFE599;
-		g.setColor(col);
-		int cx = x + sz / 2;
-		g.fillRect(cx - 1, y + 4, 3, 3);
-		g.fillRect(cx - 3, y + 7, 4, 2);
-		g.fillRect(cx - 5, y + 9, 9, 2);
-		g.fillRect(cx - 1, y + 11, 5, 2);
-		g.fillRect(cx - 2, y + 13, 4, 2);
-		g.fillRect(cx - 3, y + 15, 3, 3);
+		int lx = x + 4;
+		int lw = sz - 8;
+		g.fillRect(lx, y + 5, lw, 2);
+		g.fillRect(lx, y + sz / 2 - 1, lw, 2);
+		g.fillRect(lx, y + sz - 7, lw, 2);
 	}
 
 	private void paintPortraitTopQuickBar(mGraphics g)
@@ -857,53 +827,115 @@ public partial class GameScr
 		getPortraitBottomHudLayout(out btnSz, out xTray, out yTray, out xAuto, out yAuto, out xMenu, out yMenu, out xBag, out yBag, out xMod, out yMod, out modW, out modH);
 		int half = btnSz / 2;
 
-		// === GÓC DƯỚI-TRÁI: CỤM 4 ICON 2x2 ===
+		// === GÓC DƯỚI-TRÁI: CỤM 4 ICON 2x2 (dùng đúng sprite màn ngang, full ô vuông) ===
 		// Hàng dưới đáy: [Menu] | [Túi đồ]
 		bool menuFocus = GameCanvas.isPointerHoldIn(xMenu - 2, yMenu - 2, btnSz + 4, btnSz + 4) && GameCanvas.isPointerDown;
-		Paint.PaintObsidianButton(g, xMenu, yMenu, btnSz, btnSz, menuFocus, 5);
 		if (imgMenu != null)
 		{
 			int mw = mGraphics.getImageWidth(imgMenu);
 			int mh = mGraphics.getImageHeight(imgMenu);
-			g.drawRegion(imgMenu, 0, 0, mw, mh, 0, xMenu + half, yMenu + half, mGraphics.HCENTER | mGraphics.VCENTER, 16, 16);
+			g.drawRegion(imgMenu, 0, 0, mw, mh, 0, xMenu + half, yMenu + half, mGraphics.HCENTER | mGraphics.VCENTER, btnSz, btnSz);
+			if (menuFocus)
+			{
+				g.setColor(Paint.OBSIDIAN_GOLD_BRIGHT);
+				g.drawRoundRect(xMenu, yMenu, btnSz, btnSz, 5, 5);
+			}
 		}
 		else
 		{
+			Paint.PaintObsidianButton(g, xMenu, yMenu, btnSz, btnSz, menuFocus, 5);
 			paintPortraitIconMenuGlyph(g, xMenu, yMenu, btnSz, menuFocus ? 0xFFF6D4 : 0xFFE599);
 		}
 
 		bool bagFocus = GameCanvas.isPointerHoldIn(xBag - 2, yBag - 2, btnSz + 4, btnSz + 4) && GameCanvas.isPointerDown;
-		Paint.PaintObsidianButton(g, xBag, yBag, btnSz, btnSz, bagFocus, 5);
 		if (imgGridInventory != null)
 		{
 			int iw = mGraphics.getImageWidth(imgGridInventory);
 			int ih = mGraphics.getImageHeight(imgGridInventory);
-			g.drawRegion(imgGridInventory, 0, 0, iw, ih, 0, xBag + half, yBag + half, mGraphics.HCENTER | mGraphics.VCENTER, 16, 16);
-		}
-
-		// Hàng trên Menu: [10 Tab] | [Auto nhanh]
-		if (isPaintGridMenu)
-		{
-			bool trayFocus = (mScreen.keyTouch == 22) || isExpandTopGrid
-				|| (GameCanvas.isPointerHoldIn(xTray - 2, yTray - 2, btnSz + 4, btnSz + 4) && GameCanvas.isPointerDown);
-			Paint.PaintObsidianButton(g, xTray, yTray, btnSz, btnSz, trayFocus, 5);
-			paintPortraitIconTrayGlyph(g, xTray, yTray, btnSz, trayFocus ? 0xFFF6D4 : 0xFFE599);
-		}
-
-		bool isAutoOn = IsAutoActiveState();
-		bool autoPress = GameCanvas.isPointerHoldIn(xAuto - 2, yAuto - 2, btnSz + 4, btnSz + 4) && GameCanvas.isPointerDown;
-		if (isAutoOn)
-		{
-			g.fillRoundRectAlpha(xAuto, yAuto + 1, btnSz, btnSz, 5, 0x000000, 0.45f);
-			g.fillRoundRectAlpha(xAuto, yAuto, btnSz, btnSz, 5, 0x134E35, 0.96f);
-			g.setColor(0x5EF2A6);
-			g.drawRoundRect(xAuto, yAuto, btnSz, btnSz, 5, 5);
+			g.drawRegion(imgGridInventory, 0, 0, iw, ih, 0, xBag + half, yBag + half, mGraphics.HCENTER | mGraphics.VCENTER, btnSz, btnSz);
+			if (bagFocus)
+			{
+				g.setColor(Paint.OBSIDIAN_GOLD_BRIGHT);
+				g.drawRoundRect(xBag, yBag, btnSz, btnSz, 5, 5);
+			}
 		}
 		else
 		{
-			Paint.PaintObsidianButton(g, xAuto, yAuto, btnSz, btnSz, autoPress, 5);
+			Paint.PaintObsidianButton(g, xBag, yBag, btnSz, btnSz, bagFocus, 5);
 		}
-		paintPortraitIconAutoGlyph(g, xAuto, yAuto, btnSz, isAutoOn);
+
+		// Hàng trên Menu: [10 Tab] (đúng icon imgButtonChange bản màn ngang) | [Auto] (đúng nút Auto bản màn ngang)
+		if (isPaintGridMenu)
+		{
+			bool trayPress = (mScreen.keyTouch == 22)
+				|| (GameCanvas.isPointerHoldIn(xTray - 2, yTray - 2, btnSz + 4, btnSz + 4) && GameCanvas.isPointerDown);
+			Image tImg = ((trayPress && imgButtonChangeF != null) ? imgButtonChangeF : imgButtonChange);
+			if (tImg == null)
+			{
+				tImg = trayPress ? imgButton2 : imgButton;
+			}
+			if (tImg != null)
+			{
+				int tw = mGraphics.getImageWidth(tImg);
+				int th = mGraphics.getImageHeight(tImg);
+				int tTransform = isExpandTopGrid ? 3 : 0;
+				g.drawRegion(tImg, 0, 0, tw, th, tTransform, xTray + half, yTray + half, mGraphics.VCENTER | mGraphics.HCENTER, btnSz, btnSz);
+			}
+			else
+			{
+				Paint.PaintObsidianButton(g, xTray, yTray, btnSz, btnSz, trayPress || isExpandTopGrid, 5);
+			}
+		}
+
+		string autoLabel = "Tắt";
+		bool isAutoActive = false;
+		if (IsRootTab() && Handle.T is GoAuto)
+		{
+			autoLabel = "Go";
+			isAutoActive = true;
+		}
+		else if (IsRootTab() && Handle.T is TanSat)
+		{
+			autoLabel = "Treo";
+			isAutoActive = true;
+		}
+		else if (auto > 0)
+		{
+			autoLabel = ((!lockAutoMove) ? "Đánh" : "Đứng");
+			isAutoActive = true;
+		}
+		else if (isTudanh)
+		{
+			autoLabel = "AK";
+			isAutoActive = true;
+		}
+		else if (IsRootTab() && Handle.T != null)
+		{
+			autoLabel = "Auto";
+			isAutoActive = true;
+		}
+
+		bool autoPress = (mScreen.keyTouch == 20)
+			|| (GameCanvas.isPointerHoldIn(xAuto - 2, yAuto - 2, btnSz + 4, btnSz + 4) && GameCanvas.isPointerDown);
+		if (!isAutoActive)
+		{
+			Image aImg = (autoPress && imgButton2 != null) ? imgButton2 : imgButton;
+			if (aImg != null)
+			{
+				int aw = mGraphics.getImageWidth(aImg);
+				int ah = mGraphics.getImageHeight(aImg);
+				g.drawRegion(aImg, 0, 0, aw, ah, 0, xAuto + half, yAuto + half, mGraphics.VCENTER | mGraphics.HCENTER, btnSz, btnSz);
+			}
+			else
+			{
+				Paint.PaintObsidianButton(g, xAuto, yAuto, btnSz, btnSz, autoPress, 5);
+			}
+		}
+		else
+		{
+			PaintBtnAuto2EffectAt(g, xAuto + half, yAuto + half, btnSz + 4, btnSz + 4);
+		}
+		mFont.tahoma_7_yellow.drawString2(g, autoLabel, xAuto + half, yAuto + half - 4, mFont.CENTER, 5.4f);
 
 		// === GÓC DƯỚI-PHẢI: NÚT MOD (Bấm mở Menu ngang chuẩn bản 40) ===
 		bool modFocused = GameCanvas.isPointerHoldIn(xMod - 2, yMod - 2, modW + 4, modH + 4) && GameCanvas.isPointerDown;

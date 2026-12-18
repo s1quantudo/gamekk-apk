@@ -105,7 +105,30 @@ public static class Ranking
 
 	const bool UseLocalData = false;
 	const int RowPerPage = 7;
-	static int VisibleRows => System.Math.Max(3, System.Math.Min(RowPerPage, (GameScr.popupH - FooterH - TableBodyOffset - 4) / RowH));
+	static int GetPortraitTopTabsAreaH()
+	{
+		TabDef[] tabs = GetTabs();
+		int tabRows = (tabs.Length <= 0) ? 1 : ((tabs.Length <= 3) ? 1 : ((tabs.Length + 2) / 3));
+		string[] subs = GetCurrentSubs();
+		int subRows = (subs.Length <= 0) ? 0 : ((subs.Length + 3) / 4);
+		int h = 13 + tabRows * 19 + (tabRows - 1) * 2;
+		if (subRows > 0)
+		{
+			h += 3 + subRows * 16 + (subRows - 1) * 2;
+		}
+		return h + 4;
+	}
+
+	static int EffectiveTableTopOffset => GameCanvas.isPortraitUI() ? GetPortraitTopTabsAreaH() : TableTopOffset;
+	static int EffectiveTableBodyOffset => EffectiveTableTopOffset + HeaderH + 1;
+	static int VisibleRows
+	{
+		get
+		{
+			int fit = (GameScr.popupH - FooterH - EffectiveTableBodyOffset - 4) / RowH;
+			return GameCanvas.isPortraitUI() ? System.Math.Max(3, fit) : System.Math.Max(3, System.Math.Min(RowPerPage, fit));
+		}
+	}
 	const int HeaderH = 18;
 	const int RowH = 24;
 	const int FooterH = 20;
@@ -213,13 +236,27 @@ public static class Ranking
 		}
 
 		CalcLayout();
-		_leftScroll.setStyle(CalcLeftHeight(), 1, _lx, _ly, TabW + 8, _clipH, true, 1);
-		ScrollResult ls = _leftScroll.updateKey();
-		_leftScroll.updatecm();
-
-		if (GameCanvas.isTouch && ls.isFinish)
+		if (GameCanvas.isPortraitUI())
 		{
-			HandleLeftTap();
+			if (GameCanvas.isTouch && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease && HandlePortraitTabsTap())
+			{
+				GameCanvas.isPointerClick = false;
+				GameCanvas.isPointerJustRelease = false;
+				GameCanvas.clearKeyHold();
+				GameCanvas.clearKeyPressed();
+				return;
+			}
+		}
+		else
+		{
+			_leftScroll.setStyle(CalcLeftHeight(), 1, _lx, _ly, TabW + 8, _clipH, true, 1);
+			ScrollResult ls = _leftScroll.updateKey();
+			_leftScroll.updatecm();
+
+			if (GameCanvas.isTouch && ls.isFinish)
+			{
+				HandleLeftTap();
+			}
 		}
 		if (GameCanvas.isTouch && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease && HandleRowTap())
 		{
@@ -248,6 +285,13 @@ public static class Ranking
 
 	static void PaintSeparator(mGraphics g)
 	{
+		if (GameCanvas.isPortraitUI())
+		{
+			int y = GameScr.popupY + GetPortraitTopTabsAreaH() - 2;
+			g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+			g.fillRect(GameScr.popupX + 6, y, GameScr.popupW - 12, 1);
+			return;
+		}
 		int[] sepColors = { 4475471, 9672086, 11448241, 4940146 };
 		for (int i = 0; i < sepColors.Length; i++)
 		{
@@ -256,8 +300,116 @@ public static class Ranking
 		}
 	}
 
+	static void PaintPortraitTabs(mGraphics g)
+	{
+		int x0 = GameScr.popupX + 6;
+		int availW = GameScr.popupW - 12;
+		int y = GameScr.popupY + 13;
+		TabDef[] tabs = GetTabs();
+		int cols = (tabs.Length <= 3) ? System.Math.Max(1, tabs.Length) : 3;
+		int gap = 3;
+		int btnW = (availW - (cols - 1) * gap) / cols;
+		int btnH = 19;
+		for (int i = 0; i < tabs.Length; i++)
+		{
+			int r = i / cols;
+			int c = i % cols;
+			int bx = x0 + c * (btnW + gap);
+			int by = y + r * (btnH + 2);
+			Paint.PaintObsidianButton(g, bx, by, btnW, btnH, _tabIdx == i, 5);
+			mFont f = (_tabIdx == i) ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white;
+			f.drawString2(g, FitText(f, tabs[i].name, btnW - 4), bx + btnW / 2, by + (btnH - 9) / 2, mFont.CENTER, 6.0f);
+		}
+		int tabRows = (tabs.Length <= 0) ? 1 : ((tabs.Length + cols - 1) / cols);
+		string[] subs = GetCurrentSubs();
+		if (subs.Length > 0)
+		{
+			int subY = y + tabRows * (btnH + 2) + 1;
+			int subCols = System.Math.Min(4, subs.Length);
+			int subGap = 2;
+			int subW = (availW - (subCols - 1) * subGap) / subCols;
+			int subH = 16;
+			for (int j = 0; j < subs.Length; j++)
+			{
+				int sr = j / subCols;
+				int sc = j % subCols;
+				int sx = x0 + sc * (subW + subGap);
+				int sy = subY + sr * (subH + 2);
+				Paint.PaintObsidianButton(g, sx, sy, subW, subH, _subIdx == j, 4);
+				mFont sf = (_subIdx == j) ? mFont.tahoma_7_yellow : mFont.tahoma_7_white;
+				sf.drawString2(g, FitText(sf, subs[j], subW - 4), sx + subW / 2, sy + (subH - 8) / 2, mFont.CENTER, 5.5f);
+			}
+		}
+	}
+
+	static bool HandlePortraitTabsTap()
+	{
+		int x0 = GameScr.popupX + 6;
+		int availW = GameScr.popupW - 12;
+		int y = GameScr.popupY + 13;
+		int px = GameCanvas.px;
+		int py = GameCanvas.py;
+		TabDef[] tabs = GetTabs();
+		int cols = (tabs.Length <= 3) ? System.Math.Max(1, tabs.Length) : 3;
+		int gap = 3;
+		int btnW = (availW - (cols - 1) * gap) / cols;
+		int btnH = 19;
+		for (int i = 0; i < tabs.Length; i++)
+		{
+			int r = i / cols;
+			int c = i % cols;
+			int bx = x0 + c * (btnW + gap);
+			int by = y + r * (btnH + 2);
+			if (px >= bx && px <= bx + btnW && py >= by && py <= by + btnH)
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				if (_tabIdx != i)
+				{
+					_tabIdx = i;
+					_subIdx = 0;
+					_expanded = GetSubs(i).Length > 0;
+					RequestTab();
+				}
+				return true;
+			}
+		}
+		int tabRows = (tabs.Length <= 0) ? 1 : ((tabs.Length + cols - 1) / cols);
+		string[] subs = GetCurrentSubs();
+		if (subs.Length > 0)
+		{
+			int subY = y + tabRows * (btnH + 2) + 1;
+			int subCols = System.Math.Min(4, subs.Length);
+			int subGap = 2;
+			int subW = (availW - (subCols - 1) * subGap) / subCols;
+			int subH = 16;
+			for (int j = 0; j < subs.Length; j++)
+			{
+				int sr = j / subCols;
+				int sc = j % subCols;
+				int sx = x0 + sc * (subW + subGap);
+				int sy = subY + sr * (subH + 2);
+				if (px >= sx && px <= sx + subW && py >= sy && py <= sy + subH)
+				{
+					Sound.play(Sound.MBClick, 0.5f);
+					if (_subIdx != j)
+					{
+						_subIdx = j;
+						RequestTab();
+					}
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	static void PaintLeft(mGraphics g)
 	{
+		if (GameCanvas.isPortraitUI())
+		{
+			PaintPortraitTabs(g);
+			return;
+		}
 		_leftScroll.setStyle(CalcLeftHeight(), 1, _lx, _ly, TabW + 8, _clipH, true, 1);
 		_leftScroll.setClip(g, _lx, _ly, TabW + 8, _clipH);
 		int y = _ly;
@@ -291,8 +443,8 @@ public static class Ranking
 		int tableX = _vx + Pad + 2;
 		int tableW = _vw - Pad * 2 - 4;
 		int footerY = GameScr.popupY + GameScr.popupH - FooterH;
-		int tableY = GameScr.popupY + TableTopOffset;
-		int bodyY = GameScr.popupY + TableBodyOffset;
+		int tableY = GameScr.popupY + EffectiveTableTopOffset;
+		int bodyY = GameScr.popupY + EffectiveTableBodyOffset;
 		int rowPitch = RowH;
 		int rowBoxH = RowH - 4;
 		int visibleRows = VisibleRows;
@@ -365,13 +517,14 @@ public static class Ranking
 
 	static void PaintFooter(mGraphics g)
 	{
-		int x = _sepX + 2;
+		int x = GameCanvas.isPortraitUI() ? GameScr.popupX : (_sepX + 2);
 		int w = GameScr.popupX + GameScr.popupW - x;
 		int y = GameScr.popupY + GameScr.popupH - FooterH;
+		int arrowDx = GameCanvas.isPortraitUI() ? 52 : 60;
 
 		mFont.tahoma_7b_white.drawString(g, (_page + 1) + "/" + GetPageCount(), x + w / 2, y + 1, mFont.CENTER);
-		PaintPageArrow(g, x + w / 2 - 70, y + 1, false, CanPrevPage());
-		PaintPageArrow(g, x + w / 2 + 60, y + 1, true, CanNextPage());
+		PaintPageArrow(g, x + w / 2 - arrowDx - 10, y + 1, false, CanPrevPage());
+		PaintPageArrow(g, x + w / 2 + arrowDx, y + 1, true, CanNextPage());
 	}
 
 	static void PaintPageArrow(mGraphics g, int x, int y, bool right, bool enabled)
@@ -439,14 +592,15 @@ public static class Ranking
 
 	static bool HandlePageTap()
 	{
-		int x = _sepX + 2;
+		int x = GameCanvas.isPortraitUI() ? GameScr.popupX : (_sepX + 2);
 		int w = GameScr.popupX + GameScr.popupW - x;
 		int y = GameScr.popupY + GameScr.popupH - FooterH;
-		if (GameCanvas.isPointerHoldIn(x + w / 2 - 78, y - 2, 36, FooterH + 4))
+		int arrowDx = GameCanvas.isPortraitUI() ? 52 : 60;
+		if (GameCanvas.isPointerHoldIn(x + w / 2 - arrowDx - 18, y - 2, 36, FooterH + 4))
 		{
 			return ChangePage(-1);
 		}
-		if (GameCanvas.isPointerHoldIn(x + w / 2 + 52, y - 2, 36, FooterH + 4))
+		if (GameCanvas.isPointerHoldIn(x + w / 2 + arrowDx - 8, y - 2, 36, FooterH + 4))
 		{
 			return ChangePage(1);
 		}
@@ -458,7 +612,7 @@ public static class Ranking
 		if (IsClanBoard() || _data == null || _data.rows == null) return false;
 		int tableX = _vx + Pad + 2;
 		int tableW = _vw - Pad * 2 - 4;
-		int bodyY = GameScr.popupY + TableBodyOffset;
+		int bodyY = GameScr.popupY + EffectiveTableBodyOffset;
 		int px = GameCanvas.px;
 		int py = GameCanvas.py;
 		int visibleRows = VisibleRows;
@@ -616,6 +770,18 @@ public static class Ranking
 
 	static int[] GetColumnX(int x, int w, string[] columns)
 	{
+		if (GameCanvas.isPortraitUI() || w < 220)
+		{
+			if (columns.Length == 3)
+			{
+				return new[] { x + 14, x + 50, x + w - 36 };
+			}
+			if (IsClanBoard())
+			{
+				return new[] { x + 14, x + 32, x + w * 54 / 100, x + w - 32 };
+			}
+			return new[] { x + 14, x + 40, x + w * 56 / 100, x + w - 30 };
+		}
 		if (columns.Length == 3)
 		{
 			return new[] { x + 16, x + 74, x + w - 42 };
@@ -690,6 +856,18 @@ public static class Ranking
 		_lastPopupW = GameScr.popupW;
 		_lastPopupH = GameScr.popupH;
 
+		if (GameCanvas.isPortraitUI())
+		{
+			_lx = GameScr.popupX + 6;
+			_ly = GameScr.popupY + 12;
+			_clipH = 0;
+			_sepX = GameScr.popupX;
+			_vx = GameScr.popupX + 2;
+			_vy = GameScr.popupY + EffectiveTableTopOffset;
+			_vw = GameScr.popupW - 4;
+			_leftHeight = -1;
+			return;
+		}
 		_lx = GameScr.popupX + 6;
 		_ly = GameScr.popupY + 10;
 		_clipH = GameScr.popupH - RankBoxH - 19;

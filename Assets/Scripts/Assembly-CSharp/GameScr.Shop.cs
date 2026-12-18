@@ -857,9 +857,10 @@ public partial class GameScr
 				GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
 				return;
 			}
+			ScrollResult srAuto = null;
 			if (GameCanvas.isTouch)
 			{
-				scrMain.updateKey();
+				srAuto = scrMain.updateKey();
 			}
 			else
 			{
@@ -903,6 +904,250 @@ public partial class GameScr
 					GameCanvas.isPointerJustRelease = false;
 					GameCanvas.isPointerClick = false;
 				}
+			}
+
+			if (GameCanvas.isTouch && GameCanvas.isPortraitUI())
+			{
+				int pBoxX = popupX + 7;
+				int pBoxY = popupY + 32;
+				int pBoxW = popupW - 14;
+				int pBoxH = popupH - 53;
+				if (srAuto != null && srAuto.isFinish && !scrMain.isDownWhenRunning
+					&& GameCanvas.px >= pBoxX && GameCanvas.px <= pBoxX + pBoxW
+					&& GameCanvas.py >= pBoxY && GameCanvas.py <= pBoxY + pBoxH)
+				{
+					int lx = pBoxX + 8;
+					int rightEdge = pBoxX + pBoxW - 8;
+					int y0 = pBoxY + 6;
+					int relY = GameCanvas.py - y0 + scrMain.cmy;
+					int row = (relY >= -2) ? (relY / PORTRAIT_AUTO_ROW_STEP) : -1;
+					if (_autoTabIndex == 0 && row >= 0 && row < 19)
+					{
+						if (row == 3 && isGameSpeed && GameCanvas.px >= rightEdge - 36)
+						{
+							GameCanvas.inputDlg.show("Nhập tốc độ game (1-20, mặc định 8)", new Command(mResources.OK, 15150), TField.INPUT_TYPE_NUMERIC);
+						}
+						else if (row == 4 && !Main.isPC && GameCanvas.px >= rightEdge - 46)
+						{
+							resetButton();
+							global::TouchKeyLayout.OpenEditor();
+						}
+						else if (row == 5)
+						{
+							LoadSettingFromTab1();
+							Sound.play(Sound.MBClick, 0.5f);
+						}
+						else if (row == 9 && isAutoPK && GameCanvas.px >= rightEdge - 60)
+						{
+							autoPkMode = (autoPkMode + 1) % 3;
+							RMS.saveRMSInt("autoPkMode", autoPkMode);
+							int desiredPk = ((autoPkMode == 0) ? 0 : ((autoPkMode == 1) ? Char.PK_NHOM : Char.PK_DOSAT));
+							Service.gI().changePk(desiredPk);
+							SaveAutoSettings();
+						}
+						else if (row == 11)
+						{
+							GameCanvas.inputDlg.show("Tốc độ NextMap (milisecond)", new Command("Đặt", 1100075), TField.INPUT_TYPE_NUMERIC);
+						}
+						else
+						{
+							switch (row)
+							{
+							case 0:
+								Sound.isSound = !Sound.isSound;
+								RMS.saveRMSInt("isSound", Sound.isSound ? 1 : 2);
+								GameMidlet.isPlaySound = Sound.isSound;
+								Sound.bMuzikDisable = !Sound.isSound;
+								if (!Sound.isSound) { Sound.stopAll(); Sound.stopAllBg(); }
+								break;
+							case 1:
+								isNightMode = !isNightMode;
+								if (isNightMode)
+								{
+									GameCanvas.typeBg = 2;
+									GameCanvas.skyColor = StaticObj.SKYCOLOR[2];
+									GameCanvas.imgCloud = GameCanvas.loadImage("/bg/cl1");
+									GameCanvas.imgSun = GameCanvas.loadImage("/bg/sun1");
+								}
+								else
+								{
+									GameCanvas.typeBg = TileMap.bgID;
+									GameCanvas.skyColor = StaticObj.SKYCOLOR[TileMap.bgID];
+									if (GameCanvas.typeBg >= 0 && GameCanvas.typeBg <= 1) { GameCanvas.imgCloud = GameCanvas.loadImage("/bg/cl0"); GameCanvas.imgSun = GameCanvas.loadImage("/bg/sun0"); }
+									else if (GameCanvas.typeBg == 7 || GameCanvas.typeBg == 11 || GameCanvas.typeBg == 12) { GameCanvas.imgCloud = ((TileMap.mapID == 20) ? null : GameCanvas.loadImage("/bg/cl0")); GameCanvas.imgSun = null; }
+									else if (GameCanvas.typeBg == 13 || GameCanvas.typeBg == 15) { GameCanvas.imgCloud = GameCanvas.loadImage("/bg/cl2"); GameCanvas.imgSun = null; }
+									else { GameCanvas.imgCloud = null; GameCanvas.imgSun = null; }
+								}
+								break;
+							case 2:
+								GameCanvas.lowGraphic = !GameCanvas.lowGraphic;
+								RMS.saveRMSInt("lowGraphic", GameCanvas.lowGraphic ? 1 : 0);
+								break;
+							case 3:
+								isGameSpeed = !isGameSpeed;
+								UnityEngine.Time.timeScale = isGameSpeed ? ((gameSpeedValue == 1) ? 1f : (1f + (float)gameSpeedValue / 10f)) : 1f;
+								break;
+							case 4:
+								isTouchKey = !isTouchKey;
+								RMS.saveRMSInt("isSoftKey", isTouchKey ? 1 : 2);
+								break;
+							case 6: isVoicePrivate = !isVoicePrivate; break;
+							case 7: isVoicePublic = !isVoicePublic; break;
+							case 8: isVoiceWorld = !isVoiceWorld; break;
+							case 9:
+								isAutoPK = !isAutoPK;
+								RMS.saveRMSInt("isAutoPK", isAutoPK ? 1 : 0);
+								if (isAutoPK)
+								{
+									int desiredPk2 = ((autoPkMode == 0) ? 0 : ((autoPkMode == 1) ? Char.PK_NHOM : Char.PK_DOSAT));
+									Service.gI().changePk(desiredPk2);
+									_autoPkSyncedOnce = true;
+								}
+								else _autoPkSyncedOnce = false;
+								break;
+							case 10: nhanvat = !nhanvat; break;
+							case 12: isHidePlayer = !isHidePlayer; break;
+							case 13: isPaintChatSummary = !isPaintChatSummary; break;
+							case 14: isHideWeaponFashion = !isHideWeaponFashion; break;
+							case 15: isHideMask = !isHideMask; break;
+							case 16: isHideFashion = !isHideFashion; break;
+							case 17: doToggleHideMount(); break;
+							case 18:
+								isHideNotifyBar = !isHideNotifyBar;
+								if (isHideNotifyBar) InfoMe.clearDisplay();
+								break;
+							}
+							SaveAutoSettings();
+						}
+						GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+						return;
+					}
+					if (_autoTabIndex == 1 && row >= 0 && row < 12)
+					{
+						if (row == 0 && Char.isAHP && GameCanvas.px >= rightEdge - 68 && GameCanvas.px <= rightEdge - 35)
+						{
+							GameCanvas.inputDlg.show(mResources.AHP_TEXT, new Command(mResources.OK, 1511), TField.INPUT_TYPE_NUMERIC);
+						}
+						else if (row == 0 && Char.isAHP && GameCanvas.px >= rightEdge - 34)
+						{
+							GameCanvas.inputDlg.show(mResources.AMP_TEXT, new Command(mResources.OK, 1512), TField.INPUT_TYPE_NUMERIC);
+						}
+						else if (row == 1 && Char.isAFood && GameCanvas.px >= rightEdge - 40)
+						{
+							MyVector myVector = new MyVector();
+							for (int lv = 0; lv < 8; lv++) myVector.addElement(new Command(mResources.ALEVEL[lv], 15130 + lv));
+							GameCanvas.menu.startAt(myVector, 0);
+							GameCanvas.menu.disableClose = true;
+						}
+						else if (row == 7 && GameCanvas.px >= rightEdge - 48)
+						{
+							openAutoUseConfigModal();
+							Sound.play(Sound.MBClick, 0.5f);
+						}
+						else if (row <= 2)
+						{
+							indexRow = row;
+							indexTitle = 1;
+							doAutoSelect();
+						}
+						else
+						{
+							switch (row)
+							{
+							case 3: Char.isABuff = !Char.isABuff; break;
+							case 4: isAutoManaShield = !isAutoManaShield; break;
+							case 5: isAutoBurnAndHide = !isAutoBurnAndHide; break;
+							case 6: isAutoClone = !isAutoClone; break;
+							case 7: isAutoUseItem = !isAutoUseItem; break;
+							case 8: cfgDieMP = !cfgDieMP; break;
+							case 9: cfgReMap = !cfgReMap; break;
+							case 10: HoiSinhLuong = !HoiSinhLuong; break;
+							case 11: cfgChuyenMapHetBoss = !cfgChuyenMapHetBoss; break;
+							}
+							SaveAutoSettings();
+						}
+						GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+						return;
+					}
+					if (_autoTabIndex == 2 && row >= 0 && row < 6)
+					{
+						if (row == 0)
+						{
+							Char.isANoPick = !Char.isANoPick;
+							if (Char.isANoPick) { Char.cfgLootGood = false; Char.cfgLootAll = false; Char.cfgLootById = false; }
+							else if (!Char.cfgLootGood && !Char.cfgLootAll && !Char.cfgLootById) Char.cfgLootGood = true;
+							SaveAutoSettings();
+						}
+						else if (row == 1)
+						{
+							Char.isANoPick = false;
+							Char.cfgLootGood = !Char.cfgLootGood;
+							if (Char.cfgLootGood) Char.cfgLootAll = false;
+							SaveAutoSettings();
+						}
+						else if (row == 2)
+						{
+							Char.isANoPick = false;
+							Char.cfgLootAll = !Char.cfgLootAll;
+							if (Char.cfgLootAll) Char.cfgLootGood = false;
+							SaveAutoSettings();
+						}
+						else if (row == 3)
+						{
+							if (GameCanvas.px >= rightEdge - 60)
+							{
+								GameCanvas.inputDlg.show("Nhập danh sách ID vật phẩm cần nhặt (cách nhau dấu phẩy):", new Command(mResources.OK, 15164), TField.INPUT_TYPE_ANY);
+								GameCanvas.inputDlg.tfInput.setText(Char.cfgLootItemIds ?? string.Empty);
+							}
+							else
+							{
+								Char.isANoPick = false;
+								Char.cfgLootById = !Char.cfgLootById;
+								SaveAutoSettings();
+							}
+						}
+						else if (row == 4)
+						{
+							HutVatPham = !HutVatPham;
+							SaveAutoSettings();
+						}
+						else if (row == 5)
+						{
+							if (GameCanvas.px >= rightEdge - 66)
+							{
+								right = new Command(mResources.CLOSE, gI(), 11087, null);
+								indexMenu = 0;
+								isPaintAuto = false;
+								isPaintItemDell = true;
+								setPopupSize(FRAME_M_W, FRAME_M_H);
+							}
+							else
+							{
+								cfgAutoSellItem = !cfgAutoSellItem;
+								SaveAutoSettings();
+							}
+						}
+						GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+						return;
+					}
+					if (_autoTabIndex == 3 && row >= 0 && row < 7)
+					{
+						switch (row)
+						{
+						case 0: cfgDanhQuai = !cfgDanhQuai; break;
+						case 1: cfgTinhAnh = !cfgTinhAnh; break;
+						case 2: cfgThuLinh = !cfgThuLinh; break;
+						case 3: cfgPriorityBoss = !cfgPriorityBoss; break;
+						case 4: cfgPriorityPlayer = !cfgPriorityPlayer; break;
+						case 5: cfgDongBang = !cfgDongBang; break;
+						case 6: cfgHideSkill = !cfgHideSkill; break;
+						}
+						SaveAutoSettings();
+						GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
+						return;
+					}
+				}
+				return;
 			}
 
 			if (GameCanvas.isTouch && isRealClick)
@@ -1383,8 +1628,9 @@ public partial class GameScr
 		{
 			if (indexMenu == 0)
 			{
-				indexPointer(popupX + 4, popupY + Hitem + 15, 3, 4, 1);
-				indexPointer(popupX + popupW - 3 - 3 * indexSize, popupY + Hitem + 15, 3, 4, 2);
+				int tradeGridY = GameCanvas.isPortraitUI() ? (popupY + 55) : (popupY + Hitem + 15);
+				indexPointer(popupX + 4, tradeGridY, 3, 4, 1);
+				indexPointer(popupX + popupW - 3 - 3 * indexSize, tradeGridY, 3, 4, 2);
 			}
 			else
 			{
@@ -1567,7 +1813,8 @@ public partial class GameScr
 			}
 			if (indexMenu == 0)
 			{
-				if (GameCanvas.isPointerHoldIn(popupX + 75, popupY + 69, indexSize, indexSize) && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+				int gnX = GameCanvas.isPortraitUI() ? (popupX + (popupW - indexSize) / 2) : (popupX + 75);
+				if (GameCanvas.isPointerHoldIn(gnX, popupY + 69, indexSize, indexSize) && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
 				{
 					indexTitle = 1;
 					updateCommandForUI();

@@ -1331,6 +1331,129 @@ public partial class GameScr
 		f.drawStringVCenter(g, text, x + w / 2, y, h, mFont.CENTER);
 	}
 
+	private const int PORTRAIT_AUTO_ROW_STEP = 22;
+
+	private void paintUIAutoPortrait(mGraphics g, int boxX, int boxY, int boxW, int boxH)
+	{
+		int rowCount = (_autoTabIndex == 0) ? 19 : ((_autoTabIndex == 1) ? 12 : ((_autoTabIndex == 2) ? 6 : 7));
+		scrMain.setStyle(rowCount, PORTRAIT_AUTO_ROW_STEP, boxX + 1, boxY + 1, boxW - 2, boxH - 2, true, 1);
+		scrMain.setClip(g, boxX + 1, boxY + 1, boxW - 2, boxH - 2);
+
+		int lx = boxX + 8;
+		int rightEdge = boxX + boxW - 8;
+		int y0 = boxY + 6;
+		int hitW = System.Math.Max(110, rightEdge - lx - 48);
+
+		if (_autoTabIndex == 0)
+		{
+			indexRowMax = -1;
+			paintCheckBoxAt(g, "Âm thanh", Sound.isSound, string.Empty, lx, y0 + 0 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Chế độ đêm", isNightMode, string.Empty, lx, y0 + 1 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Giảm đồ họa", GameCanvas.lowGraphic, string.Empty, lx, y0 + 2 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Tốc độ game", isGameSpeed, gameSpeedValue + string.Empty, lx, y0 + 3 * PORTRAIT_AUTO_ROW_STEP, rightEdge - lx - 32, 32);
+
+			int yJoy = y0 + 4 * PORTRAIT_AUTO_ROW_STEP;
+			paintCheckBoxAt(g, "Hiển thị joystick", !isTouchKey, string.Empty, lx, yJoy, rightEdge - lx - 46, 25);
+			if (!Main.isPC)
+			{
+				paintOcdMiniBtn(g, "Chỉnh", rightEdge - 42, yJoy - 1, 42, 16, true);
+			}
+
+			int yLoad = y0 + 5 * PORTRAIT_AUTO_ROW_STEP;
+			paintOcdMiniBtn(g, "LoadSetting (Tab 1)", lx + 2, yLoad - 2, System.Math.Min(150, boxW - 20), 18, true);
+
+			paintCheckBoxAt(g, "Voice riêng", isVoicePrivate, string.Empty, lx, y0 + 6 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Voice công cộng", isVoicePublic, string.Empty, lx, y0 + 7 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Voice thế giới", isVoiceWorld, string.Empty, lx, y0 + 8 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+
+			int yPk = y0 + 9 * PORTRAIT_AUTO_ROW_STEP;
+			bool pkHold = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(lx, yPk - 2, 110, 18);
+			GameCanvas.paintz.paintCheckPass(g, lx + 2, yPk + 2, isAutoPK, pkHold);
+			(isAutoPK ? mFont.tahoma_7_white : mFont.tahoma_7_silver).drawString(g, "Auto PK", lx + 18, yPk, 0);
+			if (isAutoPK)
+			{
+				string[] modes = new string[] { "T.Thường", "T.Phe", "T.Đ.Sát" };
+				int modeIdx = (autoPkMode >= 0 && autoPkMode < modes.Length) ? autoPkMode : 0;
+				paintOcdMiniBtn(g, modes[modeIdx], rightEdge - 56, yPk - 1, 56, 16, false);
+			}
+
+			paintCheckBoxAt(g, "Bật nhân vật", nhanvat, string.Empty, lx, y0 + 10 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "SP next map", true, spNextMap + string.Empty, lx, y0 + 11 * PORTRAIT_AUTO_ROW_STEP, rightEdge - lx - 38, 38);
+
+			paintCheckBoxAt(g, "Ẩn người chơi", isHidePlayer, string.Empty, lx, y0 + 12 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn tin nhắn", !isPaintChatSummary, string.Empty, lx, y0 + 13 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn VK thời trang", isHideWeaponFashion, string.Empty, lx, y0 + 14 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn mặt nạ", isHideMask, string.Empty, lx, y0 + 15 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn trang phục", isHideFashion, string.Empty, lx, y0 + 16 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn thú cưỡi", isHideMount, string.Empty, lx, y0 + 17 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Tắt thanh thông báo", isHideNotifyBar, string.Empty, lx, y0 + 18 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+		}
+		else if (_autoTabIndex == 1)
+		{
+			indexRowMax = 3;
+			int yHpMp = y0 + 0 * PORTRAIT_AUTO_ROW_STEP;
+			bool hpMpOn = Char.isAHP;
+			int hpBoxX = rightEdge - 66;
+			int mpBoxX = rightEdge - 32;
+			bool hpMpHold = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(lx, yHpMp - 2, hpBoxX - lx - 4, 18);
+			GameCanvas.paintz.paintCheckPass(g, lx + 2, yHpMp + 2, hpMpOn, hpMpHold);
+			(hpMpOn ? mFont.tahoma_7_white : mFont.tahoma_7_silver).drawString(g, "Dùng HP, MP", lx + 18, yHpMp, 0);
+			bool hpValHold = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(hpBoxX, yHpMp - 2, 30, 18);
+			Paint.PaintObsidianInputBox(g, hpBoxX, yHpMp, 30, 15, hpMpOn, Paint.OBSIDIAN_GOLD_BORDER, hpValHold);
+			(hpMpOn ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, Char.aHpValue + "%", hpBoxX + 15, yHpMp, 15, mFont.CENTER);
+			bool mpValHold = GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(mpBoxX, yHpMp - 2, 30, 18);
+			Paint.PaintObsidianInputBox(g, mpBoxX, yHpMp, 30, 15, hpMpOn, Paint.OBSIDIAN_GOLD_BORDER, mpValHold);
+			(hpMpOn ? mFont.tahoma_7_blue1 : mFont.tahoma_7_silver).drawStringVCenter(g, Char.aMpValue + "%", mpBoxX + 15, yHpMp, 15, mFont.CENTER);
+
+			paintCheckBoxAt(g, mResources.AUTO_TEXT[2], Char.isAFood, Char.aFoodValue + string.Empty, lx, y0 + 1 * PORTRAIT_AUTO_ROW_STEP, rightEdge - lx - 36, 36);
+			paintCheckBoxAt(g, "Auto Reconnect", autoReconnect, string.Empty, lx, y0 + 2 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Dùng chiêu hỗ trợ", Char.isABuff, string.Empty, lx, y0 + 3 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Dùng khiên mana", isAutoManaShield, string.Empty, lx, y0 + 4 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Dùng đốt & ẩn thân", isAutoBurnAndHide, string.Empty, lx, y0 + 5 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Dùng phân thân", isAutoClone, string.Empty, lx, y0 + 6 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+
+			int yAutoItem = y0 + 7 * PORTRAIT_AUTO_ROW_STEP;
+			paintCheckBoxAt(g, "Auto dùng item", isAutoUseItem, string.Empty, lx, yAutoItem, rightEdge - lx - 48, 25);
+			paintOcdMiniBtn(g, "Chỉnh", rightEdge - 44, yAutoItem - 1, 44, 16, true);
+
+			paintCheckBoxAt(g, "Tự sát khi hết MP", cfgDieMP, string.Empty, lx, y0 + 8 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Quay lại map", cfgReMap, string.Empty, lx, y0 + 9 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Hồi Sinh Lượng", HoiSinhLuong, string.Empty, lx, y0 + 10 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Hết quái chuyển khu", cfgChuyenMapHetBoss, string.Empty, lx, y0 + 11 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+		}
+		else if (_autoTabIndex == 2)
+		{
+			indexRowMax = 6;
+			paintCheckBoxAt(g, "Không nhặt gì", Char.isANoPick, string.Empty, lx, y0 + 0 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Nhặt đồ xịn", Char.cfgLootGood, string.Empty, lx, y0 + 1 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Nhặt tất cả", Char.cfgLootAll, string.Empty, lx, y0 + 2 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+
+			int yById = y0 + 3 * PORTRAIT_AUTO_ROW_STEP;
+			string idSuffix = string.IsNullOrEmpty(Char.cfgLootItemIds) ? string.Empty : (" (" + Char.cfgLootItemIds.Split(new char[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries).Length + ")");
+			paintCheckBoxAt(g, "Nhặt theo ID" + idSuffix, Char.cfgLootById, string.Empty, lx, yById, rightEdge - lx - 60, 25);
+			paintOcdMiniBtn(g, "Nhập ID", rightEdge - 56, yById - 1, 56, 16, !Char.isANoPick);
+
+			paintCheckBoxAt(g, "Hút vật phẩm", HutVatPham, string.Empty, lx, y0 + 4 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+
+			int ySell = y0 + 5 * PORTRAIT_AUTO_ROW_STEP;
+			paintCheckBoxAt(g, "Auto Bán Item", cfgAutoSellItem, string.Empty, lx, ySell, rightEdge - lx - 66, 25);
+			paintOcdMiniBtn(g, "Danh Sách", rightEdge - 62, ySell - 1, 62, 16, true);
+		}
+		else if (_autoTabIndex == 3)
+		{
+			indexRowMax = 7;
+			paintCheckBoxAt(g, "Đánh quái thường", cfgDanhQuai, string.Empty, lx, y0 + 0 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Đánh tinh anh", cfgTinhAnh, string.Empty, lx, y0 + 1 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Đánh thủ lĩnh", cfgThuLinh, string.Empty, lx, y0 + 2 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ưu tiên boss", cfgPriorityBoss, string.Empty, lx, y0 + 3 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ưu tiên người", cfgPriorityPlayer, string.Empty, lx, y0 + 4 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Đóng băng", cfgDongBang, string.Empty, lx, y0 + 5 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Ẩn skill", cfgHideSkill, string.Empty, lx, y0 + 6 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+		}
+		resetTranslate(g);
+		mFont.tahoma_7_green.drawString2(g, (!GameCanvas.isTouch) ? mResources.AUTO_TIP1 : mResources.AUTO_TIP2, popupX + popupW / 2, popupY + popupH - 15, mFont.CENTER, 6.2f);
+	}
+
 	private void paintUIAuto(mGraphics g)
 	{
 		if (!isPaintAuto)
@@ -1348,6 +1471,12 @@ public partial class GameScr
 		int boxH = popupH - 53;
 
 		Paint.paintSubFrame(g, boxX, boxY, boxW, boxH, 6);
+
+		if (GameCanvas.isPortraitUI())
+		{
+			paintUIAutoPortrait(g, boxX, boxY, boxW, boxH);
+			return;
+		}
 
 		int maxRow = (_autoTabIndex == 0) ? 7 : ((_autoTabIndex == 1) ? 5 : ((_autoTabIndex == 2) ? 5 : 4));
 		scrMain.setStyle(maxRow, AUTO_UI_ROW_STEP, boxX + 1, boxY + 1, boxW - 2, boxH - 2, true, 1);
@@ -1607,12 +1736,21 @@ public partial class GameScr
 			if (tpl != null)
 			{
 				SmallImage.drawSmallImage(g, tpl.iconID, listX + 16, ry + (ROW_H - 2) / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-				string label = tpl.name + "  [ID: " + tplId + "]";
+				string label = tpl.name + " [" + tplId + "]";
+				int maxLblW = System.Math.Max(60, rw - 88);
+				if (mFont.tahoma_7_white.getWidth(label) > maxLblW && label.Length > 10)
+				{
+					while (label.Length > 8 && mFont.tahoma_7_white.getWidth(label + "..") > maxLblW)
+					{
+						label = label.Substring(0, label.Length - 1);
+					}
+					label += "..";
+				}
 				mFont.tahoma_7_white.drawStringVCenter(g, label, listX + 30, ry, ROW_H - 2, mFont.LEFT);
 			}
 			else
 			{
-				mFont.tahoma_7_yellow.drawStringVCenter(g, "Vật phẩm chưa tải tên  [ID: " + tplId + "]", listX + 12, ry, ROW_H - 2, mFont.LEFT);
+				mFont.tahoma_7_yellow.drawStringVCenter(g, "Vật phẩm [ID: " + tplId + "]", listX + 12, ry, ROW_H - 2, mFont.LEFT);
 			}
 
 			int qty = 0;

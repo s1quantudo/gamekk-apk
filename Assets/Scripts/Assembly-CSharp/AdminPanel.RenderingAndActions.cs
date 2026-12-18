@@ -32,35 +32,61 @@ public partial class AdminPanel
 		GameCanvas.paintz.paintFrame(px, py, pw, ph, g);
 		GameScr.paintTitle2(g, "QUẢN TRỊ ADMIN", px + pw / 2, py);
 
-		// Vách ngăn 2 cột chuẩn OCD 4-subpixel
-		int[] sepColors = new int[4] { 4475471, 9672086, 11448241, 4940146 };
-		for (int i = 0; i < sepColors.Length; i++)
-		{
-			g.setColor(sepColors[i]);
-			g.fillRect1px(sepX, py + 2, 1, ph - 4, i);
-		}
-
-		// Cột trái: 6 Tab
-		int tabStep = ph < 185 ? global::System.Math.Max(14, (ph - 43) / 6) : 24;
-		int tabH = tabStep - 2;
-		for (int i = 0; i < TAB_TITLES.Length; i++)
-		{
-			int ty = ly + i * tabStep;
-			bool active = (_selectedTab == i);
-			PaintOcdTabBtn(g, tabW < 48 ? TrimText(TAB_TITLES[i], tabW - 4) : TAB_TITLES[i], lx, ty, tabW, tabH, active);
-		}
-
-		// Góc dưới cột trái: trạng thái Online & PIN
+		bool port = GameCanvas.isPortraitUI();
 		string pinTag = (!_pinRequired || _pinUnlocked) ? "PIN: Mở" : "PIN: Khóa";
 		mFont pinFont = (!_pinRequired || _pinUnlocked) ? mFont.tahoma_7_green : mFont.tahoma_7_red;
-		pinFont.drawString(g, pinTag, lx + tabW / 2, py + ph - 26, mFont.CENTER);
-		mFont.tahoma_7_yellow.drawString(g, "ON: " + _onlineHumans, lx + tabW / 2, py + ph - 15, mFont.CENTER);
 
-		// Header cột phải + Nút Làm mới
-		PaintOcdBtn(g, "Tải lại", px + pw - 52, py + 14, 46, 15, false);
-		mFont statusFont = _lastResultOk ? mFont.tahoma_7_yellow : mFont.tahoma_7_red;
-		string headerClip = TrimText(_statusBanner, vw - 52);
-		statusFont.drawString(g, headerClip, vx, vy + 2, 0);
+		if (port)
+		{
+			int tabStep = 20;
+			int tabH = 18;
+			for (int i = 0; i < TAB_TITLES.Length; i++)
+			{
+				int tx = lx + (i % 3) * (tabW + 3);
+				int ty = ly + (i / 3) * tabStep;
+				PaintOcdTabBtn(g, TrimText(TAB_TITLES[i], tabW - 4), tx, ty, tabW, tabH, _selectedTab == i);
+			}
+			g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+			g.fillRect(px + 6, sepX, pw - 12, 1);
+
+			// Header dòng trạng thái gọn: PIN | ON | Banner | Tải lại
+			PaintOcdBtn(g, "Tải lại", px + pw - 52, vy, 46, 15, false);
+			pinFont.drawString(g, pinTag, vx, vy + 2, 0);
+			mFont.tahoma_7_yellow.drawString(g, "ON:" + _onlineHumans, vx + 48, vy + 2, 0);
+			mFont statusFont = _lastResultOk ? mFont.tahoma_7_yellow : mFont.tahoma_7_red;
+			string headerClip = TrimText(_statusBanner, System.Math.Max(40, vw - 142));
+			statusFont.drawString(g, headerClip, vx + 84, vy + 2, 0);
+		}
+		else
+		{
+			// Vách ngăn 2 cột chuẩn OCD 4-subpixel
+			int[] sepColors = new int[4] { 4475471, 9672086, 11448241, 4940146 };
+			for (int i = 0; i < sepColors.Length; i++)
+			{
+				g.setColor(sepColors[i]);
+				g.fillRect1px(sepX, py + 2, 1, ph - 4, i);
+			}
+
+			// Cột trái: 6 Tab
+			int tabStep = ph < 185 ? global::System.Math.Max(14, (ph - 43) / 6) : 24;
+			int tabH = tabStep - 2;
+			for (int i = 0; i < TAB_TITLES.Length; i++)
+			{
+				int ty = ly + i * tabStep;
+				bool active = (_selectedTab == i);
+				PaintOcdTabBtn(g, tabW < 48 ? TrimText(TAB_TITLES[i], tabW - 4) : TAB_TITLES[i], lx, ty, tabW, tabH, active);
+			}
+
+			// Góc dưới cột trái: trạng thái Online & PIN
+			pinFont.drawString(g, pinTag, lx + tabW / 2, py + ph - 26, mFont.CENTER);
+			mFont.tahoma_7_yellow.drawString(g, "ON: " + _onlineHumans, lx + tabW / 2, py + ph - 15, mFont.CENTER);
+
+			// Header cột phải + Nút Làm mới
+			PaintOcdBtn(g, "Tải lại", px + pw - 52, py + 14, 46, 15, false);
+			mFont statusFont = _lastResultOk ? mFont.tahoma_7_yellow : mFont.tahoma_7_red;
+			string headerClip = TrimText(_statusBanner, vw - 52);
+			statusFont.drawString(g, headerClip, vx, vy + 2, 0);
+		}
 
 		if (_pinRequired && !_pinUnlocked)
 		{
@@ -97,9 +123,12 @@ public partial class AdminPanel
 		g.setColor(0xD6A84F);
 		g.drawRoundRect(x, y + 6, w, h - 12, 8, 8);
 
-		mFont.tahoma_7b_yellow.drawString(g, "BẢO MẬT QUẢN TRỊ 3 LỚP", x + w / 2, y + 22, mFont.CENTER);
-		mFont.tahoma_7_white.drawString(g, "Phiên đăng nhập yêu cầu xác thực Mã PIN", x + w / 2, y + 36, mFont.CENTER);
-		mFont.tahoma_7_grey.drawString(g, "trên Server trước khi thực thi lệnh Admin.", x + w / 2, y + 48, mFont.CENTER);
+		mFont.tahoma_7b_yellow.drawString(g, "BẢO MẬT QUẢN TRỊ 3 LỚP", x + w / 2, y + 20, mFont.CENTER);
+		string[] pinLines = mFont.tahoma_7_white.splitFontArray("Phiên đăng nhập yêu cầu xác thực Mã PIN trên Server trước khi thực thi lệnh Admin.", System.Math.Max(100, w - 16));
+		for (int pi = 0; pi < pinLines.Length && pi < 3; pi++)
+		{
+			mFont.tahoma_7_white.drawString(g, pinLines[pi], x + w / 2, y + 34 + pi * 12, mFont.CENTER);
+		}
 
 		int btnW = System.Math.Min(170, w - 16);
 		int btnX = x + (w - btnW) / 2;
@@ -200,7 +229,7 @@ public partial class AdminPanel
 		g.drawRoundRect(x, y, w, h, 6, 6);
 		if (_detailLines == null || _detailLines.Length == 0)
 		{
-			mFont.tahoma_7_grey.drawStringVCenter(g, "Nhật ký kết quả thực thi hiển thị tại đây.", x + w / 2, y, h, mFont.CENTER);
+			mFont.tahoma_7_grey.drawStringVCenter(g, TrimText("Nhật ký kết quả thực thi hiển thị tại đây.", System.Math.Max(80, w - 10)), x + w / 2, y, h, mFont.CENTER);
 			return;
 		}
 		_logScroll.setStyle(_detailLines.Length, 12, x + 3, y + 2, w - 6, h - 4, true, 1);

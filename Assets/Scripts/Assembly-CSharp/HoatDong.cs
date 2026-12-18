@@ -501,6 +501,18 @@ public class HoatDong : IActionListener
 		py = GameScr.popupY;
 		pw = GameScr.popupW;
 		ph = GameScr.popupH;
+		if (GameCanvas.isPortraitUI())
+		{
+			lx = px + 6;
+			ly = py + 14;
+			tabW = System.Math.Max(60, (pw - 12 - 6) / 3);
+			sepX = ly + 42;
+			vx = px + 6;
+			vy = sepX + 4;
+			vw = System.Math.Max(140, pw - 12);
+			vh = System.Math.Max(120, (py + ph - 6) - vy);
+			return;
+		}
 		tabW = (pw < 290) ? 58 : 74;
 		lx = px + 6;
 		ly = py + 14;
@@ -795,13 +807,15 @@ public class HoatDong : IActionListener
 
 	private static void HandleCleanTap(int tx, int ty, int lx, int ly, int tabW, int vx, int vy, int vw, int vh)
 	{
-		// 1. Cột trái: 6 mục điều hướng
-		int tabH = 25;
-		int tabStep = 28;
+		// 1. 6 mục điều hướng (lưới 2x3 phía trên ở màn dọc, cột trái ở màn ngang)
+		bool port = GameCanvas.isPortraitUI();
+		int tabH = port ? 19 : 25;
+		int tabStep = port ? 21 : 28;
 		for (int i = 0; i < TAB_TITLES.Length; i++)
 		{
-			int btnY = ly + i * tabStep;
-			if (PhucLoi.IsPointIn(lx, btnY, tabW, tabH, tx, ty))
+			int btnX = port ? (lx + (i % 3) * (tabW + 3)) : lx;
+			int btnY = port ? (ly + (i / 3) * tabStep) : (ly + i * tabStep);
+			if (PhucLoi.IsPointIn(btnX, btnY, tabW, tabH, tx, ty))
 			{
 				Sound.play(Sound.MBClick, 0.5f);
 				if (_selectedTab != i)
@@ -1092,21 +1106,37 @@ public class HoatDong : IActionListener
 		GameCanvas.paintz.paintFrame(px, py, pw, ph, g);
 		GameScr.paintTitle2(g, "HOẠT ĐỘNG", px + pw / 2, py);
 
-		// Vách ngăn 2 cột chuẩn OCD 4-subpixel
-		int[] sepColors = new int[4] { 4475471, 9672086, 11448241, 4940146 };
-		for (int i = 0; i < sepColors.Length; i++)
+		if (GameCanvas.isPortraitUI())
 		{
-			g.setColor(sepColors[i]);
-			g.fillRect1px(sepX, py + 2, 1, ph - 4, i);
+			int tabH = 19;
+			int tabStep = 21;
+			for (int i = 0; i < TAB_TITLES.Length; i++)
+			{
+				int bx = lx + (i % 3) * (tabW + 3);
+				int by = ly + (i / 3) * tabStep;
+				PhucLoi.PaintOcdTabBtn(g, TAB_TITLES[i], bx, by, tabW, tabH, _selectedTab == i);
+			}
+			g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+			g.fillRect(px + 6, sepX, pw - 12, 1);
 		}
-
-		// Cột trái: 6 mục điều hướng
-		int tabH = 25;
-		int tabStep = 28;
-		for (int i = 0; i < TAB_TITLES.Length; i++)
+		else
 		{
-			int ty = ly + i * tabStep;
-			PhucLoi.PaintOcdTabBtn(g, TAB_TITLES[i], lx, ty, tabW, tabH, _selectedTab == i);
+			// Vách ngăn 2 cột chuẩn OCD 4-subpixel
+			int[] sepColors = new int[4] { 4475471, 9672086, 11448241, 4940146 };
+			for (int i = 0; i < sepColors.Length; i++)
+			{
+				g.setColor(sepColors[i]);
+				g.fillRect1px(sepX, py + 2, 1, ph - 4, i);
+			}
+
+			// Cột trái: 6 mục điều hướng
+			int tabH = 25;
+			int tabStep = 28;
+			for (int i = 0; i < TAB_TITLES.Length; i++)
+			{
+				int ty = ly + i * tabStep;
+				PhucLoi.PaintOcdTabBtn(g, TAB_TITLES[i], lx, ty, tabW, tabH, _selectedTab == i);
+			}
 		}
 
 		if (_isLoading)

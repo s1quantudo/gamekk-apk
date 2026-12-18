@@ -1438,7 +1438,7 @@ public partial class GameScr
 		}
 		else
 		{
-			int num = 5;
+			int num = GameCanvas.isPortraitUI() ? System.Math.Max(5, (popupH - 64) / indexSize) : 5;
 			g.setColor(6425);
 			g.fillRect(xstart - 2, ystart - 2, popupW - 6, indexSize * num + 8);
 			resetTranslate(g);
@@ -1469,41 +1469,70 @@ public partial class GameScr
 		paintNumCount(g);
 	}
 
-	private static int computeSimpleTabStartX(string[] tabs, int frameX, int frameW, int tabW, int tabGap)
+	private static void computeSimpleTabLayout(string[] tabs, int frameX, int frameW, int tabW, int tabGap, out int startX, out int effTabW, out int effGap)
 	{
-		int totalTabW = tabs.Length * tabW + (tabs.Length - 1) * tabGap;
-		int tabStartX = frameX + (frameW - totalTabW) / 2;
-		if (isPaintAuto && tabStartX + totalTabW > frameX + frameW - 28)
+		effTabW = tabW;
+		effGap = tabGap;
+		int count = (tabs != null) ? tabs.Length : 0;
+		if (count <= 0)
 		{
-			tabStartX = System.Math.Max(frameX + 6, frameX + frameW - 28 - totalTabW);
+			startX = frameX + 6;
+			return;
 		}
-		return tabStartX;
+		int rightMargin = isPaintAuto ? 30 : 8;
+		int leftEdge = frameX + 6;
+		int maxAvail = frameW - 6 - rightMargin;
+		int totalTabW = count * effTabW + (count - 1) * effGap;
+		if (totalTabW > maxAvail && maxAvail > 40)
+		{
+			effGap = (count >= 4) ? 2 : 3;
+			effTabW = System.Math.Max(26, (maxAvail - (count - 1) * effGap) / count);
+			totalTabW = count * effTabW + (count - 1) * effGap;
+			startX = leftEdge + System.Math.Max(0, (maxAvail - totalTabW) / 2);
+			return;
+		}
+		startX = frameX + (frameW - totalTabW) / 2;
+		if (isPaintAuto && startX + totalTabW > frameX + frameW - 28)
+		{
+			startX = System.Math.Max(leftEdge, frameX + frameW - 28 - totalTabW);
+		}
 	}
 
 	private static void paintSimpleTabs(mGraphics g, string[] tabs, int activeIndex, int frameX, int frameW, int tabY, int tabW, int tabH, int tabGap)
 	{
-		int tabStartX = computeSimpleTabStartX(tabs, frameX, frameW, tabW, tabGap);
+		int tabStartX, effTabW, effGap;
+		computeSimpleTabLayout(tabs, frameX, frameW, tabW, tabGap, out tabStartX, out effTabW, out effGap);
+		bool compact = effTabW < tabW - 4;
 		for (int t = 0; t < tabs.Length; t++)
 		{
-			int tx = tabStartX + t * (tabW + tabGap);
+			int tx = tabStartX + t * (effTabW + effGap);
 			bool active = t == activeIndex;
-			g.fillRoundRectAlpha(tx, tabY + 1, tabW, tabH, 10, 0x000000, 0.30f);
-			g.fillRoundRectAlpha(tx, tabY, tabW, tabH, 10, active ? 0x3A2B14 : Paint.OBSIDIAN_HEADER_BG, 0.96f);
-			Paint.PaintTabCardDecor(g, tx, tabY, tabW, tabH, active, t * 23 + tabY, true);
+			g.fillRoundRectAlpha(tx, tabY + 1, effTabW, tabH, 10, 0x000000, 0.30f);
+			g.fillRoundRectAlpha(tx, tabY, effTabW, tabH, 10, active ? 0x3A2B14 : Paint.OBSIDIAN_HEADER_BG, 0.96f);
+			Paint.PaintTabCardDecor(g, tx, tabY, effTabW, tabH, active, t * 23 + tabY, true);
 			g.setColor(active ? Paint.OBSIDIAN_GOLD_BRIGHT : Paint.OBSIDIAN_SUB_BORDER);
-			g.drawRoundRect(tx, tabY, tabW, tabH, 10, 10);
+			g.drawRoundRect(tx, tabY, effTabW, tabH, 10, 10);
 			mFont tabFont = active ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white;
-			tabFont.drawStringVCenter(g, tabs[t], tx + tabW / 2, tabY, tabH, mFont.CENTER);
+			if (compact)
+			{
+				float fs = (effTabW < 48) ? 5.3f : 6.0f;
+				tabFont.drawString2(g, tabs[t], tx + effTabW / 2, tabY + (tabH - 9) / 2, mFont.CENTER, fs);
+			}
+			else
+			{
+				tabFont.drawStringVCenter(g, tabs[t], tx + effTabW / 2, tabY, tabH, mFont.CENTER);
+			}
 		}
 	}
 
 	private static int getSimpleTabIndexAt(string[] tabs, int frameX, int frameW, int tabY, int tabW, int tabH, int tabGap, int px, int py)
 	{
-		int tabStartX = computeSimpleTabStartX(tabs, frameX, frameW, tabW, tabGap);
+		int tabStartX, effTabW, effGap;
+		computeSimpleTabLayout(tabs, frameX, frameW, tabW, tabGap, out tabStartX, out effTabW, out effGap);
 		for (int t = 0; t < tabs.Length; t++)
 		{
-			int tx = tabStartX + t * (tabW + tabGap);
-			if (px >= tx && px <= tx + tabW && py >= tabY && py <= tabY + tabH)
+			int tx = tabStartX + t * (effTabW + effGap);
+			if (px >= tx && px <= tx + effTabW && py >= tabY && py <= tabY + tabH)
 			{
 				return t;
 			}
@@ -1519,15 +1548,18 @@ public partial class GameScr
 		}
 		GameCanvas.paintz.paintFrame(popupX, popupY, popupW, popupH, g);
 		paintSimpleTabs(g, TEAM_TABS, teamTabIndex, popupX, popupW, popupY + 6, TEAM_TAB_W, TEAM_TAB_H, TEAM_TAB_GAP);
+		bool portTeam = GameCanvas.isPortraitUI();
 		xstart = popupX + 8;
 		ystart = popupY + 53;
 		int listW = popupW - 16;
-		int listH = (teamTabIndex == 1) ? (popupH - 75) : (popupH - 65);
+		int listH = (teamTabIndex == 1) ? (popupH - (portTeam ? 86 : 75)) : (popupH - 65);
 		int headerY = popupY + 33;
-		int colPhaiCenter = xstart + 18;
-		int colNameX = xstart + 40;
-		int colLevelCenter = xstart + 236;
-		int colClanX = xstart + 260;
+		int colPhaiCenter = portTeam ? (xstart + 14) : (xstart + 18);
+		int colNameX = portTeam ? (xstart + 28) : (xstart + 40);
+		int colNameMaxW = portTeam ? 92 : 178;
+		int colLevelCenter = portTeam ? (xstart + 138) : (xstart + 236);
+		int colClanX = portTeam ? (xstart + 158) : (xstart + 260);
+		int colClanMaxW = portTeam ? System.Math.Max(50, listW - 164) : 78;
 		MyVector list = (teamTabIndex == 0) ? vParty : vPartyRequest;
 		if (list.size() == 0)
 		{
@@ -1582,20 +1614,35 @@ public partial class GameScr
 				{
 					font = mFont.tahoma_7_green;
 				}
-				font.drawString(g, trimTeamText(font, name, 178), colNameX, textY, 0);
+				font.drawString(g, trimTeamText(font, name, colNameMaxW), colNameX, textY, 0);
 				mFont.tahoma_7_white.drawString(g, getTeamLevelText(party, c), colLevelCenter, textY, mFont.CENTER);
-				mFont.tahoma_7_white.drawString(g, trimTeamText(mFont.tahoma_7_white, getTeamClanText(party, c), 78), colClanX, textY, 0);
+				mFont.tahoma_7_white.drawString(g, trimTeamText(mFont.tahoma_7_white, getTeamClanText(party, c), colClanMaxW), colClanX, textY, 0);
 			}
-			paintNumCount(g);
+			if (portTeam && teamTabIndex == 1)
+			{
+				paintNumCount(g, -13);
+			}
+			else
+			{
+				paintNumCount(g);
+			}
 		}
 		if (teamTabIndex == 1)
 		{
-			int cbX = popupX + 14;
+			int cbX = popupX + (portTeam ? 8 : 14);
 			int cbY = popupY + popupH - 16;
 			int textY = popupY + popupH - 18;
 			GameCanvas.paintz.paintCheckPass(g, cbX, cbY, isAutoAcceptPartyRequest, false);
 			mFont.tahoma_7_white.drawString(g, "Tự duyệt", cbX + 18, textY, 0);
-			mFont.tahoma_7_yellow.drawString(g, getPartyAutoAcceptSummary(), popupX + popupW - 8, textY, mFont.RIGHT);
+			string sumStr = getPartyAutoAcceptSummary();
+			if (portTeam)
+			{
+				mFont.tahoma_7_yellow.drawString(g, trimTeamText(mFont.tahoma_7_yellow, sumStr, System.Math.Max(80, popupW - 88)), popupX + popupW - 8, textY, mFont.RIGHT);
+			}
+			else
+			{
+				mFont.tahoma_7_yellow.drawString(g, sumStr, popupX + popupW - 8, textY, mFont.RIGHT);
+			}
 		}
 	}
 
@@ -1787,7 +1834,7 @@ public partial class GameScr
 		{
 			xstart = popupX + 5;
 			ystart = popupY + 40;
-			int num = 5;
+			int num = GameCanvas.isPortraitUI() ? System.Math.Max(5, (popupH - 64) / indexSize) : 5;
 			g.setColor(6425);
 			g.fillRect(xstart - 2, ystart - 2, popupW - 6, indexSize * num + 8);
 			resetTranslate(g);
@@ -1815,7 +1862,7 @@ public partial class GameScr
 				{
 					mFont2 = mFont.tahoma_7_red;
 				}
-				if (i * indexSize >= scrMain.cmy - indexSize && i * indexSize < scrMain.cmy + (indexSize * 5 + 8))
+				if (i * indexSize >= scrMain.cmy - indexSize && i * indexSize < scrMain.cmy + (indexSize * num + 8))
 				{
 					if (indexRow == i)
 					{
@@ -1879,10 +1926,23 @@ public partial class GameScr
 			scrMain.setClip(g);
 			if (Char.getMyChar().taskMaint != null)
 			{
+				int taskWrapW = GameCanvas.isPortraitUI() ? System.Math.Max(140, popupW - 26) : 9999;
 				for (int i = 0; i < Char.getMyChar().taskMaint.names.Length; i++)
 				{
-					mFont.tahoma_7b_white.drawString(g, Char.getMyChar().taskMaint.names[i], xstart, yPaint = ystart, 0);
-					indexRowMax++;
+					if (GameCanvas.isPortraitUI())
+					{
+						string[] nl = mFont.tahoma_7b_white.splitFontArray(Char.getMyChar().taskMaint.names[i], taskWrapW);
+						for (int nli = 0; nli < nl.Length; nli++)
+						{
+							mFont.tahoma_7b_white.drawString(g, nl[nli], xstart, (i == 0 && nli == 0) ? (yPaint = ystart) : (yPaint += 12), 0);
+							indexRowMax++;
+						}
+					}
+					else
+					{
+						mFont.tahoma_7b_white.drawString(g, Char.getMyChar().taskMaint.names[i], xstart, yPaint = ystart, 0);
+						indexRowMax++;
+					}
 				}
 				int num = 0;
 				string empty = string.Empty;
@@ -1892,60 +1952,48 @@ public partial class GameScr
 					{
 						num = j;
 						empty = "- " + Char.getMyChar().taskMaint.subNames[j];
+						mFont subF = mFont.tahoma_7_white;
 						if (Char.getMyChar().taskMaint.counts[j] != -1)
 						{
 							if (Char.getMyChar().taskMaint.index == j)
 							{
-								string text = empty;
-								empty = text + " " + Char.getMyChar().taskMaint.count + "/" + Char.getMyChar().taskMaint.counts[j];
-								if (Char.getMyChar().taskMaint.count == Char.getMyChar().taskMaint.counts[j])
+								empty = empty + " " + Char.getMyChar().taskMaint.count + "/" + Char.getMyChar().taskMaint.counts[j];
+								if (Char.getMyChar().taskMaint.count != Char.getMyChar().taskMaint.counts[j])
 								{
-									mFont.tahoma_7_white.drawString(g, empty, xstart + 5, yPaint += 12, 0);
-								}
-								else
-								{
-									mFont mFont2 = mFont.tahoma_7_grey;
-									if (!flag)
-									{
-										flag = true;
-										mFont2 = mFont.tahoma_7_yellow;
-									}
-									mFont2.drawString(g, empty, xstart + 5, yPaint += 12, 0);
+									subF = mFont.tahoma_7_grey;
+									if (!flag) { flag = true; subF = mFont.tahoma_7_yellow; }
 								}
 							}
 							else if (Char.getMyChar().taskMaint.index > j)
 							{
-								string text = empty;
-								empty = text + " " + Char.getMyChar().taskMaint.counts[j] + "/" + Char.getMyChar().taskMaint.counts[j];
-								mFont.tahoma_7_white.drawString(g, empty, xstart + 5, yPaint += 12, 0);
+								empty = empty + " " + Char.getMyChar().taskMaint.counts[j] + "/" + Char.getMyChar().taskMaint.counts[j];
 							}
 							else
 							{
 								empty = empty + " 0/" + Char.getMyChar().taskMaint.counts[j];
-								mFont mFont3 = mFont.tahoma_7_grey;
-								if (!flag)
-								{
-									flag = true;
-									mFont3 = mFont.tahoma_7_yellow;
-								}
-								mFont3.drawString(g, empty, xstart + 5, yPaint += 12, 0);
+								subF = mFont.tahoma_7_grey;
+								if (!flag) { flag = true; subF = mFont.tahoma_7_yellow; }
 							}
 						}
-						else if (Char.getMyChar().taskMaint.index > j)
+						else if (Char.getMyChar().taskMaint.index <= j)
 						{
-							mFont.tahoma_7_white.drawString(g, empty, xstart + 5, yPaint += 12, 0);
+							subF = mFont.tahoma_7_grey;
+							if (!flag) { flag = true; subF = mFont.tahoma_7_yellow; }
+						}
+						if (GameCanvas.isPortraitUI())
+						{
+							string[] sl = subF.splitFontArray(empty, taskWrapW - 6);
+							for (int sli = 0; sli < sl.Length; sli++)
+							{
+								subF.drawString(g, sl[sli], xstart + 5, yPaint += 12, 0);
+								indexRowMax++;
+							}
 						}
 						else
 						{
-							mFont mFont4 = mFont.tahoma_7_grey;
-							if (!flag)
-							{
-								flag = true;
-								mFont4 = mFont.tahoma_7_yellow;
-							}
-							mFont4.drawString(g, empty, xstart + 5, yPaint += 12, 0);
+							subF.drawString(g, empty, xstart + 5, yPaint += 12, 0);
+							indexRowMax++;
 						}
-						indexRowMax++;
 					}
 					else if (Char.getMyChar().taskMaint.index <= j)
 					{
@@ -1962,8 +2010,20 @@ public partial class GameScr
 				yPaint += 5;
 				for (int k = 0; k < Char.getMyChar().taskMaint.details.Length; k++)
 				{
-					mFont.tahoma_7_white.drawString(g, Char.getMyChar().taskMaint.details[k], xstart, yPaint += 12, 0);
-					indexRowMax++;
+					if (GameCanvas.isPortraitUI())
+					{
+						string[] dl = mFont.tahoma_7_white.splitFontArray(Char.getMyChar().taskMaint.details[k], taskWrapW);
+						for (int dli = 0; dli < dl.Length; dli++)
+						{
+							mFont.tahoma_7_white.drawString(g, dl[dli], xstart, yPaint += 12, 0);
+							indexRowMax++;
+						}
+					}
+					else
+					{
+						mFont.tahoma_7_white.drawString(g, Char.getMyChar().taskMaint.details[k], xstart, yPaint += 12, 0);
+						indexRowMax++;
+					}
 				}
 			}
 			else
@@ -1987,7 +2047,7 @@ public partial class GameScr
 					}
 					empty2 = mResources.DES_TASK[0] + Npc.arrNpcTemplate[taskNpcId].name + mResources.DES_TASK[1] + TileMap.mapNames[taskMapId] + mResources.DES_TASK[2];
 				}
-				string[] array = mFont.tahoma_7_white.splitFontArray(empty2, 150);
+				string[] array = mFont.tahoma_7_white.splitFontArray(empty2, GameCanvas.isPortraitUI() ? System.Math.Max(150, popupW - 28) : 150);
 				for (int l = 0; l < array.Length; l++)
 				{
 					if (l == 0)

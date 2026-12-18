@@ -468,19 +468,21 @@ public partial class GameScr
 			mFont.tahoma_7_white.drawString(g, mResources.EMPTY_INFO, popupX + popupW / 2, popupY + 40, mFont.CENTER);
 			return;
 		}
+		int listRows = GameCanvas.isPortraitUI() ? System.Math.Max(5, (popupH - 64) / indexSize) : 5;
 		g.setColor(6425);
-		g.fillRect(xstart - 2, ystart - 2, popupW - 6, indexSize * 5 + 8);
+		g.fillRect(xstart - 2, ystart - 2, popupW - 6, indexSize * listRows + 8);
 		resetTranslate(g);
-		scrMain.setStyle(vList.size(), indexSize, xstart, ystart, popupW - 3, indexSize * 5 + 4, true, 1);
-		if (Main.isPC)
+		scrMain.setStyle(vList.size(), indexSize, xstart, ystart, popupW - 3, indexSize * listRows + 4, true, 1);
+		if (Main.isPC || GameCanvas.isPortraitUI())
 		{
-			scrMain.setClip(g, xstart, ystart, popupW - 3, indexSize * 5 + 6);
+			scrMain.setClip(g, xstart, ystart, popupW - 3, indexSize * listRows + 6);
 		}
 		else
 		{
 			scrMain.setClip(g, xstart, ystart, popupW - 3, indexSize * 4 + 6);
 		}
 		indexRowMax = vList.size();
+		int maxSideNameW = System.Math.Max(50, (popupW - 44) / 2);
 		for (int i = 0; i < vList.size(); i++)
 		{
 			DunItem dunItem = null;
@@ -507,9 +509,9 @@ public partial class GameScr
 					g.setColor(13932896);
 					g.drawRect(xstart + 2, ystart + i * indexSize + 2, popupW - 15, indexSize - 4);
 				}
-				mFont.tahoma_7_yellow.drawString(g, dunItem.name1, xstart + (popupW - 10) / 2 - popupW / 4, ystart + i * indexSize + indexSize / 2 - 6, 2);
+				mFont.tahoma_7_yellow.drawString(g, trimTeamText(mFont.tahoma_7_yellow, dunItem.name1, maxSideNameW), xstart + (popupW - 10) / 2 - popupW / 4, ystart + i * indexSize + indexSize / 2 - 6, 2);
 				mFont.tahoma_7b_red.drawString(g, " vs ", xstart + (popupW - 10) / 2, ystart + i * indexSize + indexSize / 2 - 6, 2);
-				mFont.tahoma_7_yellow.drawString(g, dunItem.name2, xstart + (popupW - 10) / 2 + popupW / 4, ystart + i * indexSize + indexSize / 2 - 6, 2);
+				mFont.tahoma_7_yellow.drawString(g, trimTeamText(mFont.tahoma_7_yellow, dunItem.name2, maxSideNameW), xstart + (popupW - 10) / 2 + popupW / 4, ystart + i * indexSize + indexSize / 2 - 6, 2);
 			}
 		}
 		paintNumCount(g);
@@ -555,7 +557,7 @@ public partial class GameScr
 		MyVector filteredChars = getFilteredCharsInMap();
 		xstart = popupX + 6;
 		ystart = popupY + 38;
-		int listH = popupH - 54;
+		int listH = GameCanvas.isPortraitUI() ? (popupH - 60) : (popupH - 54);
 		int num = System.Math.Max(4, listH / indexSize);
 		if (filteredChars.size() == 0)
 		{
@@ -835,6 +837,15 @@ public partial class GameScr
 		_btnAuto2FrameIdx = (int)((mSystem.currentTimeMillis() / 40L) % _btnAuto2Frames.Length);
 		int[] fr = _btnAuto2Frames[_btnAuto2FrameIdx];
 		if (fr?.Length >= 4) g.drawRegion(_btnAuto2Img, fr[0], fr[1], fr[2], fr[3], 0, cx, cy, mGraphics.VCENTER | mGraphics.HCENTER);
+	}
+
+	static void PaintBtnAuto2EffectAt(mGraphics g, int cx, int cy, int dstW, int dstH)
+	{
+		EnsureBtnAuto2Loaded();
+		if (_btnAuto2Img == null || _btnAuto2Frames == null || _btnAuto2Frames.Length == 0) return;
+		_btnAuto2FrameIdx = (int)((mSystem.currentTimeMillis() / 40L) % _btnAuto2Frames.Length);
+		int[] fr = _btnAuto2Frames[_btnAuto2FrameIdx];
+		if (fr?.Length >= 4) g.drawRegion(_btnAuto2Img, fr[0], fr[1], fr[2], fr[3], 0, cx, cy, mGraphics.VCENTER | mGraphics.HCENTER, dstW, dstH);
 	}
 
 	private void paintDebugInfo(mGraphics g)

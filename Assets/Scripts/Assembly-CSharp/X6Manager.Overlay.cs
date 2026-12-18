@@ -496,26 +496,36 @@ public static partial class X6Manager
         return true;
     }
 
-    private static float SkipCutoutOverlapX(float curX, float rectW, float rectY, float rectH, float gap)
+    private static bool TryGetTopCutoutSpan(float rectY, float rectH, out float cutMinX, out float cutMaxX)
     {
+        cutMinX = 0f;
+        cutMaxX = 0f;
         Rect[] cutouts = Screen.cutouts;
-        if (cutouts == null || cutouts.Length == 0) return curX;
+        if (cutouts == null || cutouts.Length == 0) return false;
         int sh = Screen.height;
+        bool found = false;
         for (int c = 0; c < cutouts.Length; c++)
         {
             Rect cr = cutouts[c];
             if (cr.width <= 0f || cr.height <= 0f) continue;
-            // Convert Unity bottom-left cutout rect to IMGUI top-left coords
             float cgTop = sh - cr.yMax;
             float cgBot = sh - cr.yMin;
-            bool yOverlap = (rectY < cgBot + 2f) && (rectY + rectH > cgTop - 2f);
-            bool xOverlap = (curX < cr.xMax + gap * 0.5f) && (curX + rectW > cr.xMin - gap * 0.5f);
-            if (yOverlap && xOverlap)
+            if (rectY < cgBot + 2f && rectY + rectH > cgTop - 2f)
             {
-                curX = cr.xMax + gap;
+                if (!found)
+                {
+                    cutMinX = cr.xMin;
+                    cutMaxX = cr.xMax;
+                    found = true;
+                }
+                else
+                {
+                    if (cr.xMin < cutMinX) cutMinX = cr.xMin;
+                    if (cr.xMax > cutMaxX) cutMaxX = cr.xMax;
+                }
             }
         }
-        return curX;
+        return found;
     }
 
     private static bool DrawPortraitTopTabBar(Event ev, bool isRepaint, bool isMouse)
@@ -536,12 +546,75 @@ public static partial class X6Manager
             DrawRoundFill(new Rect(0f, barH - seamH, sw, seamH), new Color(0.66f, 0.37f, 0.21f, 0.96f), 0f);
         }
 
-        // Các hình chữ nhật ĐỨNG biểu hiện cho các tab đã mở + dấu '+' bên phải tab cuối (ẩn khi đủ 9 tab)
+        // Các hình chữ nhật ĐỨNG biểu hiện cho các tab đã mở + dấu '+' bên phải tab cuối (ẩn khi đủ 9 tab) + nút '×' góc phải đóng tab đang focus
         float rectH = Mathf.Clamp(barH * 0.72f, 26f, 82f);
-        float rectW = Mathf.Clamp(rectH * 0.72f, 18f, 58f);
-        float gap = Mathf.Clamp(rectW * 0.22f, 4f, 14f);
-        float padL = Mathf.Clamp(sw * 0.02f, 8f, 24f);
         float rectY = Mathf.Max(2f, barH - rectH - Mathf.Clamp(barH * 0.10f, 3f, 8f));
+        float padX = Mathf.Clamp(sw * 0.018f, 8f, 22f);
+        float closeW = Mathf.Clamp(rectH * 0.68f, 20f, 54f);
+        Rect closeR = new Rect(sw - padX - closeW, rectY, closeW, rectH);
+
+        float idealW = Mathf.Clamp(rectH * 0.68f, 18f, 54f);
+        float gap = Mathf.Clamp(idealW * 0.18f, 4f, 12f);
+        float cutMinX, cutMaxX;
+        bool hasCutout = TryGetTopCutoutSpan(rectY, rectH, out cutMinX, out cutMaxX);
+        // Khoảng cách đối xứng hai bên đục lỗ (trái == phải)
+        float symCutPad = Mathf.Clamp(sw * 0.012f, 8f, 18f);
+        float leftEdge = padX;
+        float rightLimit = closeR.x - Mathf.Clamp(sw * 0.014f, 8f, 18f);
+        float leftLimit = rightLimit;
+        float rightStart = leftEdge;
+        float rectW = idealW;
+        int leftCap = 99;
+
+        if (hasCutout && cutMinX - symCutPad > leftEdge + rectH * 0.55f)
+        {
+            leftLimit = cutMinX - symCutPad;
+            rightStart = cutMaxX + symCutPad;
+            float leftAvail = leftLimit - leftEdge;
+            int nBase = Mathf.Max(1, Mathf.FloorToInt((leftAvail + gap) / (idealW + gap)));
+            int nPlus = nBase + 1;
+            float wPlus = (leftAvail - (nPlus - 1) * gap) / nPlus;
+            if (wPlus >= rectH * 0.52f && wPlus <= rectH * 0.80f)
+            {
+                leftCap = nPlus;
+                rectW = wPlus;
+            }
+            else
+            {
+                leftCap = nBase;
+                float wBase = (leftAvail - (leftCap - 1) * gap) / leftCap;
+                if (wBase <= rectH * 0.82f)
+                {
+                    rectW = Mathf.Max(rectH * 0.52f, wBase);
+                }
+                else
+                {
+                    rectW = rectH * 0.78f;
+                    if (leftCap > 1)
+                    {
+                        gap = Mathf.Clamp((leftAvail - leftCap * rectW) / (leftCap - 1), 4f, 20f);
+                    }
+                }
+            }
+        }
+        else if (!hasCutout)
+        {
+            float totalAvail = rightLimit - leftEdge;
+            float maxAll = (totalAvail - (MAX_TAB - 1) * gap) / MAX_TAB;
+            if (maxAll < rectW)
+            {
+                rectW = Mathf.Max(18f, maxAll);
+            }
+        }
+        else
+        {
+            // Đục lỗ nằm sát mép trái: xếp tất cả từ sau đục lỗ
+            leftEdge = cutMaxX + symCutPad;
+            leftLimit = rightLimit;
+            rightStart = leftEdge;
+            hasCutout = false;
+        }
+
         float rad = Mathf.Clamp(rectW * 0.16f, 3f, 8f);
 
         if (_topTabNumStyle == null)
@@ -563,15 +636,25 @@ public static partial class X6Manager
         _topTabAddStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(rectW * 0.72f), 14, 38);
 
         int openedCount = 0;
-        float curX = padL;
+        int slotIdx = 0;
         for (int i = 0; i < MAX_TAB; i++)
         {
             if (!booted[i]) continue;
             openedCount++;
-            curX = SkipCutoutOverlapX(curX, rectW, rectY, rectH, gap);
-            if (curX + rectW > sw - 4f) break;
 
-            Rect r = new Rect(curX, rectY, rectW, rectH);
+            float itemX;
+            if (hasCutout && slotIdx >= leftCap)
+            {
+                itemX = rightStart + (slotIdx - leftCap) * (rectW + gap);
+            }
+            else
+            {
+                itemX = leftEdge + slotIdx * (rectW + gap);
+            }
+            slotIdx++;
+            if (itemX + rectW > rightLimit + 1f) break;
+
+            Rect r = new Rect(itemX, rectY, rectW, rectH);
             if (isMouse && Clicked(r))
             {
                 SwitchTabFromHotkey(i);
@@ -599,7 +682,6 @@ public static partial class X6Manager
                 Rect lblR = new Rect(r.x, r.y, r.width, r.height * 0.78f);
                 GUI.Label(lblR, (i + 1).ToString(), _topTabNumStyle);
 
-                // Tiny status dot at bottom center of standing rectangle
                 float dotSz = Mathf.Clamp(rectW * 0.18f, 3f, 8f);
                 Rect dotR = new Rect(r.x + (r.width - dotSz) * 0.5f, r.yMax - dotSz - Mathf.Max(2f, rectH * 0.09f), dotSz, dotSz);
                 Color dotCol = isActive
@@ -607,17 +689,17 @@ public static partial class X6Manager
                     : (isOnline ? new Color(0.32f, 0.95f, 0.62f, 1f) : new Color(0.88f, 0.65f, 0.28f, 0.85f));
                 DrawRoundFill(dotR, dotCol, dotSz * 0.5f);
             }
-
-            curX += rectW + gap;
         }
 
         // Bên phải tab cuối cùng có dấu '+' để thêm tab mới; đủ 9 tab thì ẩn dấu '+'
         if (openedCount < MAX_TAB)
         {
-            curX = SkipCutoutOverlapX(curX, rectW, rectY, rectH, gap);
-            if (curX + rectW <= sw - 4f)
+            float addX = (hasCutout && slotIdx >= leftCap)
+                ? (rightStart + (slotIdx - leftCap) * (rectW + gap))
+                : (leftEdge + slotIdx * (rectW + gap));
+            if (addX + rectW <= rightLimit + 1f)
             {
-                Rect addR = new Rect(curX, rectY, rectW, rectH);
+                Rect addR = new Rect(addX, rectY, rectW, rectH);
                 if (isMouse && Clicked(addR))
                 {
                     OpenNextAvailableTab();
@@ -632,6 +714,30 @@ public static partial class X6Manager
                     GUI.Label(addR, "+", _topTabAddStyle);
                 }
             }
+        }
+
+        // Nút '×' góc phải thanh trên cùng: đóng tab đang focus -> tự chuyển về tab gần nhất bên trái
+        bool canCloseFocused = (currentTab > 0 && booted[currentTab]);
+        if (isMouse && Clicked(closeR))
+        {
+            RequestCloseActiveTab();
+            consumeTouchUntilRelease = true;
+            eaten = true;
+        }
+        if (isRepaint)
+        {
+            Color closeBg = canCloseFocused
+                ? new Color(0.56f, 0.13f, 0.12f, 0.96f)
+                : new Color(0.16f, 0.12f, 0.12f, 0.72f);
+            Color closeBd = canCloseFocused
+                ? new Color(0.98f, 0.52f, 0.42f, 0.96f)
+                : new Color(0.46f, 0.36f, 0.32f, 0.62f);
+            DrawRoundFill(closeR, closeBg, rad);
+            DrawRoundBorder(closeR, closeBd, Mathf.Max(1.2f, closeW * 0.045f), rad);
+            _topTabAddStyle.normal.textColor = canCloseFocused
+                ? new Color(1.00f, 0.92f, 0.88f, 1f)
+                : new Color(0.65f, 0.55f, 0.52f, 0.70f);
+            GUI.Label(closeR, "×", _topTabAddStyle);
         }
 
         if (!eaten && isMouse && ev.type == EventType.MouseDown && ev.mousePosition.y < barH)

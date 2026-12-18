@@ -369,13 +369,15 @@ public static class DauGiaScr
 		_frameLeft = _xstart;
 		_frameW = _colW;
 
+		bool portrait = GameCanvas.isPortraitUI();
+		int headerH = portrait ? (HEADER_H + 15) : HEADER_H;
 		_headerY = py + 11;
 		_reloadBtnW = 48;
 		_reloadBtnH = 16;
 		_reloadBtnX = _frameLeft + _frameW - _reloadBtnW - 2;
 		_reloadBtnY = _headerY + 2;
 
-		_listY = _headerY + HEADER_H + 4;
+		_listY = _headerY + headerH + 4;
 		int bottomLineY = py + ph - 18;
 		_listClipH = System.Math.Max(60, bottomLineY - 4 - _listY);
 
@@ -395,7 +397,7 @@ public static class DauGiaScr
 		}
 
 		_frameNowSec = (int)(mSystem.getCurrentTimeMillis() / 1000);
-		_rowH = System.Math.Max(34, GameScr.indexSize + 8);
+		_rowH = GameCanvas.isPortraitUI() ? System.Math.Max(44, GameScr.indexSize + 16) : System.Math.Max(34, GameScr.indexSize + 8);
 		_viewCacheValid = false;
 
 		GameScr.resetTranslate(g);
@@ -417,9 +419,11 @@ public static class DauGiaScr
 
 	private static void PaintHeaderBar(mGraphics g)
 	{
-		g.fillRoundRectAlpha(_frameLeft, _headerY, _frameW, HEADER_H, 6, 0x23190D, 0.95f);
+		bool portrait = GameCanvas.isPortraitUI();
+		int headerH = portrait ? (HEADER_H + 15) : HEADER_H;
+		g.fillRoundRectAlpha(_frameLeft, _headerY, _frameW, headerH, 6, 0x23190D, 0.95f);
 		g.setColor(0xD6A84F);
-		g.drawRoundRect(_frameLeft, _headerY, _frameW, HEADER_H, 6, 6);
+		g.drawRoundRect(_frameLeft, _headerY, _frameW, headerH, 6, 6);
 
 		string floorBadge = "SÀN TOÀN SERVER (" + vServer.size() + ")";
 		mFont.tahoma_7b_yellow.drawStringVCenter(g, floorBadge, _frameLeft + 6, _headerY, HEADER_H, mFont.LEFT);
@@ -452,8 +456,16 @@ public static class DauGiaScr
 				walletStr = "Coin: " + NinjaUtil.numberToString(totalCoin.ToString()) + " | Lượng: " + NinjaUtil.numberToString(me.luong.ToString());
 				walletFont = mFont.tahoma_7_white;
 			}
-			int maxWalletW = System.Math.Max(40, _reloadBtnX - (_frameLeft + 125));
-			walletFont.drawStringVCenter(g, Trunc(walletFont, walletStr, maxWalletW), _reloadBtnX - 6, _headerY, HEADER_H, mFont.RIGHT);
+			if (portrait)
+			{
+				int wY = _headerY + HEADER_H + 1;
+				walletFont.drawString(g, Trunc(walletFont, walletStr, _frameW - 12), _frameLeft + 6, wY, mFont.LEFT);
+			}
+			else
+			{
+				int maxWalletW = System.Math.Max(40, _reloadBtnX - (_frameLeft + 125));
+				walletFont.drawStringVCenter(g, Trunc(walletFont, walletStr, maxWalletW), _reloadBtnX - 6, _headerY, HEADER_H, mFont.RIGHT);
+			}
 		}
 	}
 
@@ -520,8 +532,12 @@ public static class DauGiaScr
 			string emptyMsg = _filterOnlyMyBids
 				? "Bạn hiện chưa giữ giá cao nhất ở phiên nào."
 				: "Hiện chưa có phiên Đấu Giá Toàn SERVER nào đang mở.";
-			mFont.tahoma_7_white.drawString(g, emptyMsg,
-				GameScr.popupX + GameScr.popupW / 2, _listY + _listClipH / 2 - 6, mFont.CENTER);
+			string[] lines = mFont.tahoma_7_white.splitFontArray(emptyMsg, System.Math.Max(100, _frameW - 14));
+			int startY = _listY + (_listClipH - lines.Length * 12) / 2;
+			for (int li = 0; li < lines.Length; li++)
+			{
+				mFont.tahoma_7_white.drawString(g, lines[li], GameScr.popupX + GameScr.popupW / 2, startY + li * 12, mFont.CENTER);
+			}
 			return;
 		}
 
@@ -679,20 +695,30 @@ public static class DauGiaScr
 		mFont nameFont = e.isMyBid ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white;
 		nameFont.drawString(g, Trunc(nameFont, fullName, maxNameW), tx + curTagW, line1Y, mFont.LEFT);
 
-		// Dòng 2: Giá khởi điểm/Hiện tại | Bước giá | Mua đứt
+		// Dòng 2 (& dòng 3 riêng ở màn dọc để không bao giờ đè Bước / Đứt)
 		string unit = CurrencyUnit(e.currencyType);
 		string pricePrefix = e.hasBid ? "Giá: " : "K.Điểm: ";
 		string priceText = pricePrefix + NinjaUtil.numberToString(st.price.ToString()) + " " + unit;
-		mFont.tahoma_7_yellow.drawString(g, priceText, tx, line2Y, mFont.LEFT);
-
 		string rightMeta = "Bước: +" + NinjaUtil.numberToString(System.Math.Max(1, e.stepPrice).ToString());
 		if (e.HasBuyout())
 		{
 			rightMeta += " | Đứt: " + NinjaUtil.numberToString(e.buyoutPrice.ToString()) + " " + unit;
 		}
-		int priceW = mFont.tahoma_7_yellow.getWidth(priceText) + 8;
-		int maxMetaW = System.Math.Max(20, rowRight - (tx + priceW));
-		mFont.tahoma_7_grey.drawString(g, Trunc(mFont.tahoma_7_grey, rightMeta, maxMetaW), rowRight, line2Y, mFont.RIGHT);
+		if (GameCanvas.isPortraitUI())
+		{
+			int availW = System.Math.Max(40, rowRight - tx);
+			int pLine2Y = bgY + 15;
+			int pLine3Y = bgY + 27;
+			mFont.tahoma_7_yellow.drawString(g, Trunc(mFont.tahoma_7_yellow, priceText, availW), tx, pLine2Y, mFont.LEFT);
+			mFont.tahoma_7_grey.drawString(g, Trunc(mFont.tahoma_7_grey, rightMeta, availW), tx, pLine3Y, mFont.LEFT);
+		}
+		else
+		{
+			mFont.tahoma_7_yellow.drawString(g, priceText, tx, line2Y, mFont.LEFT);
+			int priceW = mFont.tahoma_7_yellow.getWidth(priceText) + 8;
+			int maxMetaW = System.Math.Max(20, rowRight - (tx + priceW));
+			mFont.tahoma_7_grey.drawString(g, Trunc(mFont.tahoma_7_grey, rightMeta, maxMetaW), rowRight, line2Y, mFont.RIGHT);
+		}
 	}
 
 	public static void updateKey()
@@ -703,7 +729,7 @@ public static class DauGiaScr
 		}
 
 		_frameNowSec = (int)(mSystem.getCurrentTimeMillis() / 1000);
-		_rowH = System.Math.Max(34, GameScr.indexSize + 8);
+		_rowH = GameCanvas.isPortraitUI() ? System.Math.Max(44, GameScr.indexSize + 16) : System.Math.Max(34, GameScr.indexSize + 8);
 		_viewCacheValid = false;
 
 		MyVector vClamp = CurListView();

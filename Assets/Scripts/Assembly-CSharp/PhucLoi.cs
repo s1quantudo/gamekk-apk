@@ -579,6 +579,18 @@ public class PhucLoi : IActionListener
 		py = GameScr.popupY;
 		pw = GameScr.popupW;
 		ph = GameScr.popupH;
+		if (GameCanvas.isPortraitUI())
+		{
+			lx = px + 6;
+			ly = py + 14;
+			tabW = System.Math.Max(60, (pw - 12 - 6) / 3);
+			sepX = ly + 42; // Horizontal divider Y in Portrait
+			vx = px + 6;
+			vy = sepX + 4;
+			vw = System.Math.Max(140, pw - 12);
+			vh = System.Math.Max(120, (py + ph - 6) - vy);
+			return;
+		}
 		tabW = (pw < 290) ? 58 : 74;
 		lx = px + 6;
 		ly = py + 14;
@@ -815,13 +827,15 @@ public class PhucLoi : IActionListener
 
 	private static void HandleCleanTap(int tx, int ty, int lx, int ly, int tabW, int vx, int vy, int vw, int vh, int listY, int listH)
 	{
-		// 1. Cột trái: 5 mục
-		int tabH = 26;
-		int tabStep = 29;
+		// 1. Điều hướng 5 mục (lưới 2 hàng phía trên ở màn dọc, cột trái ở màn ngang)
+		bool port = GameCanvas.isPortraitUI();
+		int tabH = port ? 19 : 26;
+		int tabStep = port ? 21 : 29;
 		for (int i = 0; i < TAB_TITLES.Length; i++)
 		{
-			int btnY = ly + i * tabStep;
-			if (IsPointIn(lx, btnY, tabW, tabH, tx, ty))
+			int btnX = port ? (lx + (i % 3) * (tabW + 3)) : lx;
+			int btnY = port ? (ly + (i / 3) * tabStep) : (ly + i * tabStep);
+			if (IsPointIn(btnX, btnY, tabW, tabH, tx, ty))
 			{
 				Sound.play(Sound.MBClick, 0.5f);
 				if (_selectedTab != i)
@@ -1194,33 +1208,59 @@ public class PhucLoi : IActionListener
 		GameCanvas.paintz.paintFrame(px, py, pw, ph, g);
 		GameScr.paintTitle2(g, "PHÚC LỢI", px + pw / 2, py);
 
-		// Vách ngăn 2 cột chuẩn OCD 4-subpixel
-		int[] sepColors = new int[4] { 4475471, 9672086, 11448241, 4940146 };
-		for (int i = 0; i < sepColors.Length; i++)
-		{
-			g.setColor(sepColors[i]);
-			g.fillRect1px(sepX, py + 2, 1, ph - 4, i);
-		}
-
-		// Cột trái: 5 mục điều hướng
-		int tabH = 26;
-		int tabStep = 29;
-		for (int i = 0; i < TAB_TITLES.Length; i++)
-		{
-			int ty = ly + i * tabStep;
-			PaintOcdTabBtn(g, TAB_TITLES[i], lx, ty, tabW, tabH, _selectedTab == i);
-		}
-
-		// Góc dưới cột trái: Ví tiền tệ kép nhỏ gọn chuẩn OCD
 		Char me = Char.getMyChar();
 		long dispCoin = (me != null) ? me.coin : _coin;
 		long dispGkk = (me != null) ? me.coinGKK : _coinGkk;
-		int walletY = py + ph - 33;
-		g.fillRoundRectAlpha(lx, walletY, tabW, 27, 5, Paint.OBSIDIAN_SUB_BG, 0.95f);
-		g.setColor(0x415068);
-		g.drawRoundRect(lx, walletY, tabW, 27, 5, 5);
-		mFont.tahoma_7_yellow.drawString(g, TrimText("C: " + FormatWalletAmount(dispCoin), tabW - 6), lx + 4, walletY + 2, 0);
-		mFont.tahoma_7_green.drawString(g, TrimText("G: " + FormatWalletAmount(dispGkk), tabW - 6), lx + 4, walletY + 13, 0);
+
+		if (GameCanvas.isPortraitUI())
+		{
+			// Lưới 2 hàng (3 + 2 tab + ô ví tiền gọn ở ô thứ 6) phía trên -> nội dung bên dưới hưởng trọn chiều rộng
+			int tabH = 19;
+			int tabStep = 21;
+			for (int i = 0; i < TAB_TITLES.Length; i++)
+			{
+				int bx = lx + (i % 3) * (tabW + 3);
+				int by = ly + (i / 3) * tabStep;
+				PaintOcdTabBtn(g, TAB_TITLES[i], bx, by, tabW, tabH, _selectedTab == i);
+			}
+			int wx = lx + 2 * (tabW + 3);
+			int wy = ly + tabStep;
+			g.fillRoundRectAlpha(wx, wy, tabW, tabH, 5, Paint.OBSIDIAN_SUB_BG, 0.95f);
+			g.setColor(0x415068);
+			g.drawRoundRect(wx, wy, tabW, tabH, 5, 5);
+			mFont.tahoma_7_yellow.drawString2(g, TrimText("C:" + FormatWalletAmount(dispCoin), tabW - 6), wx + 3, wy + 1, 0, 5.4f);
+			mFont.tahoma_7_green.drawString2(g, TrimText("G:" + FormatWalletAmount(dispGkk), tabW - 6), wx + 3, wy + 10, 0, 5.4f);
+
+			g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+			g.fillRect(px + 6, sepX, pw - 12, 1);
+		}
+		else
+		{
+			// Vách ngăn 2 cột chuẩn OCD 4-subpixel
+			int[] sepColors = new int[4] { 4475471, 9672086, 11448241, 4940146 };
+			for (int i = 0; i < sepColors.Length; i++)
+			{
+				g.setColor(sepColors[i]);
+				g.fillRect1px(sepX, py + 2, 1, ph - 4, i);
+			}
+
+			// Cột trái: 5 mục điều hướng
+			int tabH = 26;
+			int tabStep = 29;
+			for (int i = 0; i < TAB_TITLES.Length; i++)
+			{
+				int ty = ly + i * tabStep;
+				PaintOcdTabBtn(g, TAB_TITLES[i], lx, ty, tabW, tabH, _selectedTab == i);
+			}
+
+			// Góc dưới cột trái: Ví tiền tệ kép nhỏ gọn chuẩn OCD
+			int walletY = py + ph - 33;
+			g.fillRoundRectAlpha(lx, walletY, tabW, 27, 5, Paint.OBSIDIAN_SUB_BG, 0.95f);
+			g.setColor(0x415068);
+			g.drawRoundRect(lx, walletY, tabW, 27, 5, 5);
+			mFont.tahoma_7_yellow.drawString(g, TrimText("C: " + FormatWalletAmount(dispCoin), tabW - 6), lx + 4, walletY + 2, 0);
+			mFont.tahoma_7_green.drawString(g, TrimText("G: " + FormatWalletAmount(dispGkk), tabW - 6), lx + 4, walletY + 13, 0);
+		}
 
 		if (_isLoading)
 		{
@@ -1322,12 +1362,12 @@ public class PhucLoi : IActionListener
 		g.setColor(0x5E789D);
 		g.drawRoundRect(vx, vy, vw, barH, 6, 6);
 
-		string countLabel = "Đã điểm danh: " + _vipCheckinCount + " ngày";
+		string countLabel = (vw < 235) ? ("Điểm danh: " + _vipCheckinCount + " ngày") : ("Đã điểm danh: " + _vipCheckinCount + " ngày");
 		mFont.tahoma_7b_yellow.drawStringVCenter(g, countLabel, vx + 7, vy, barH, mFont.LEFT);
 
 		if (_vipCheckedInToday)
 		{
-			mFont.tahoma_7_green.drawStringVCenter(g, "Đã điểm danh hôm nay", vx + vw - 7, vy, barH, mFont.RIGHT);
+			mFont.tahoma_7_green.drawStringVCenter(g, (vw < 235) ? "Đã ĐD hôm nay" : "Đã điểm danh hôm nay", vx + vw - 7, vy, barH, mFont.RIGHT);
 		}
 		else
 		{

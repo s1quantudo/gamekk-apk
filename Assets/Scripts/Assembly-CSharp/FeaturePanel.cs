@@ -629,11 +629,22 @@ public class FeaturePanel
         int cmdY = GameCanvas.getCmdBarY();
         int cmdH = (mScreen.cmdH > 0) ? mScreen.cmdH : 22;
         int targetBottomY = cmdY + cmdH / 2;
-        pw = System.Math.Min(430, visW - 8);
-        int maxAvailH = System.Math.Max(185, targetBottomY - 14);
-        ph = System.Math.Min(230, maxAvailH);
-        px = (visW - pw) / 2;
-        py = System.Math.Max(14, targetBottomY - ph);
+        if (GameCanvas.isPortraitUI())
+        {
+            pw = System.Math.Min(430, visW - 6);
+            int maxAvailH = System.Math.Max(185, cmdY - 8);
+            ph = System.Math.Min(380, maxAvailH);
+            px = (visW - pw) / 2;
+            py = System.Math.Max(4, (cmdY - ph) / 2);
+        }
+        else
+        {
+            pw = System.Math.Min(430, visW - 8);
+            int maxAvailH = System.Math.Max(185, targetBottomY - 14);
+            ph = System.Math.Min(230, maxAvailH);
+            px = (visW - pw) / 2;
+            py = System.Math.Max(14, targetBottomY - ph);
+        }
         GameScr.popupX = px;
         GameScr.popupY = py;
         GameScr.popupW = pw;
@@ -643,6 +654,49 @@ public class FeaturePanel
 
     private static void setupCurrentLayout()
     {
+        if (GameCanvas.isPortraitUI())
+        {
+            if (feature == FEATURE_COLLECTION || feature == FEATURE_DISGUISE)
+            {
+                listX = px + 8;
+                listY = py + 34;
+                listW = pw - 16;
+                int totalBodyH = System.Math.Max(150, ph - 74);
+                listH = System.Math.Max(78, totalBodyH * 46 / 100);
+                infoX = listX;
+                infoY = listY + listH + 4;
+                infoW = listW;
+                infoH = System.Math.Max(70, (listY + totalBodyH) - infoY);
+            }
+            else if (isNativeUpgradeFeature())
+            {
+                int cols = nativeColumns();
+                int rows = nativeRows();
+                int size = nativeIndexSize();
+                listW = cols * size + 4;
+                listX = px + (pw - cols * size) / 2;
+                listY = py + 34;
+                listH = rows * size + 4;
+                int yGridEnd = nativeYStart() + rows * size;
+                infoX = px + 6;
+                infoW = pw - 12;
+                infoY = yGridEnd + 44;
+                infoH = System.Math.Max(68, (py + ph - 6) - infoY);
+            }
+            else
+            {
+                listX = px + 8;
+                listY = py + 52;
+                listW = pw - 16;
+                int totalBodyH = System.Math.Max(130, ph - 94);
+                listH = System.Math.Max(68, totalBodyH * 46 / 100);
+                infoX = listX;
+                infoY = listY + listH + 4;
+                infoW = listW;
+                infoH = System.Math.Max(64, (listY + totalBodyH) - infoY);
+            }
+            return;
+        }
         listX = px + 10;
         if (feature == FEATURE_COLLECTION || feature == FEATURE_DISGUISE)
         {
@@ -713,7 +767,17 @@ public class FeaturePanel
         g.fillRoundRectAlpha(boxX, boxY, boxW, boxH, 12, Paint.OBSIDIAN_HEADER_BG, 0.98f);
         g.setColor(Paint.OBSIDIAN_GOLD_BORDER);
         g.drawRoundRect(boxX, boxY, boxW, boxH, 12, 12);
-        mFont.tahoma_8b.drawStringVCenter(g, title, px + pw / 2, boxY, boxH, mFont.CENTER);
+        string shownTitle = title ?? string.Empty;
+        int maxTitleTextW = System.Math.Max(40, boxW - 14);
+        if (mFont.tahoma_8b.getWidth(shownTitle) > maxTitleTextW)
+        {
+            while (shownTitle.Length > 1 && mFont.tahoma_8b.getWidth(shownTitle + "..") > maxTitleTextW)
+            {
+                shownTitle = shownTitle.Substring(0, shownTitle.Length - 1);
+            }
+            shownTitle += "..";
+        }
+        mFont.tahoma_8b.drawStringVCenter(g, shownTitle, px + pw / 2, boxY, boxH, mFont.CENTER);
     }
 
     private static int getHeaderColor()
@@ -774,7 +838,28 @@ public class FeaturePanel
 
     private static int nativeXStart()
     {
+        if (GameCanvas.isPortraitUI())
+        {
+            return px + (pw - nativeColumns() * nativeIndexSize()) / 2;
+        }
         return px + 3;
+    }
+
+    private static void getNativeTopSlotCoords(out int firstX, out int secondX, out int arrowX)
+    {
+        int size = nativeIndexSize();
+        if (GameCanvas.isPortraitUI())
+        {
+            firstX = px + pw / 2 - size - 14;
+            secondX = px + pw / 2 + 14;
+            arrowX = px + pw / 2;
+        }
+        else
+        {
+            firstX = px + 45;
+            secondX = px + 100;
+            arrowX = firstX + 43;
+        }
     }
 
     private static int nativeYStart()
@@ -843,8 +928,8 @@ public class FeaturePanel
             int size = nativeIndexSize();
             int xstart = nativeXStart();
             int ystart = nativeYStart();
-            int firstX = px + 45;
-            int secondX = px + 100;
+            int firstX, secondX, arrowX;
+            getNativeTopSlotCoords(out firstX, out secondX, out arrowX);
             int topY = ystart - size - 3;
 
             GameCanvas.paintz.paintFrame(px, py, pw, ph, g);
@@ -859,12 +944,12 @@ public class FeaturePanel
                 mFont.tahoma_7_yellow.drawString(g, nativeLevelText(selectedItem.item), firstX - 5, topY + size / 2 - 5, mFont.RIGHT);
             }
 
-            SmallImage.drawSmallImage(g, 942, firstX + 43, ystart - 15, 0, StaticObj.VCENTER_HCENTER);
+            SmallImage.drawSmallImage(g, 942, arrowX, ystart - 15, 0, StaticObj.VCENTER_HCENTER);
 
             paintNativeKensitoSlot(g, preview, secondX, topY);
             if (preview != null && preview.item != null)
             {
-                mFont.tahoma_7_yellow.drawString(g, nativeLevelText(preview.item), secondX + size + 10, topY + size / 2 - 5, mFont.LEFT);
+                mFont.tahoma_7_yellow.drawString(g, nativeLevelText(preview.item), secondX + size + (GameCanvas.isPortraitUI() ? 6 : 10), topY + size / 2 - 5, mFont.LEFT);
             }
 
             if (selectedItem != null && selectedItem.item != null)
@@ -1040,8 +1125,8 @@ public class FeaturePanel
         if (!isNativeUpgradeFeature()) return false;
         int size = nativeIndexSize();
         int y = nativeTopSlotY();
-        int firstX = px + 45;
-        int secondX = px + 100;
+        int firstX, secondX, arrowX;
+        getNativeTopSlotCoords(out firstX, out secondX, out arrowX);
         if (mx >= firstX && mx <= firstX + size && my >= y && my <= y + size)
         {
             viewPreview = false;
@@ -1392,11 +1477,12 @@ public class FeaturePanel
         {
             return false;
         }
-        int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+        int btnW = GameCanvas.getCmdButtonW();
+        int btnH = GameCanvas.getCmdButtonH();
         int rx = GameCanvas.getSafeRightX(btnW);
         int cy = GameCanvas.getCmdBarY();
         return mx >= rx - 4 && mx <= rx + btnW + 4
-            && my >= cy - 4 && my <= cy + mScreen.cmdH + 4;
+            && my >= cy - 4 && my <= cy + btnH + 4;
     }
 
 
@@ -1406,11 +1492,12 @@ public class FeaturePanel
         {
             return false;
         }
-        int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+        int btnW = GameCanvas.getCmdButtonW();
+        int btnH = GameCanvas.getCmdButtonH();
         int lx = GameCanvas.getSafeLeftPad();
         int cy = GameCanvas.getCmdBarY();
         return mx >= lx - 4 && mx <= lx + btnW + 4
-            && my >= cy - 4 && my <= cy + mScreen.cmdH + 4;
+            && my >= cy - 4 && my <= cy + btnH + 4;
     }
 
 
@@ -1544,13 +1631,24 @@ public class FeaturePanel
         mFont nameFont = titleFont(it.item);
         string name = safeName(it);
         if (it.item.upgrade > 0) name += " +" + it.item.upgrade;
-        nameFont.drawString(g, shortText(name, 22), x + 37, y + 10, 0);
+        int maxNameW = System.Math.Max(40, w - 46);
+        string shownName = name;
+        if (nameFont.getWidth(shownName) > maxNameW)
+        {
+            while (shownName.Length > 1 && nameFont.getWidth(shownName + "..") > maxNameW)
+            {
+                shownName = shownName.Substring(0, shownName.Length - 1);
+            }
+            shownName += "..";
+        }
+        nameFont.drawString(g, shownName, x + 37, y + 10, 0);
 
         int textX = x + 8;
         int textY = y + 36;
-        int textW = w - 20;
+        int textW = w - 22;
         int textH = h - 42;
-        MyVector lines = buildInfoLines(it, (textW / 5 < 14) ? 14 : textW / 5);
+        int maxChars = (textW / 6 < 14) ? 14 : textW / 6;
+        MyVector lines = buildInfoLines(it, maxChars);
         infoVisibleLines = textH / 11;
         if (infoVisibleLines < 3) infoVisibleLines = 3;
         if (infoVisibleLines > maxLine) infoVisibleLines = maxLine;

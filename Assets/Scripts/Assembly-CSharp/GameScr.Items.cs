@@ -1728,9 +1728,19 @@ public partial class GameScr
 				int[] array = new int[9] { 60, 45, 34, 26, 20, 15, 11, 8, 6 };
 				int[] array2 = new int[9] { 150000, 247500, 408375, 673819, 1111801, 2056832, 4010822, 7420021, 12243035 };
 				byte[] array3 = new byte[9] { 3, 5, 9, 4, 7, 10, 5, 7, 9 };
-				mFont.tahoma_7_yellow.drawString(g, mResources.LEVEL_TINHLUYEN + ": " + NinjaUtil.numberToString(itemOption.param + 1 + string.Empty), xstart + 1, ystart + 114, mFont.LEFT);
-				mFont.tahoma_7_yellow.drawString(g, mResources.PERCENT1 + array[itemOption.param] + "%)", xstart + 70, ystart + 114, mFont.LEFT);
-				mFont.tahoma_7_yellow.drawString(g, mResources.NEED + ": " + NinjaUtil.numberToString(array2[itemOption.param] + string.Empty) + " " + mResources.YEN + ", " + array3[itemOption.param] + " " + ((itemOption.param < 3) ? mResources.TUTINH[1] : ((itemOption.param >= 6) ? mResources.TUTINH[3] : mResources.TUTINH[2])), xstart + 1, ystart + 125, mFont.LEFT);
+				string tlStr = mResources.LEVEL_TINHLUYEN + ": " + NinjaUtil.numberToString(itemOption.param + 1 + string.Empty);
+				mFont.tahoma_7_yellow.drawString(g, tlStr, xstart + 1, ystart + 114, mFont.LEFT);
+				int pctX = System.Math.Max(xstart + 70, xstart + 1 + mFont.tahoma_7_yellow.getWidth(tlStr) + 6);
+				mFont.tahoma_7_yellow.drawString(g, mResources.PERCENT1 + array[itemOption.param] + "%)", pctX, ystart + 114, mFont.LEFT);
+				string needStr = mResources.NEED + ": " + NinjaUtil.numberToString(array2[itemOption.param] + string.Empty) + " " + mResources.YEN + ", " + array3[itemOption.param] + " " + ((itemOption.param < 3) ? mResources.TUTINH[1] : ((itemOption.param >= 6) ? mResources.TUTINH[3] : mResources.TUTINH[2]));
+				if (GameCanvas.isPortraitUI() && mFont.tahoma_7_yellow.getWidth(needStr) > popupW - 14)
+				{
+					mFont.tahoma_7_yellow.drawString2(g, needStr, xstart + 1, ystart + 125, mFont.LEFT, 5.8f);
+				}
+				else
+				{
+					mFont.tahoma_7_yellow.drawString(g, needStr, xstart + 1, ystart + 125, mFont.LEFT);
+				}
 			}
 			else
 			{
@@ -1749,10 +1759,13 @@ public partial class GameScr
 		{
 			GameCanvas.paintz.paintFrame(popupX, popupY, popupW, popupH, g);
 			paintTitle(g, titles[indexMenu], titles.Length > 1);
+			bool portTrade = GameCanvas.isPortraitUI();
 			xstart = popupX + 3;
-			ystart = popupY + 45;
+			ystart = portTrade ? (popupY + 55) : (popupY + 45);
 			rows = 4;
-			mFont.tahoma_7_yellow.drawString(g, Char.getMyChar().cName, xstart + 1, ystart - (Main.isPC ? 14 : 26), mFont.LEFT);
+			int tradeNameY = portTrade ? (popupY + 30) : (ystart - (Main.isPC ? 14 : 26));
+			string myTradeName = portTrade ? trimTeamText(mFont.tahoma_7_yellow, Char.getMyChar().cName, popupW / 2 - 8) : Char.getMyChar().cName;
+			mFont.tahoma_7_yellow.drawString(g, myTradeName, xstart + 1, tradeNameY, mFont.LEFT);
 			int num = xstart;
 			int num2 = ((!Main.isPC) ? (ystart + rows * indexSize) : (ystart + rows * (indexSize + 3) + 8));
 			for (int i = 0; i < 3; i++)
@@ -1776,8 +1789,9 @@ public partial class GameScr
 			}
 			else
 			{
-				mFont.tahoma_7_white.drawString(g, NinjaUtil.numberToString(string.Empty + coinTrade) + " " + mResources.XU, xstart, ystart - 14, mFont.LEFT);
-				mFont.tahoma_7_white.drawString(g, NinjaUtil.numberToString(string.Empty + coinTradeOrder) + " " + mResources.XU, popupX + popupW - 2, ystart - 14, mFont.RIGHT);
+				int coinY = portTrade ? (popupY + 42) : (ystart - 14);
+				mFont.tahoma_7_white.drawString(g, NinjaUtil.numberToString(string.Empty + coinTrade) + " " + mResources.XU, xstart, coinY, mFont.LEFT);
+				mFont.tahoma_7_white.drawString(g, NinjaUtil.numberToString(string.Empty + coinTradeOrder) + " " + mResources.XU, popupX + popupW - 2, coinY, mFont.RIGHT);
 			}
 			Paint.PaintObsidianSubBox(g, xstart - 1, ystart - 1, indexSize * 3 + 2, indexSize * 4 + 2, 6, typeTrade > 0);
 			for (int j = 0; j < rows; j++)
@@ -1831,7 +1845,8 @@ public partial class GameScr
 			}
 			xstart = popupX + popupW - 2 - indexSize * 3;
 			rows = 4;
-			mFont.tahoma_7_yellow.drawString(g, tradeName, popupX + popupW - 2, ystart - (Main.isPC ? 14 : 26), mFont.RIGHT);
+			string oppTradeName = portTrade ? trimTeamText(mFont.tahoma_7_yellow, tradeName, popupW / 2 - 8) : tradeName;
+			mFont.tahoma_7_yellow.drawString(g, oppTradeName, popupX + popupW - 2, tradeNameY, mFont.RIGHT);
 			num = popupX + popupW - 3 - 60;
 			int num7 = 7;
 			for (int m = 0; m < 3; m++)

@@ -46,18 +46,22 @@ public partial class GameScr
 				cmdClanContribute.setpos(popupX + popupW - mScreen.cmdW - 17, popupY + 33);
 				cmdClanContribute.paint(g);
 			}
+			bool portClan0 = GameCanvas.isPortraitUI();
 			int panelY = popupY + 60;
 			int panelH = popupH - 68;
 			int leftPanelX = popupX + 7;
-			int leftPanelW = popupW / 2 - 8;
-			int rightPanelX = leftPanelX + leftPanelW + 2;
-			int rightPanelW = popupX + popupW - 7 - rightPanelX;
-			Paint.PaintObsidianSubBox(g, leftPanelX, panelY, leftPanelW, panelH, 6);
-			Paint.PaintObsidianSubBox(g, rightPanelX, panelY, rightPanelW, panelH, 6);
+			int leftPanelW = portClan0 ? (popupW - 14) : (popupW / 2 - 8);
+			int leftPanelH = portClan0 ? System.Math.Max(136, panelH * 60 / 100) : panelH;
+			int rightPanelX = portClan0 ? leftPanelX : (leftPanelX + leftPanelW + 2);
+			int rightPanelY = portClan0 ? (panelY + leftPanelH + 4) : panelY;
+			int rightPanelW = portClan0 ? leftPanelW : (popupX + popupW - 7 - rightPanelX);
+			int rightPanelH = portClan0 ? System.Math.Max(48, panelH - leftPanelH - 4) : panelH;
+			Paint.PaintObsidianSubBox(g, leftPanelX, panelY, leftPanelW, leftPanelH, 6);
+			Paint.PaintObsidianSubBox(g, rightPanelX, rightPanelY, rightPanelW, rightPanelH, 6);
 			xstart = leftPanelX + 10;
 			ystart = panelY + 2;
 			indexRowMax = 11;
-			scrMain.setStyle(indexRowMax, 12, leftPanelX, panelY + 2, leftPanelW - 2, panelH - 4, true, 1);
+			scrMain.setStyle(indexRowMax, 12, leftPanelX, panelY + 2, leftPanelW - 2, leftPanelH - 4, true, 1);
 			scrMain.setClip(g);
 			mFont.tahoma_7b_yellow.drawString(g, mResources.CLANINFO[0] + Char.clan.name, xstart, ystart, 0);
 			mFont.tahoma_7_blue1.drawString(g, mResources.CLANINFO[1] + Char.clan.main_name, xstart, ystart += 12, 0);
@@ -67,21 +71,33 @@ public partial class GameScr
 			mFont.tahoma_7_white.drawString(g, mResources.CLANINFO[5] + NinjaUtil.numberToString(Char.clan.coin + string.Empty) + " " + mResources.XU, xstart, ystart += 12, 0);
 			mFont.tahoma_7_white.drawString(g, mResources.CLANINFO[8] + NinjaUtil.numberToString(Char.clan.freeCoin + string.Empty) + " " + mResources.XU, xstart, ystart += 12, 0);
 			mFont.tahoma_7_white.drawString(g, mResources.CLANINFO[9] + NinjaUtil.numberToString(Char.clan.coinUp + string.Empty) + " " + mResources.XU, xstart, ystart += 12, 0);
-			if (mFont.tahoma_7_white.getWidth(mResources.CLANINFO[10] + Char.clan.openDun + " " + mResources.COUNT) > leftPanelW - 16)
+			string dunStr = mResources.CLANINFO[10] + Char.clan.openDun + " " + mResources.COUNT;
+			if (mFont.tahoma_7_white.getWidth(dunStr) > leftPanelW - 16)
 			{
-				paintMultiLine(g, mFont.tahoma_7_white, mResources.CLANINFO[10] + Char.clan.openDun + " " + mResources.COUNT, xstart, ystart += 12, 0, leftPanelW - 16);
+				string[] dunL = mFont.tahoma_7_white.splitFontArray(dunStr, leftPanelW - 16);
+				for (int dl = 0; dl < dunL.Length; dl++)
+				{
+					mFont.tahoma_7_white.drawString(g, dunL[dl], xstart, ystart += 12, 0);
+				}
+				indexRowMax += System.Math.Max(0, dunL.Length - 1);
 			}
 			else
 			{
-				mFont.tahoma_7_white.drawString(g, mResources.CLANINFO[10] + Char.clan.openDun + " " + mResources.COUNT, xstart, ystart += 12, 0);
+				mFont.tahoma_7_white.drawString(g, dunStr, xstart, ystart += 12, 0);
 			}
-			if (mFont.tahoma_7_white.getWidth(mResources.CLANINFO[12] + Char.clan.use_card + " " + mResources.COUNT) > leftPanelW - 16)
+			string cardStr = mResources.CLANINFO[12] + Char.clan.use_card + " " + mResources.COUNT;
+			if (mFont.tahoma_7_white.getWidth(cardStr) > leftPanelW - 16)
 			{
-				paintMultiLine(g, mFont.tahoma_7_white, mResources.CLANINFO[12] + Char.clan.use_card + " " + mResources.COUNT, xstart, ystart += 12, 0, leftPanelW - 16);
+				string[] cardL = mFont.tahoma_7_white.splitFontArray(cardStr, leftPanelW - 16);
+				for (int cl = 0; cl < cardL.Length; cl++)
+				{
+					mFont.tahoma_7_white.drawString(g, cardL[cl], xstart, ystart += 12, 0);
+				}
+				indexRowMax += System.Math.Max(0, cardL.Length - 1);
 			}
 			else
 			{
-				mFont.tahoma_7_white.drawString(g, mResources.CLANINFO[12] + Char.clan.use_card + " " + mResources.COUNT, xstart, ystart += 12, 0);
+				mFont.tahoma_7_white.drawString(g, cardStr, xstart, ystart += 12, 0);
 			}
 			mFont.tahoma_7_white.drawString(g, mResources.CLANINFO[6] + Char.clan.reg_date, xstart, ystart += 12, 0);
 			if (indexTitle == 2 && indexRow >= 0)
@@ -93,24 +109,25 @@ public partial class GameScr
 			string[] array2 = mFont.tahoma_7_yellow.splitFontArray(text, rightPanelW - 12);
 			if (!isPaintItemInfo)
 			{
-				scrInfo.setStyle(array2.Length, 12, rightPanelX + 2, panelY + 2, rightPanelW - 4, panelH - 4, true, 1);
+				scrInfo.setStyle(array2.Length, 12, rightPanelX + 2, rightPanelY + 2, rightPanelW - 4, rightPanelH - 4, true, 1);
 				scrInfo.setClip(g);
 			}
 			else
 			{
-				g.setClip(rightPanelX + 2, panelY + 2, rightPanelW - 4, panelH - 5);
+				g.setClip(rightPanelX + 2, rightPanelY + 2, rightPanelW - 4, rightPanelH - 5);
 				resetTranslate(g);
 			}
-			int num = panelY + 2;
+			int num = rightPanelY + 2;
 			for (int j = 0; j < array2.Length; j++)
 			{
 				mFont.tahoma_7_yellow.drawString(g, array2[j], rightPanelX + 8, num + j * 12, 0);
 			}
 			resetTranslate(g);
-			scrMain.setStyle(indexRowMax, 12, leftPanelX, panelY + 2, leftPanelW - 2, panelH - 4, true, 1);
+			scrMain.setStyle(indexRowMax, 12, leftPanelX, panelY + 2, leftPanelW - 2, leftPanelH - 4, true, 1);
 		}
 		else if (indexMenu == 1)
 		{
+			bool portMem = GameCanvas.isPortraitUI();
 			xstart = popupX + 8;
 			int headerY = popupY + 33;
 			ystart = popupY + 46;
@@ -119,28 +136,33 @@ public partial class GameScr
 			int rowBoxYPad = 0;
 			int rowBoxH = rowStep - 3;
 			int buttonTopY = (imgbtnlmini != null) ? (popupY + popupH - mGraphics.getImageHeight(imgbtnlmini) - 4) : (ystart + rowStep * CLAN_MEMBER_VISIBLE_ROWS);
-			int listH = buttonTopY - ystart - 4;
+			int listH = buttonTopY - ystart - (portMem ? 16 : 4);
 			if (listH < rowStep)
 			{
 				listH = rowStep * CLAN_MEMBER_VISIBLE_ROWS;
 			}
-			int colPhaiCenter = xstart + 15;
-			int colNameX = xstart + 32;
-			int colLevelCenter = xstart + 116;
-			int colRoleIconX = xstart + 140;
-			int colRoleTextX = xstart + 149;
+			int colPhaiCenter = portMem ? (xstart + 12) : (xstart + 15);
+			int colNameX = portMem ? (xstart + 24) : (xstart + 32);
+			int colNameMaxW = portMem ? 62 : 80;
+			int colLevelCenter = portMem ? (xstart + 96) : (xstart + 116);
+			int colRoleIconX = portMem ? (xstart + 112) : (xstart + 140);
+			int colRoleTextX = portMem ? (xstart + 120) : (xstart + 149);
+			int colRoleMaxW = portMem ? 46 : 64;
 			int colRoleX = colRoleTextX;
-			int colPointX = xstart + 208;
-			int colWeekX = xstart + 257;
+			int colPointX = portMem ? (xstart + 172) : (xstart + 208);
+			int colWeekX = portMem ? (xstart + 206) : (xstart + 257);
 			int colOnlineCenter = xstart + 320;
 			int rowTextY = headerY + (18 - mFont.tahoma_7_yellow.getHeight()) / 2 - 7;
 			mFont.tahoma_7_yellow.drawString(g, "Phái", colPhaiCenter, rowTextY, mFont.CENTER);
 			mFont.tahoma_7_yellow.drawString(g, "Tên", colNameX, rowTextY, 0);
 			mFont.tahoma_7_yellow.drawString(g, "Cấp", colLevelCenter, rowTextY, mFont.CENTER);
-			mFont.tahoma_7_yellow.drawString(g, "Chức Vụ", colRoleX, rowTextY, 0);
-			mFont.tahoma_7_yellow.drawString(g, "Cống Hiến", colPointX, rowTextY, 0);
-			mFont.tahoma_7_yellow.drawString(g, "C.H Tuần", colWeekX, rowTextY, 0);
-			mFont.tahoma_7_yellow.drawString(g, "Online", colOnlineCenter, rowTextY, mFont.CENTER);
+			mFont.tahoma_7_yellow.drawString(g, portMem ? "Chức" : "Chức Vụ", colRoleX, rowTextY, 0);
+			mFont.tahoma_7_yellow.drawString(g, portMem ? "CH" : "Cống Hiến", colPointX, rowTextY, 0);
+			mFont.tahoma_7_yellow.drawString(g, portMem ? "Tuần" : "C.H Tuần", colWeekX, rowTextY, 0);
+			if (!portMem)
+			{
+				mFont.tahoma_7_yellow.drawString(g, "Online", colOnlineCenter, rowTextY, mFont.CENTER);
+			}
 			if (vClan.size() == 0)
 			{
 				indexRowMax = 0;
@@ -189,18 +211,26 @@ public partial class GameScr
 					mFont weekPointFont = member.isOnline ? mFont.tahoma_7_blue1 : mFont.tahoma_7_grey;
 					mFont roleFont = getClanMemberRoleFont(member);
 					SmallImage.drawSmallImage(g, member.iconId, colPhaiCenter, phaiIconY, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-					rowFont.drawString(g, trimTeamText(rowFont, member.name, 80), colNameX, textY, 0);
+					if (portMem)
+					{
+						g.setColor(member.isOnline ? 0x35E875 : 0x6E7684);
+						g.fillRect(colPhaiCenter + 4, phaiIconY + 3, 4, 4);
+					}
+					rowFont.drawString(g, trimTeamText(rowFont, member.name, colNameMaxW), colNameX, textY, 0);
 					levelFont.drawString(g, string.Empty + member.level, colLevelCenter, textY, mFont.CENTER);
 					int roleIconId = getClanMemberRoleIconId(member);
 					if (roleIconId > 0)
 					{
 						SmallImage.drawSmallImage(g, roleIconId, colRoleIconX, iconY, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 					}
-					roleFont.drawString(g, trimTeamText(roleFont, getClanMemberRole(member), 64), colRoleTextX, textY, 0);
+					roleFont.drawString(g, trimTeamText(roleFont, getClanMemberRole(member), colRoleMaxW), colRoleTextX, textY, 0);
 					pointFont.drawString(g, string.Empty + member.pointClan, colPointX, textY, 0);
 					weekPointFont.drawString(g, string.Empty + member.pointClanWeek, colWeekX, textY, 0);
-					mFont onlineFont = member.isOnline ? mFont.tahoma_7_green : mFont.tahoma_7_grey;
-					onlineFont.drawString(g, member.isOnline ? "Online" : "Offline", colOnlineCenter, textY, mFont.CENTER);
+					if (!portMem)
+					{
+						mFont onlineFont = member.isOnline ? mFont.tahoma_7_green : mFont.tahoma_7_grey;
+						onlineFont.drawString(g, member.isOnline ? "Online" : "Offline", colOnlineCenter, textY, mFont.CENTER);
+					}
 				}
 				indexMember++;
 			}
@@ -211,7 +241,14 @@ public partial class GameScr
 			}
 			scrMain.setStyle(indexMember, rowStep, xstart, ystart, listW, listH, true, 1);
 			indexRowMax = indexMember;
-			paintNumCount(g, getClanMiniButtonTextY() - (popupY + popupH - 14));
+			if (portMem)
+			{
+				paintNumCount(g, (buttonTopY - 12) - (popupY + popupH - 14));
+			}
+			else
+			{
+				paintNumCount(g, getClanMiniButtonTextY() - (popupY + popupH - 14));
+			}
 			paintClanMemberOnlineCheck(g);
 			paintClanMemberButtons(g);
 		}
@@ -348,11 +385,12 @@ public partial class GameScr
 	private void paintClanMemberOnlineCheck(mGraphics g)
 	{
 		resetTranslate(g);
-		int cbX = popupX + 14;
+		bool port = GameCanvas.isPortraitUI();
+		int cbX = popupX + (port ? 8 : 14);
 		int cbY = popupY + popupH - 16;
 		int textY = popupY + popupH - 19;
 		GameCanvas.paintz.paintCheckPass(g, cbX, cbY, isViewClanMemOnline, false);
-		mFont.tahoma_7_white.drawString(g, "Người chơi Online", cbX + 18, textY, 0);
+		mFont.tahoma_7_white.drawString(g, port ? "Online" : "Người chơi Online", cbX + 18, textY, 0);
 	}
 
 	private bool inputClanMemberButton(bool approveButton)
@@ -367,9 +405,10 @@ public partial class GameScr
 
 	private bool inputClanMemberOnlineCheck()
 	{
-		int cbX = popupX + 14;
+		bool port = GameCanvas.isPortraitUI();
+		int cbX = popupX + (port ? 8 : 14);
 		int cbY = popupY + popupH - 16;
-		return GameCanvas.isPointerHoldIn(cbX, cbY, 120, 16);
+		return GameCanvas.isPointerHoldIn(cbX, cbY, port ? 68 : 120, 16);
 	}
 
 	public static void paintNumCount(mGraphics g)

@@ -635,12 +635,12 @@ public partial class AdminPanel
 		}
 		y += 21;
 
-		// Hàng 6: Queue ID | Lên | Xuống | Duyệt | Từ chối
-		int qIdW = 54;
-		int qUpW = 36;
-		int qDownW = 46;
-		int qApproveW = 50;
-		int qRejectW = vw - 8 - qIdW - qUpW - qDownW - qApproveW;
+		// Hàng 6: Queue ID | Lên | Xuống | Duyệt | Từ chối (tỷ lệ theo vw để không bao giờ âm)
+		int qIdW = (vw < 252) ? (vw * 21 / 100) : 54;
+		int qUpW = (vw < 252) ? (vw * 15 / 100) : 36;
+		int qDownW = (vw < 252) ? (vw * 20 / 100) : 46;
+		int qApproveW = (vw < 252) ? (vw * 21 / 100) : 50;
+		int qRejectW = System.Math.Max(28, vw - 8 - qIdW - qUpW - qDownW - qApproveW);
 		int xUp = vx + qIdW + 2;
 		int xDown = xUp + qUpW + 2;
 		int xApprove = xDown + qDownW + 2;
@@ -1108,12 +1108,12 @@ public partial class AdminPanel
 		PaintOcdBtn(g, "HUỶ", xCancelBtn, y, cancelBtnW, 19, false);
 		y += 21;
 
-		// Hàng 6: Queue ID | Lên | Xuống | Duyệt | Từ chối
-		int qIdW = 54;
-		int qUpW = 36;
-		int qDownW = 46;
-		int qApproveW = 50;
-		int qRejectW = vw - 8 - qIdW - qUpW - qDownW - qApproveW;
+		// Hàng 6: Queue ID | Lên | Xuống | Duyệt | Từ chối (tỷ lệ theo vw để không bao giờ âm)
+		int qIdW = (vw < 252) ? (vw * 21 / 100) : 54;
+		int qUpW = (vw < 252) ? (vw * 15 / 100) : 36;
+		int qDownW = (vw < 252) ? (vw * 20 / 100) : 46;
+		int qApproveW = (vw < 252) ? (vw * 21 / 100) : 50;
+		int qRejectW = System.Math.Max(28, vw - 8 - qIdW - qUpW - qDownW - qApproveW);
 		int xUp = vx + qIdW + 2;
 		int xDown = xUp + qUpW + 2;
 		int xApprove = xDown + qDownW + 2;

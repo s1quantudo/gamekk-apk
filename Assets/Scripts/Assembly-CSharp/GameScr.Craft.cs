@@ -1281,8 +1281,12 @@ public partial class GameScr
 			rows = 5;
 			GameCanvas.paintz.paintFrame(popupX, popupY, popupW, popupH, g);
 			paintItemFrame(g, titles, false);
-			Paint.PaintObsidianSubBox(g, popupX + 3, popupY + 32, 168, 140, 6);
-			int num = popupX + 74;
+			bool portGn = GameCanvas.isPortraitUI();
+			if (!portGn)
+			{
+				Paint.PaintObsidianSubBox(g, popupX + 3, popupY + 32, 168, 140, 6);
+			}
+			int num = portGn ? (popupX + (popupW - indexSize) / 2) : (popupX + 74);
 			int num2 = popupY + 40 + indexSize;
 			Paint.PaintObsidianSlot(g, num, num2, indexSize, indexSize, indexTitle == 1, itemSplit != null && !itemSplit.isLock, 4);
 			if (itemSplit != null)
@@ -1337,10 +1341,11 @@ public partial class GameScr
 			}
 			mFont.tahoma_7_white.drawString(g, st, num + indexSize / 2, num2 + 3 * indexSize / 2 + 2, mFont.CENTER);
 			mFont.tahoma_7_yellow.drawString(g, string.Empty + text, num + indexSize / 2, num2 + 3 * indexSize / 2 + 14, mFont.CENTER);
-			string[] array = mFont.tahoma_7_white.splitFontArray(src, 130);
+			string[] array = mFont.tahoma_7_white.splitFontArray(src, portGn ? 156 : 130);
+			int helpBaseY = portGn ? (num2 + 3 * indexSize / 2 + 28) : (popupY + popupH - 27);
 			for (int j = 0; j < array.Length; j++)
 			{
-				mFont.tahoma_7_white.drawString(g, array[j], num + indexSize / 2, popupY + popupH - 25 + j * 12 - 2, 2);
+				mFont.tahoma_7_white.drawString(g, array[j], num + indexSize / 2, helpBaseY + j * 12, 2);
 			}
 		}
 		catch (Exception)

@@ -256,31 +256,44 @@ public class DameLogScr : IActionListener
 		GameCanvas.paintz.paintFrame(px, py, pw, ph, g);
 		GameScr.paintTitle2(g, "BẢNG LOG 30 ĐÒN", px + pw / 2, py);
 
+		bool portrait = GameCanvas.isPortraitUI();
 		int padX = 7;
 		int gridX = px + padX;
 		int gridY = py + 13;
 		int gridW = pw - padX * 2;
-		int summaryH = 38;
+		int summaryH = portrait ? 52 : 38;
 		int gridH = ph - 13 - summaryH - 8;
 
-		// Nền vùng lưới 3 cột x 10 dòng chuẩn OCD
+		// Nền vùng lưới (2 cột x 15 dòng ở màn dọc; 3 cột x 10 dòng ở màn ngang)
 		g.fillRoundRectAlpha(gridX, gridY, gridW, gridH, 6, Paint.OBSIDIAN_SUB_BG, 0.94f);
 		g.setColor(0x4D5B74);
 		g.drawRoundRect(gridX, gridY, gridW, gridH, 6, 6);
 
 		if (!_hasData)
 		{
-			mFont.tahoma_7b_yellow.drawString(g, "CHƯA CÓ DỮ LIỆU THỬ DAME 30 ĐÒN", px + pw / 2, gridY + gridH / 2 - 14, mFont.CENTER);
-			mFont.tahoma_7_white.drawString(g, "Hãy giao tiếp với NPC Bù Nhìn tại Làng Tone,", px + pw / 2, gridY + gridH / 2 + 2, mFont.CENTER);
-			mFont.tahoma_7_grey.drawString(g, "chọn «Đấm TAO Đi» và đánh đủ 30 đòn trong 60 giây!", px + pw / 2, gridY + gridH / 2 + 15, mFont.CENTER);
+			string[] e1 = mFont.tahoma_7b_yellow.splitFontArray("CHƯA CÓ DỮ LIỆU THỬ DAME 30 ĐÒN", gridW - 12);
+			string[] e2 = mFont.tahoma_7_white.splitFontArray("Hãy giao tiếp với NPC Bù Nhìn tại Làng Tone, chọn «Đấm TAO Đi» và đánh đủ 30 đòn trong 60 giây!", gridW - 12);
+			int totalLines = e1.Length + e2.Length;
+			int sy0 = gridY + (gridH - totalLines * 13 - 4) / 2;
+			for (int i = 0; i < e1.Length; i++)
+			{
+				mFont.tahoma_7b_yellow.drawString(g, e1[i], px + pw / 2, sy0 + i * 13, mFont.CENTER);
+			}
+			int sy1 = sy0 + e1.Length * 13 + 4;
+			for (int i = 0; i < e2.Length; i++)
+			{
+				mFont.tahoma_7_white.drawString(g, e2[i], px + pw / 2, sy1 + i * 13, mFont.CENTER);
+			}
 		}
 		else
 		{
+			int cols = portrait ? 2 : 3;
+			int rowsPerCol = 30 / cols;
 			int colGap = 4;
-			int colW = (gridW - 8 - colGap * 2) / 3;
-			int rowH = (gridH - 6) / 10;
+			int colW = (gridW - 8 - colGap * (cols - 1)) / cols;
+			int rowH = (gridH - 6) / rowsPerCol;
 
-			for (int col = 0; col < 3; col++)
+			for (int col = 0; col < cols; col++)
 			{
 				int cx = gridX + 4 + col * (colW + colGap);
 				if (col > 0)
@@ -288,9 +301,9 @@ public class DameLogScr : IActionListener
 					g.setColor(0x283548);
 					g.fillRect(cx - colGap / 2 - 1, gridY + 4, 1, gridH - 8);
 				}
-				for (int r = 0; r < 10; r++)
+				for (int r = 0; r < rowsPerCol; r++)
 				{
-					int hitIdx = col * 10 + r;
+					int hitIdx = col * rowsPerCol + r;
 					int ry = gridY + 3 + r * rowH;
 					bool isBestHit = (hitIdx == _maxHitIdx && _hits[hitIdx] > 0L);
 
@@ -320,15 +333,26 @@ public class DameLogScr : IActionListener
 		g.drawRoundRect(gridX, sumY, gridW, summaryH, 6, 6);
 
 		string avgLine = "Dame trung bình: " + _avgFormatted;
-		mFont.tahoma_7b_yellow.drawString(g, avgLine, gridX + 8, sumY + 5, mFont.LEFT);
-
 		string recLine = "Kỷ lục TOP: " + _bestFormatted;
-		mFont.tahoma_7_green.drawString(g, recLine, gridX + gridW - 8, sumY + 5, mFont.RIGHT);
-
-		if (!string.IsNullOrEmpty(_statusNote))
+		if (portrait)
 		{
-			mFont noteFont = _statusOk ? mFont.tahoma_7_white : mFont.tahoma_7_yellow;
-			noteFont.drawString(g, TrimToWidth(noteFont, _statusNote, gridW - 16), px + pw / 2, sumY + 21, mFont.CENTER);
+			mFont.tahoma_7b_yellow.drawString(g, TrimToWidth(mFont.tahoma_7b_yellow, avgLine, gridW - 14), gridX + 7, sumY + 4, mFont.LEFT);
+			mFont.tahoma_7_green.drawString(g, TrimToWidth(mFont.tahoma_7_green, recLine, gridW - 14), gridX + 7, sumY + 19, mFont.LEFT);
+			if (!string.IsNullOrEmpty(_statusNote))
+			{
+				mFont noteFont = _statusOk ? mFont.tahoma_7_white : mFont.tahoma_7_yellow;
+				noteFont.drawString(g, TrimToWidth(noteFont, _statusNote, gridW - 14), px + pw / 2, sumY + 35, mFont.CENTER);
+			}
+		}
+		else
+		{
+			mFont.tahoma_7b_yellow.drawString(g, avgLine, gridX + 8, sumY + 5, mFont.LEFT);
+			mFont.tahoma_7_green.drawString(g, recLine, gridX + gridW - 8, sumY + 5, mFont.RIGHT);
+			if (!string.IsNullOrEmpty(_statusNote))
+			{
+				mFont noteFont = _statusOk ? mFont.tahoma_7_white : mFont.tahoma_7_yellow;
+				noteFont.drawString(g, TrimToWidth(noteFont, _statusNote, gridW - 16), px + pw / 2, sumY + 21, mFont.CENTER);
+			}
 		}
 
 		GameScr.resetTranslate(g);

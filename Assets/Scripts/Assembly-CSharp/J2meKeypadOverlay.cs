@@ -445,20 +445,26 @@ public static class J2meKeypadOverlay
         float usableDeckH = Mathf.Max(180f, sh - bottomInset - KeypadTopPx);
         _headerRect = Rect.zero;
 
-        // Nút bánh răng ⚙ đặt ở dưới đít chính giữa ngay dưới phím 8, cách rõ một khoảng không dính vào phím 8
+        // Nút bánh răng ⚙ dịch lên gần ngay phía dưới phím 8 (vẫn giữ khe thoáng gọn, xa thanh cử chỉ đáy)
         float padTop = Mathf.Clamp(usableDeckH * 0.018f, 5f, 12f);
-        float padBot = Mathf.Clamp(usableDeckH * 0.018f, 6f, 16f);
-        float gearH = Mathf.Clamp(Mathf.Round(usableDeckH * 0.095f), 34f, 54f);
-        float gearW = Mathf.Clamp(Mathf.Round(gearH * 1.25f), 44f, 70f);
-        float gearGap = Mathf.Clamp(Mathf.Round(usableDeckH * 0.032f), 11f, 24f);
-        float gearTop = (sh - bottomInset - padBot) - gearH;
-        _editToggleBtnRect = new Rect((sw - gearW) * 0.5f, gearTop, gearW, gearH);
+        float padBot = Mathf.Clamp(usableDeckH * 0.042f, 16f, 34f);
+        float gearH = Mathf.Clamp(Mathf.Round(usableDeckH * 0.092f), 34f, 52f);
+        float gearW = Mathf.Clamp(Mathf.Round(gearH * 1.25f), 44f, 68f);
+        float gearGap = Mathf.Clamp(Mathf.Round(usableDeckH * 0.015f), 6f, 14f);
 
         float canvasTop = KeypadTopPx + padTop;
-        float canvasH = Mathf.Max(120f, (gearTop - gearGap) - canvasTop);
+        float maxGearTop = (sh - bottomInset - padBot) - gearH;
+        float canvasH = Mathf.Max(120f, (maxGearTop - gearGap) - canvasTop);
         _keyCanvasRect = new Rect(0f, canvasTop, sw, canvasH);
 
         RecomputeKeyRects();
+
+        // Neo trực tiếp sát dưới đáy phím số 8 (index 14) cho gần và cân đối
+        float key8Bottom = (_keyRects != null && _keyRects.Length > 14 && _keyRects[14].height > 0f)
+            ? _keyRects[14].yMax
+            : _keyCanvasRect.yMax;
+        float gearTop = Mathf.Min(sh - bottomInset - 6f - gearH, key8Bottom + gearGap);
+        _editToggleBtnRect = new Rect((sw - gearW) * 0.5f, gearTop, gearW, gearH);
     }
 
     private static void RecomputeKeyRects()
