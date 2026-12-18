@@ -368,8 +368,8 @@ def discover_safe_rename_candidates(all_files):
                 continue
             decl_files_by_name.setdefault(name, set()).add(type_file)
 
-            # Check if this is a root target declaration file (or one of its partial files)
-            if path.parent == SCRIPTS_DIR and type_file in TARGET_DECLARATION_FILES:
+            # Check if this is a target declaration file (or one of its partial files in any subfolder)
+            if type_file in TARGET_DECLARATION_FILES:
                 # Never rename override/virtual/abstract/extern methods
                 if re.search(r"\b(override|virtual|abstract|extern)\b", line):
                     continue
@@ -576,33 +576,45 @@ def verify_all_files(all_files):
             if counts["["] != counts["]"]:
                 errors.append(f"Bracket mismatch in {path}: [={counts['[']} ]={counts[']']}")
 
+    def find_cs(filename: str):
+        matches = list(SCRIPTS_DIR.rglob(filename))
+        return matches[0] if matches else None
+
     # Verify Unity callbacks intact in Main.cs
-    main_cs = (SCRIPTS_DIR / "Main.cs").read_text(encoding="utf-8-sig")
-    for cb in ("void Start(", "void Update(", "void OnGUI(", "void OnApplicationQuit("):
-        if cb not in main_cs:
-            errors.append(f"Missing Unity callback '{cb}' in Main.cs")
+    main_path = find_cs("Main.cs")
+    if not main_path:
+        errors.append("Missing Main.cs")
+    else:
+        main_cs = main_path.read_text(encoding="utf-8-sig")
+        for cb in ("void Start(", "void Update(", "void OnGUI(", "void OnApplicationQuit("):
+            if cb not in main_cs:
+                errors.append(f"Missing Unity callback '{cb}' in Main.cs")
 
     # Verify Phase 3 GameContext X6 architecture contract (zero W1..W5 clones)
     if (SCRIPTS_DIR / "GameInstances").exists():
         errors.append("Legacy GameInstances directory still exists; W1..W5 must be removed in Phase 3")
-    gc_path = SCRIPTS_DIR / "GameContext.cs"
-    gc_states_path = SCRIPTS_DIR / "GameContext.States.cs"
-    if not gc_path.exists() or not gc_states_path.exists():
+    gc_path = find_cs("GameContext.cs")
+    gc_states_path = find_cs("GameContext.States.cs")
+    if not gc_path or not gc_states_path:
         errors.append("Missing GameContext.cs or GameContext.States.cs")
     else:
         gc_txt = gc_path.read_text(encoding="utf-8-sig")
         for req in ("[ThreadStatic]", "Scope Enter(", "BindThread(", "StartThread("):
             if req not in gc_txt:
                 errors.append(f"Missing required GameContext primitive '{req}' in GameContext.cs")
-    rms_txt = (SCRIPTS_DIR / "RMS.cs").read_text(encoding="utf-8-sig")
-    if "RmsPrefix" not in rms_txt:
+    rms_path = find_cs("RMS.cs")
+    if not rms_path or "RmsPrefix" not in rms_path.read_text(encoding="utf-8-sig"):
         errors.append("Missing GameContext.Current.RmsPrefix routing in RMS.cs")
-    x6_disp = (SCRIPTS_DIR / "X6Manager.Dispatch.cs").read_text(encoding="utf-8-sig")
-    if "GameContext.Enter(" not in x6_disp:
+    x6_disp_path = find_cs("X6Manager.Dispatch.cs")
+    if not x6_disp_path or "GameContext.Enter(" not in x6_disp_path.read_text(encoding="utf-8-sig"):
         errors.append("Missing GameContext.Enter dispatch in X6Manager.Dispatch.cs")
-    gs_paint = (SCRIPTS_DIR / "GameScr.Paint.cs").read_text(encoding="utf-8-sig")
-    if "IsRootTab" not in gs_paint or "MainFuctions.Paint(" not in gs_paint:
-        errors.append("Missing IsRootTab guard around MainFuctions.Paint(g) in GameScr.Paint.cs")
+    gs_paint_path = find_cs("GameScr.Paint.cs")
+    if not gs_paint_path:
+        errors.append("Missing GameScr.Paint.cs")
+    else:
+        gs_paint = gs_paint_path.read_text(encoding="utf-8-sig")
+        if "IsRootTab" not in gs_paint or "MainFuctions.Paint(" not in gs_paint:
+            errors.append("Missing IsRootTab guard around MainFuctions.Paint(g) in GameScr.Paint.cs")
 
     if errors:
         print("[PreBuildObfuscate] VERIFICATION FAILED:")

@@ -6,7 +6,7 @@ namespace Functions.Auto
     public class AutoNVHN : Auto
     {
 
-    public sealed class __TabState
+    public new sealed class __TabState
     {
         public bool start;
         public String[] textNpc;
