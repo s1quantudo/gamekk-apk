@@ -1,25 +1,52 @@
-﻿using System;
+using System;
 using System.Threading;
 
 namespace Functions.Auto
 {
     public class AutoNVHN : Auto
     {
-        public static bool start;
-        private static String[] textNpc;
-        private static int countNv;
-        private TaskOrder taskOder;
-        public static object objTask;
-        public static bool isTask;
-        public static object objSleep;
 
-        static AutoNVHN()
-        {
+    public sealed class __TabState
+    {
+        public bool start;
+        public String[] textNpc;
+        public int countNv;
+        public object objTask;
+        public bool isTask;
+        public object objSleep;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
             objTask = new object();
             objSleep = new object();
 
             init();
+
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_AutoNVHN;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_AutoNVHN = s;
+                _InitTabState(s);
+            }
+            return s;
         }
+    }
+    public static ref bool start => ref _S.start;
+    private static ref String[] textNpc => ref _S.textNpc;
+    private static ref int countNv => ref _S.countNv;
+        private TaskOrder taskOder;
+    public static ref object objTask => ref _S.objTask;
+    public static ref bool isTask => ref _S.isTask;
+    public static ref object objSleep => ref _S.objSleep;
         public static void init()
         {
             start = false;

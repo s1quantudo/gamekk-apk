@@ -11,6 +11,120 @@ using System;
 /// </summary>
 public class PhucLoi : IActionListener
 {
+
+    public sealed class __TabState
+    {
+        public PhucLoi _listener;
+        public int _selectedTab;
+        public bool _isLoading;
+        public long _coin;
+        public long _coinGkk;
+        public long _tongnap;
+        public long _serverTimeDeltaMs;
+        public bool _starterLocked;
+        public string _starterLockedMsg;
+        public int _starterPriceCoin;
+        public bool _starterBought;
+        public RewardSlot[] _starterSlots;
+        public int _starterScrollX;
+        public int _vipCheckinCount;
+        public bool _vipCheckedInToday;
+        public VipFreeEntry[] _vipFreeRows;
+        public VipDonateEntry[] _vipDonateRows;
+        public string _inputGiftCode;
+        public GiftCodeEntry[] _giftCodeRows;
+        public long _linhKhiExpireAtMs;
+        public long _linhKhiRemainSnapMs;
+        public long _linhKhiSnapClientMs;
+        public int _linhKhiPriceCoin;
+        public bool _linhKhiDailyClaimed;
+        public RewardSlot[] _linhKhiDailySlots;
+        public int _listScrollY;
+        public float _listPosY;
+        public float _listVelY;
+        public float _listEmaVelY;
+        public float _listPreTouchVelY;
+        public int _listStillFramesY;
+        public bool _listWasRunningOnDown;
+        public float _stripPosX;
+        public float _stripVelX;
+        public float _stripEmaVelX;
+        public int _stripStillFramesX;
+        public int _inertiaStripRow;
+        public int _inertiaStripMaxX;
+        public int _focusRow;
+        public int _focusSlot;
+        public bool _touchActive;
+        public int _downX;
+        public int _downY;
+        public int _lastX;
+        public int _lastY;
+        public int _dragAxis;
+        public int _dragStripRow;
+        public int _dragStripMaxX;
+        public bool _downInVertList;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s._listener = new PhucLoi();
+        s._selectedTab = 0;
+        s._isLoading = true;
+        s._starterLocked = true;
+        s._starterLockedMsg = "Gói Tân Thủ đang được Admin quy hoạch quà, sẽ sớm mở bán!";
+        s._starterPriceCoin = 0;
+        s._starterBought = false;
+        s._starterSlots = new RewardSlot[0];
+        s._starterScrollX = 0;
+        s._vipCheckinCount = 0;
+        s._vipCheckedInToday = false;
+        s._vipFreeRows = new VipFreeEntry[0];
+        s._vipDonateRows = new VipDonateEntry[0];
+        s._inputGiftCode = string.Empty;
+        s._giftCodeRows = new GiftCodeEntry[0];
+        s._linhKhiExpireAtMs = 0L;
+        s._linhKhiRemainSnapMs = 0L;
+        s._linhKhiSnapClientMs = 0L;
+        s._linhKhiPriceCoin = 150000;
+        s._linhKhiDailyClaimed = false;
+        s._linhKhiDailySlots = BuildDefaultLinhKhiDailySlots();
+        s._listScrollY = 0;
+        s._listPosY = 0f;
+        s._listVelY = 0f;
+        s._listEmaVelY = 0f;
+        s._listPreTouchVelY = 0f;
+        s._listStillFramesY = 0;
+        s._listWasRunningOnDown = false;
+        s._stripPosX = 0f;
+        s._stripVelX = 0f;
+        s._stripEmaVelX = 0f;
+        s._stripStillFramesX = 0;
+        s._inertiaStripRow = -1;
+        s._inertiaStripMaxX = 0;
+        s._focusRow = -1;
+        s._focusSlot = -1;
+        s._touchActive = false;
+        s._dragAxis = 0;
+        s._dragStripRow = -1;
+        s._dragStripMaxX = 0;
+        s._downInVertList = false;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_PhucLoi;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_PhucLoi = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public const sbyte SLOT_ITEM = 0;
 	public const sbyte SLOT_XU = 1;
 	public const sbyte SLOT_YEN = 2;
@@ -27,7 +141,7 @@ public class PhucLoi : IActionListener
 		public string badge;
 	}
 
-	private sealed class VipFreeEntry
+	public sealed class VipFreeEntry
 	{
 		public int vipLevel;
 		public string row1Title = string.Empty;
@@ -39,7 +153,7 @@ public class PhucLoi : IActionListener
 		public int scrollX;
 	}
 
-	private sealed class VipDonateEntry
+	public sealed class VipDonateEntry
 	{
 		public int tier;
 		public string row1Title = string.Empty;
@@ -53,7 +167,7 @@ public class PhucLoi : IActionListener
 		public int scrollX;
 	}
 
-	private sealed class GiftCodeEntry
+	public sealed class GiftCodeEntry
 	{
 		public string rawCode = string.Empty;
 		public string row1Title = string.Empty;
@@ -62,8 +176,7 @@ public class PhucLoi : IActionListener
 		public RewardSlot[] slots = new RewardSlot[0];
 		public int scrollX;
 	}
-
-	private static readonly PhucLoi _listener = new PhucLoi();
+    private static PhucLoi _listener => _S._listener;
 
 	private const int ACT_INPUT_GIFTCODE = 9801;
 	private const int ACT_INPUT_AND_SUBMIT_GIFTCODE = 9802;
@@ -81,70 +194,54 @@ public class PhucLoi : IActionListener
 		"GiftCode",
 		"Thẻ Linh Khí"
 	};
-
-	private static int _selectedTab = 0;
-	private static bool _isLoading = true;
-
-	// Ví & đồng bộ thời gian
-	private static long _coin;
-	private static long _coinGkk;
-	private static long _tongnap;
-	private static long _serverTimeDeltaMs;
-
-	// Mục 0: Gói Tân Thủ
-	private static bool _starterLocked = true;
-	private static string _starterLockedMsg = "Gói Tân Thủ đang được Admin quy hoạch quà, sẽ sớm mở bán!";
-	private static int _starterPriceCoin = 0;
-	private static bool _starterBought = false;
-	private static RewardSlot[] _starterSlots = new RewardSlot[0];
-	private static int _starterScrollX = 0;
-
-	// Mục 1: VIP Free
-	private static int _vipCheckinCount = 0;
-	private static bool _vipCheckedInToday = false;
-	private static VipFreeEntry[] _vipFreeRows = new VipFreeEntry[0];
-
-	// Mục 2: VIP Donate
-	private static VipDonateEntry[] _vipDonateRows = new VipDonateEntry[0];
-
-	// Mục 3: GiftCode
-	private static string _inputGiftCode = string.Empty;
-	private static GiftCodeEntry[] _giftCodeRows = new GiftCodeEntry[0];
-
-	// Mục 4: Thẻ Linh Khí
-	private static long _linhKhiExpireAtMs = 0L;
-	private static long _linhKhiRemainSnapMs = 0L;
-	private static long _linhKhiSnapClientMs = 0L;
-	private static int _linhKhiPriceCoin = 150000;
-	private static bool _linhKhiDailyClaimed = false;
-	private static RewardSlot[] _linhKhiDailySlots = BuildDefaultLinhKhiDailySlots();
-
-	// Cuộn dọc & vuốt ngang mượt mà (không xung đột chạm, sub-pixel Native Mobile)
-	private static int _listScrollY = 0;
-	private static float _listPosY = 0f;
-	private static float _listVelY = 0f;
-	private static float _listEmaVelY = 0f;
-	private static float _listPreTouchVelY = 0f;
-	private static int _listStillFramesY = 0;
-	private static bool _listWasRunningOnDown = false;
-	private static float _stripPosX = 0f;
-	private static float _stripVelX = 0f;
-	private static float _stripEmaVelX = 0f;
-	private static int _stripStillFramesX = 0;
-	private static int _inertiaStripRow = -1;
-	private static int _inertiaStripMaxX = 0;
-	private static int _focusRow = -1;
-	private static int _focusSlot = -1;
-
-	private static bool _touchActive = false;
-	private static int _downX;
-	private static int _downY;
-	private static int _lastX;
-	private static int _lastY;
-	private static int _dragAxis = 0; // 0=chưa kéo (tap), 1=vuốt ngang ô quà, 2=cuộn dọc danh sách, 3=huỷ tap
-	private static int _dragStripRow = -1;
-	private static int _dragStripMaxX = 0;
-	private static bool _downInVertList = false;
+    private static ref int _selectedTab => ref _S._selectedTab;
+    private static ref bool _isLoading => ref _S._isLoading;
+    private static ref long _coin => ref _S._coin;
+    private static ref long _coinGkk => ref _S._coinGkk;
+    private static ref long _tongnap => ref _S._tongnap;
+    private static ref long _serverTimeDeltaMs => ref _S._serverTimeDeltaMs;
+    private static ref bool _starterLocked => ref _S._starterLocked;
+    private static ref string _starterLockedMsg => ref _S._starterLockedMsg;
+    private static ref int _starterPriceCoin => ref _S._starterPriceCoin;
+    private static ref bool _starterBought => ref _S._starterBought;
+    private static ref RewardSlot[] _starterSlots => ref _S._starterSlots;
+    private static ref int _starterScrollX => ref _S._starterScrollX;
+    private static ref int _vipCheckinCount => ref _S._vipCheckinCount;
+    private static ref bool _vipCheckedInToday => ref _S._vipCheckedInToday;
+    private static ref VipFreeEntry[] _vipFreeRows => ref _S._vipFreeRows;
+    private static ref VipDonateEntry[] _vipDonateRows => ref _S._vipDonateRows;
+    private static ref string _inputGiftCode => ref _S._inputGiftCode;
+    private static ref GiftCodeEntry[] _giftCodeRows => ref _S._giftCodeRows;
+    private static ref long _linhKhiExpireAtMs => ref _S._linhKhiExpireAtMs;
+    private static ref long _linhKhiRemainSnapMs => ref _S._linhKhiRemainSnapMs;
+    private static ref long _linhKhiSnapClientMs => ref _S._linhKhiSnapClientMs;
+    private static ref int _linhKhiPriceCoin => ref _S._linhKhiPriceCoin;
+    private static ref bool _linhKhiDailyClaimed => ref _S._linhKhiDailyClaimed;
+    private static ref RewardSlot[] _linhKhiDailySlots => ref _S._linhKhiDailySlots;
+    private static ref int _listScrollY => ref _S._listScrollY;
+    private static ref float _listPosY => ref _S._listPosY;
+    private static ref float _listVelY => ref _S._listVelY;
+    private static ref float _listEmaVelY => ref _S._listEmaVelY;
+    private static ref float _listPreTouchVelY => ref _S._listPreTouchVelY;
+    private static ref int _listStillFramesY => ref _S._listStillFramesY;
+    private static ref bool _listWasRunningOnDown => ref _S._listWasRunningOnDown;
+    private static ref float _stripPosX => ref _S._stripPosX;
+    private static ref float _stripVelX => ref _S._stripVelX;
+    private static ref float _stripEmaVelX => ref _S._stripEmaVelX;
+    private static ref int _stripStillFramesX => ref _S._stripStillFramesX;
+    private static ref int _inertiaStripRow => ref _S._inertiaStripRow;
+    private static ref int _inertiaStripMaxX => ref _S._inertiaStripMaxX;
+    private static ref int _focusRow => ref _S._focusRow;
+    private static ref int _focusSlot => ref _S._focusSlot;
+    private static ref bool _touchActive => ref _S._touchActive;
+    private static ref int _downX => ref _S._downX;
+    private static ref int _downY => ref _S._downY;
+    private static ref int _lastX => ref _S._lastX;
+    private static ref int _lastY => ref _S._lastY;
+    private static ref int _dragAxis => ref _S._dragAxis;
+    private static ref int _dragStripRow => ref _S._dragStripRow;
+    private static ref int _dragStripMaxX => ref _S._dragStripMaxX;
+    private static ref bool _downInVertList => ref _S._downInVertList;
 
 	private const int CARD_H = 74;
 	private const int CARD_GAP = 4;

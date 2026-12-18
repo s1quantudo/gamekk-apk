@@ -2,6 +2,34 @@ using System;
 
 public static class AutoUpgrade
 {
+
+    public sealed class __TabState
+    {
+        public bool isRunning;
+        public int targetLevel;
+        public int attemptCount;
+        public int successCount;
+        public bool waitingResponse;
+        public long lastActionMs;
+        public long waitStartMs;
+        public Item pendingUnlockItem;
+        public int pendingTargetLevel;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_AutoUpgrade;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_AutoUpgrade = s;
+            }
+            return s;
+        }
+    }
     public const int AUTO_UPGRADE_GOLD_FEE = 2000;
     public const int MAX_TARGET_LEVEL = 16;
     public const long STEP_DELAY_MS = 380L;
@@ -14,17 +42,15 @@ public static class AutoUpgrade
     private static readonly int[] BH_FOR_LV9_TO_11 = new int[4] { 284, 285, 475, 1393 };
     private static readonly int[] BH_FOR_LV13 = new int[3] { 285, 475, 1393 };
     private static readonly int[] BH_FOR_LV15 = new int[2] { 475, 1393 };
-
-    public static bool isRunning;
-    public static int targetLevel;
-    public static int attemptCount;
-    public static int successCount;
-
-    private static bool waitingResponse;
-    private static long lastActionMs;
-    private static long waitStartMs;
-    private static Item pendingUnlockItem;
-    private static int pendingTargetLevel;
+    public static ref bool isRunning => ref _S.isRunning;
+    public static ref int targetLevel => ref _S.targetLevel;
+    public static ref int attemptCount => ref _S.attemptCount;
+    public static ref int successCount => ref _S.successCount;
+    private static ref bool waitingResponse => ref _S.waitingResponse;
+    private static ref long lastActionMs => ref _S.lastActionMs;
+    private static ref long waitStartMs => ref _S.waitStartMs;
+    private static ref Item pendingUnlockItem => ref _S.pendingUnlockItem;
+    private static ref int pendingTargetLevel => ref _S.pendingTargetLevel;
 
     public static int GetEffectiveUpMax(Item item)
     {

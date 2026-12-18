@@ -3,6 +3,98 @@ using System.Threading;
 
 public class TField : IActionListener
 {
+
+    public sealed class __TabState
+    {
+        public int typeXpeed;
+        public int[] MAX_TIME_TO_CONFIRM_KEY;
+        public int CARET_HEIGHT;
+        public string[] print;
+        public string[] printA;
+        public string[] printBB;
+        public int lastKey;
+        public bool isQwerty;
+        public int typingModeAreaWidth;
+        public int mode;
+        public long timeChangeMode;
+        public string[] modeNotify;
+        public int changeModeKey;
+        public sbyte abc;
+        public sbyte Abc;
+        public sbyte number123;
+        public TField currentTField;
+        public int changeDau;
+        public string printDau;
+        public UnityEngine.TouchScreenKeyboard kb;
+        public int[][] BBKEY;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.typeXpeed = 2;
+        s.MAX_TIME_TO_CONFIRM_KEY = new int[7] { 30, 14, 11, 9, 6, 4, 2 };
+        s.CARET_HEIGHT = 0;
+        s.print = new string[12]
+	{
+		" 0", ".,@?!_1\"/$-():*+<=>;%&~#%^&*{}[];'/1", "abc2áàảãạâấầẩẫậăắằẳẵặ2", "def3đéèẻẽẹêếềểễệ3", "ghi4íìỉĩị4", "jkl5", "mno6óòỏõọôốồổỗộơớờởỡợ6", "pqrs7", "tuv8úùủũụưứừửữự8", "wxyz9ýỳỷỹỵ9",
+		"*", "#"
+	};
+        s.printA = new string[12]
+	{
+		"0", "1", "abc2", "def3", "ghi4", "jkl5", "mno6", "pqrs7", "tuv8", "wxyz9",
+		"0", "0"
+	};
+        s.printBB = new string[17]
+	{
+		" 0", "er1", "ty2", "ui3", "df4", "gh5", "jk6", "cv7", "bn8", "m9",
+		"0", "0", "qw!", "as?", "zx", "op.", "l,"
+	};
+        s.lastKey = -1984;
+        s.isQwerty = true;
+        s.mode = 0;
+        s.modeNotify = new string[4] { "abc", "Abc", "ABC", "123" };
+        s.changeModeKey = 11;
+        s.abc = 0;
+        s.Abc = 1;
+        s.number123 = 3;
+        s.printDau = "aáàảãạâấầẩẫậăắằẳẵặeéèẻẽẹêếềểễệiíìỉĩịoóòỏõọôốồổỗộơớờởỡợuúùủũụưứừửữựyýỳỷỹỵ";
+        s.BBKEY = new int[17][]
+	{
+		new int[2] { 32, 48 },
+		new int[2] { 49, 69 },
+		new int[2] { 50, 84 },
+		new int[2] { 51, 85 },
+		new int[2] { 52, 68 },
+		new int[2] { 53, 71 },
+		new int[2] { 54, 74 },
+		new int[2] { 55, 67 },
+		new int[2] { 56, 66 },
+		new int[2] { 57, 77 },
+		new int[2] { 42, 128 },
+		new int[2] { 35, 137 },
+		new int[2] { 33, 113 },
+		new int[2] { 63, 97 },
+		new int[3] { 64, 121, 122 },
+		new int[2] { 46, 111 },
+		new int[2] { 44, 108 }
+	};
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_TField;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_TField = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public bool isFocus;
 
 	public int x;
@@ -24,12 +116,9 @@ public class TField : IActionListener
 	public const sbyte KEY_RIGHT = 15;
 
 	public const sbyte KEY_CLEAR = 19;
-
-	public static int typeXpeed = 2;
-
-	private static readonly int[] MAX_TIME_TO_CONFIRM_KEY = new int[7] { 30, 14, 11, 9, 6, 4, 2 };
-
-	private static int CARET_HEIGHT = 0;
+    public static ref int typeXpeed => ref _S.typeXpeed;
+    private static int[] MAX_TIME_TO_CONFIRM_KEY => _S.MAX_TIME_TO_CONFIRM_KEY;
+    private static ref int CARET_HEIGHT => ref _S.CARET_HEIGHT;
 
 	private static readonly int CARET_WIDTH = 1;
 
@@ -46,24 +135,9 @@ public class TField : IActionListener
 	public static readonly int INPUT_TYPE_PASSWORD = 2;
 
 	public static readonly int INPUT_ALPHA_NUMBER_ONLY = 3;
-
-	private static string[] print = new string[12]
-	{
-		" 0", ".,@?!_1\"/$-():*+<=>;%&~#%^&*{}[];'/1", "abc2áàảãạâấầẩẫậăắằẳẵặ2", "def3đéèẻẽẹêếềểễệ3", "ghi4íìỉĩị4", "jkl5", "mno6óòỏõọôốồổỗộơớờởỡợ6", "pqrs7", "tuv8úùủũụưứừửữự8", "wxyz9ýỳỷỹỵ9",
-		"*", "#"
-	};
-
-	private static string[] printA = new string[12]
-	{
-		"0", "1", "abc2", "def3", "ghi4", "jkl5", "mno6", "pqrs7", "tuv8", "wxyz9",
-		"0", "0"
-	};
-
-	private static string[] printBB = new string[17]
-	{
-		" 0", "er1", "ty2", "ui3", "df4", "gh5", "jk6", "cv7", "bn8", "m9",
-		"0", "0", "qw!", "as?", "zx", "op.", "l,"
-	};
+    private static ref string[] print => ref _S.print;
+    private static ref string[] printA => ref _S.printA;
+    private static ref string[] printBB => ref _S.printBB;
 
 	private string text = string.Empty;
 
@@ -78,8 +152,7 @@ public class TField : IActionListener
 	private int maxTextLenght = 500;
 
 	private int offsetX;
-
-	private static int lastKey = -1984;
+    private static ref int lastKey => ref _S.lastKey;
 
 	private int keyInActiveState;
 
@@ -88,16 +161,11 @@ public class TField : IActionListener
 	private int showCaretCounter = MAX_SHOW_CARET_COUNER;
 
 	private int inputType = INPUT_TYPE_ANY;
-
-	public static bool isQwerty = true;
-
-	public static int typingModeAreaWidth;
-
-	public static int mode = 0;
-
-	public static long timeChangeMode;
-
-	public static readonly string[] modeNotify = new string[4] { "abc", "Abc", "ABC", "123" };
+    public static ref bool isQwerty => ref _S.isQwerty;
+    public static ref int typingModeAreaWidth => ref _S.typingModeAreaWidth;
+    public static ref int mode => ref _S.mode;
+    public static ref long timeChangeMode => ref _S.timeChangeMode;
+    public static string[] modeNotify => _S.modeNotify;
 
 	public static readonly int NOKIA = 0;
 
@@ -106,18 +174,13 @@ public class TField : IActionListener
 	public static readonly int ORTHER = 2;
 
 	public static readonly int BB = 3;
-
-	public static int changeModeKey = 11;
-
-	public static readonly sbyte abc = 0;
-
-	public static readonly sbyte Abc = 1;
+    public static ref int changeModeKey => ref _S.changeModeKey;
+    public static sbyte abc => _S.abc;
+    public static sbyte Abc => _S.Abc;
 
 	public static readonly sbyte ABC = 2;
-
-	public static readonly sbyte number123 = 3;
-
-	public static TField currentTField;
+    public static sbyte number123 => _S.number123;
+    public static ref TField currentTField => ref _S.currentTField;
 
 	public bool isTfield;
 
@@ -136,8 +199,7 @@ public class TField : IActionListener
 	private int timeDelayKyCode;
 
 	private int holdCount;
-
-	public static int changeDau;
+    public static ref int changeDau => ref _S.changeDau;
 
 	private int indexDau = -1;
 
@@ -146,34 +208,11 @@ public class TField : IActionListener
 	private int indexCong;
 
 	private long timeDau;
-
-	private static string printDau = "aáàảãạâấầẩẫậăắằẳẵặeéèẻẽẹêếềểễệiíìỉĩịoóòỏõọôốồổỗộơớờởỡợuúùủũụưứừửữựyýỳỷỹỵ";
+    private static ref string printDau => ref _S.printDau;
 
 	public bool showSubTextField = true;
-	
-
-	public static UnityEngine.TouchScreenKeyboard kb;
-
-	public static int[][] BBKEY = new int[17][]
-	{
-		new int[2] { 32, 48 },
-		new int[2] { 49, 69 },
-		new int[2] { 50, 84 },
-		new int[2] { 51, 85 },
-		new int[2] { 52, 68 },
-		new int[2] { 53, 71 },
-		new int[2] { 54, 74 },
-		new int[2] { 55, 67 },
-		new int[2] { 56, 66 },
-		new int[2] { 57, 77 },
-		new int[2] { 42, 128 },
-		new int[2] { 35, 137 },
-		new int[2] { 33, 113 },
-		new int[2] { 63, 97 },
-		new int[3] { 64, 121, 122 },
-		new int[2] { 46, 111 },
-		new int[2] { 44, 108 }
-	};
+    public static ref UnityEngine.TouchScreenKeyboard kb => ref _S.kb;
+    public static ref int[][] BBKEY => ref _S.BBKEY;
 
 	public TField(mScreen parentScr)
 	{

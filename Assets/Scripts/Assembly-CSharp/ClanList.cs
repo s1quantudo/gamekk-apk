@@ -7,6 +7,30 @@ using UnityEngine;
 /// </summary>
 public static class ClanList
 {
+
+    public sealed class __TabState
+    {
+        public Entry[] items;
+        public JoinRequest[] requests;
+        public int totalCount;
+        public bool isLoading;
+        public int mode;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_ClanList;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_ClanList = s;
+            }
+            return s;
+        }
+    }
     // Khung L chuẩn OCD (355 x 215 px) đồng nhất cả 3 bảng con Gia Tộc
     public const int ROW_H = 24;
     public const int REQUEST_ROW_H = 24;
@@ -35,12 +59,11 @@ public static class ClanList
         public string name;
         public int level;
     }
-
-    public static Entry[] items;
-    public static JoinRequest[] requests;
-    public static int totalCount;
-    public static bool isLoading;
-    private static int mode;
+    public static ref Entry[] items => ref _S.items;
+    public static ref JoinRequest[] requests => ref _S.requests;
+    public static ref int totalCount => ref _S.totalCount;
+    public static ref bool isLoading => ref _S.isLoading;
+    private static ref int mode => ref _S.mode;
 
     public static void resetState()
     {

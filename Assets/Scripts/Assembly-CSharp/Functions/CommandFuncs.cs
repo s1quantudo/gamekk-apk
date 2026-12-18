@@ -1,10 +1,30 @@
-﻿using UnityEngine;
+using UnityEngine;
 namespace Assets.Scripts.Functions
 {
 
     public class CommandFuncs : MonoBehaviour, IActionListener
     {
-		public static CommandFuncs instance;
+
+    public sealed class __TabState
+    {
+        public CommandFuncs instance;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Assets_Scripts_Functions_CommandFuncs;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Assets_Scripts_Functions_CommandFuncs = s;
+            }
+            return s;
+        }
+    }
+    public static ref CommandFuncs instance => ref _S.instance;
         private void Start()
         {
 			instance = this;

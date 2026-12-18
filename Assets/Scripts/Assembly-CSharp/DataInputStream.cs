@@ -3,17 +3,36 @@ using UnityEngine;
 
 public class DataInputStream
 {
+
+    public sealed class __TabState
+    {
+        public DataInputStream istemp;
+        public int status;
+        public string filenametemp;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_DataInputStream;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_DataInputStream = s;
+            }
+            return s;
+        }
+    }
 	public myReader r;
 
 	private const int INTERVAL = 5;
 
 	private const int MAXTIME = 500;
-
-	public static DataInputStream istemp;
-
-	private static int status;
-
-	private static string filenametemp;
+    public static ref DataInputStream istemp => ref _S.istemp;
+    private static ref int status => ref _S.status;
+    private static ref string filenametemp => ref _S.filenametemp;
 
 	public DataInputStream(string filename)
 	{

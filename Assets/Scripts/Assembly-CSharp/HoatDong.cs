@@ -11,7 +11,116 @@ using System.Collections.Generic;
 /// </summary>
 public class HoatDong : IActionListener
 {
-	private sealed class WrappedDocLine
+
+    public sealed class __TabState
+    {
+        public HoatDong _listener;
+        public Command _cmdBuy;
+        public int _selectedTab;
+        public bool _isLoading;
+        public string _eventDocTitle;
+        public sbyte[] _rawDocLevels;
+        public string[] _rawDocTexts;
+        public WrappedDocLine[] _wrappedDocLines;
+        public int _docTotalHeight;
+        public int _lastWrappedWidth;
+        public string _eventShopTitle;
+        public int _eventShopPoint;
+        public EventShopOfferCard[] _offers;
+        public int _selectedOfferIdx;
+        public int _editingQtyOfferIdx;
+        public ShopDoiRecipeRow[] _recipes;
+        public sbyte _warActiveGroup;
+        public sbyte _warActiveBucket;
+        public bool _warClaimed;
+        public int _warPlayerPoint;
+        public WarTierRow[] _warRows;
+        public RaceBoardState _topLevelBoard;
+        public RaceBoardState _topDameBoard;
+        public int[] _tabScrollY;
+        public float[] _tabPosY;
+        public float _scrollVelY;
+        public float _scrollEmaVelY;
+        public float _scrollPreTouchVelY;
+        public int _scrollStillFramesY;
+        public bool _scrollWasRunningOnDown;
+        public float _stripPosX;
+        public float _stripVelX;
+        public float _stripEmaVelX;
+        public int _stripStillFramesX;
+        public int _inertiaStripRow;
+        public int _inertiaStripMaxX;
+        public bool _touchActive;
+        public int _downX;
+        public int _downY;
+        public int _lastX;
+        public int _lastY;
+        public int _dragAxis;
+        public int _dragStripRow;
+        public int _dragStripMaxX;
+        public bool _downInVertArea;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s._listener = new HoatDong();
+        s._selectedTab = 0;
+        s._isLoading = true;
+        s._eventDocTitle = "Sự Kiện Hè";
+        s._rawDocLevels = new sbyte[0];
+        s._rawDocTexts = new string[0];
+        s._wrappedDocLines = new WrappedDocLine[0];
+        s._docTotalHeight = 0;
+        s._lastWrappedWidth = -1;
+        s._eventShopTitle = "Sự Kiện Hè";
+        s._eventShopPoint = 0;
+        s._offers = new EventShopOfferCard[0];
+        s._selectedOfferIdx = 0;
+        s._editingQtyOfferIdx = -1;
+        s._recipes = new ShopDoiRecipeRow[0];
+        s._warActiveGroup = -1;
+        s._warActiveBucket = -1;
+        s._warClaimed = false;
+        s._warPlayerPoint = 0;
+        s._warRows = new WarTierRow[0];
+        s._topLevelBoard = new RaceBoardState();
+        s._topDameBoard = new RaceBoardState();
+        s._tabScrollY = new int[6];
+        s._tabPosY = new float[6];
+        s._scrollVelY = 0f;
+        s._scrollEmaVelY = 0f;
+        s._scrollPreTouchVelY = 0f;
+        s._scrollStillFramesY = 0;
+        s._scrollWasRunningOnDown = false;
+        s._stripPosX = 0f;
+        s._stripVelX = 0f;
+        s._stripEmaVelX = 0f;
+        s._stripStillFramesX = 0;
+        s._inertiaStripRow = -1;
+        s._inertiaStripMaxX = 0;
+        s._touchActive = false;
+        s._dragAxis = 0;
+        s._dragStripRow = -1;
+        s._dragStripMaxX = 0;
+        s._downInVertArea = false;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_HoatDong;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_HoatDong = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+	public sealed class WrappedDocLine
 	{
 		public sbyte level;
 		public string text = string.Empty;
@@ -19,7 +128,7 @@ public class HoatDong : IActionListener
 		public int height;
 	}
 
-	private sealed class EventShopOfferCard
+	public sealed class EventShopOfferCard
 	{
 		public int index;
 		public string title = string.Empty;
@@ -29,7 +138,7 @@ public class HoatDong : IActionListener
 		public int inputQty = 1;
 	}
 
-	private sealed class ShopDoiRecipeRow
+	public sealed class ShopDoiRecipeRow
 	{
 		public int index;
 		public string title = string.Empty;
@@ -39,7 +148,7 @@ public class HoatDong : IActionListener
 		public int scrollX;
 	}
 
-	private sealed class WarTierRow
+	public sealed class WarTierRow
 	{
 		public int groupIdx;  // 0 = WIN, 1 = LOSE
 		public int bucketIdx; // 0..4
@@ -49,7 +158,7 @@ public class HoatDong : IActionListener
 		public int scrollX;
 	}
 
-	private sealed class RaceTierRow
+	public sealed class RaceTierRow
 	{
 		public string tierLabel = string.Empty;
 		public sbyte btnState; // 0 = Xám/Khoá, 1 = Có thể Nhận, 2 = Đã nhận
@@ -57,7 +166,7 @@ public class HoatDong : IActionListener
 		public int scrollX;
 	}
 
-	private sealed class RaceBoardState
+	public sealed class RaceBoardState
 	{
 		public int seasonId = 1;
 		public sbyte status = 0; // 0=Đang đua, 1=Đã chốt & Mở nhận, 2=Đã đóng
@@ -67,8 +176,7 @@ public class HoatDong : IActionListener
 		public bool myClaimed = false;
 		public RaceTierRow[] rows = new RaceTierRow[0];
 	}
-
-	private static readonly HoatDong _listener = new HoatDong();
+    private static HoatDong _listener => _S._listener;
 
 	private const int ACT_CMD_BUY_EVENT_SHOP = 9901;
 	private const int ACT_INPUT_OFFER_QTY = 9902;
@@ -84,64 +192,50 @@ public class HoatDong : IActionListener
 		"Top Level",
 		"Top Dame"
 	};
-
-	private static Command _cmdBuy;
-	private static int _selectedTab = 0;
-	private static bool _isLoading = true;
-
-	// Mục 0: Sự Kiện
-	private static string _eventDocTitle = "Sự Kiện Hè";
-	private static sbyte[] _rawDocLevels = new sbyte[0];
-	private static string[] _rawDocTexts = new string[0];
-	private static WrappedDocLine[] _wrappedDocLines = new WrappedDocLine[0];
-	private static int _docTotalHeight = 0;
-	private static int _lastWrappedWidth = -1;
-
-	// Mục 1: Shop Sự Kiện
-	private static string _eventShopTitle = "Sự Kiện Hè";
-	private static int _eventShopPoint = 0;
-	private static EventShopOfferCard[] _offers = new EventShopOfferCard[0];
-	private static int _selectedOfferIdx = 0;
-	private static int _editingQtyOfferIdx = -1;
-
-	// Mục 2: Shop Đổi
-	private static ShopDoiRecipeRow[] _recipes = new ShopDoiRecipeRow[0];
-
-	// Mục 3: Chiến Trường (10 hàng = 5 WIN + 5 LOSE)
-	private static sbyte _warActiveGroup = -1;
-	private static sbyte _warActiveBucket = -1;
-	private static bool _warClaimed = false;
-	private static int _warPlayerPoint = 0;
-	private static WarTierRow[] _warRows = new WarTierRow[0];
-
-	// Mục 4 & 5: Đua Top Level & Đua Top Dame 6 Phái
-	private static RaceBoardState _topLevelBoard = new RaceBoardState();
-	private static RaceBoardState _topDameBoard = new RaceBoardState();
-
-	// Trạng thái cuộn dọc & vuốt ngang độc lập, chống dính chạm (sub-pixel Native Mobile)
-	private static readonly int[] _tabScrollY = new int[6];
-	private static readonly float[] _tabPosY = new float[6];
-	private static float _scrollVelY = 0f;
-	private static float _scrollEmaVelY = 0f;
-	private static float _scrollPreTouchVelY = 0f;
-	private static int _scrollStillFramesY = 0;
-	private static bool _scrollWasRunningOnDown = false;
-	private static float _stripPosX = 0f;
-	private static float _stripVelX = 0f;
-	private static float _stripEmaVelX = 0f;
-	private static int _stripStillFramesX = 0;
-	private static int _inertiaStripRow = -1;
-	private static int _inertiaStripMaxX = 0;
-
-	private static bool _touchActive = false;
-	private static int _downX;
-	private static int _downY;
-	private static int _lastX;
-	private static int _lastY;
-	private static int _dragAxis = 0; // 0=tap, 1=vuốt ngang ô quà, 2=cuộn dọc, 3=huỷ
-	private static int _dragStripRow = -1;
-	private static int _dragStripMaxX = 0;
-	private static bool _downInVertArea = false;
+    private static ref Command _cmdBuy => ref _S._cmdBuy;
+    private static ref int _selectedTab => ref _S._selectedTab;
+    private static ref bool _isLoading => ref _S._isLoading;
+    private static ref string _eventDocTitle => ref _S._eventDocTitle;
+    private static ref sbyte[] _rawDocLevels => ref _S._rawDocLevels;
+    private static ref string[] _rawDocTexts => ref _S._rawDocTexts;
+    private static ref WrappedDocLine[] _wrappedDocLines => ref _S._wrappedDocLines;
+    private static ref int _docTotalHeight => ref _S._docTotalHeight;
+    private static ref int _lastWrappedWidth => ref _S._lastWrappedWidth;
+    private static ref string _eventShopTitle => ref _S._eventShopTitle;
+    private static ref int _eventShopPoint => ref _S._eventShopPoint;
+    private static ref EventShopOfferCard[] _offers => ref _S._offers;
+    private static ref int _selectedOfferIdx => ref _S._selectedOfferIdx;
+    private static ref int _editingQtyOfferIdx => ref _S._editingQtyOfferIdx;
+    private static ref ShopDoiRecipeRow[] _recipes => ref _S._recipes;
+    private static ref sbyte _warActiveGroup => ref _S._warActiveGroup;
+    private static ref sbyte _warActiveBucket => ref _S._warActiveBucket;
+    private static ref bool _warClaimed => ref _S._warClaimed;
+    private static ref int _warPlayerPoint => ref _S._warPlayerPoint;
+    private static ref WarTierRow[] _warRows => ref _S._warRows;
+    private static ref RaceBoardState _topLevelBoard => ref _S._topLevelBoard;
+    private static ref RaceBoardState _topDameBoard => ref _S._topDameBoard;
+    private static int[] _tabScrollY => _S._tabScrollY;
+    private static float[] _tabPosY => _S._tabPosY;
+    private static ref float _scrollVelY => ref _S._scrollVelY;
+    private static ref float _scrollEmaVelY => ref _S._scrollEmaVelY;
+    private static ref float _scrollPreTouchVelY => ref _S._scrollPreTouchVelY;
+    private static ref int _scrollStillFramesY => ref _S._scrollStillFramesY;
+    private static ref bool _scrollWasRunningOnDown => ref _S._scrollWasRunningOnDown;
+    private static ref float _stripPosX => ref _S._stripPosX;
+    private static ref float _stripVelX => ref _S._stripVelX;
+    private static ref float _stripEmaVelX => ref _S._stripEmaVelX;
+    private static ref int _stripStillFramesX => ref _S._stripStillFramesX;
+    private static ref int _inertiaStripRow => ref _S._inertiaStripRow;
+    private static ref int _inertiaStripMaxX => ref _S._inertiaStripMaxX;
+    private static ref bool _touchActive => ref _S._touchActive;
+    private static ref int _downX => ref _S._downX;
+    private static ref int _downY => ref _S._downY;
+    private static ref int _lastX => ref _S._lastX;
+    private static ref int _lastY => ref _S._lastY;
+    private static ref int _dragAxis => ref _S._dragAxis;
+    private static ref int _dragStripRow => ref _S._dragStripRow;
+    private static ref int _dragStripMaxX => ref _S._dragStripMaxX;
+    private static ref bool _downInVertArea => ref _S._downInVertArea;
 
 	// Kích thước chuẩn OCD cho từng tab trong vùng phải (259 x 195 px)
 	private const int OFFER_CARD_H = 79;

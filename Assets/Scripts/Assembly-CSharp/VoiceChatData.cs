@@ -2,6 +2,26 @@ using UnityEngine;
 
 public class VoiceChatData
 {
+
+    public sealed class __TabState
+    {
+        public int _nextId;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_VoiceChatData;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_VoiceChatData = s;
+            }
+            return s;
+        }
+    }
     public const sbyte EXTRA_TYPE = 1;
     public const sbyte CODEC_IMA_ADPCM = 1;
     public const int SAMPLE_RATE = 8000;
@@ -13,8 +33,7 @@ public class VoiceChatData
     public byte[] data;
     public AudioClip clip;
     public string id;
-
-    private static int _nextId;
+    private static ref int _nextId => ref _S._nextId;
 
     public VoiceChatData(sbyte codec, short durationMs, byte[] data)
     {

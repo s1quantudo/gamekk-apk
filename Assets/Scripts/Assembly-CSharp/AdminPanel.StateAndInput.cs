@@ -6,15 +6,7 @@ public partial class AdminPanel
 
 	private static int AdminGameTab()
 	{
-		switch (typeof(AdminPanel).Namespace)
-		{
-			case "W1": return 1;
-			case "W2": return 2;
-			case "W3": return 3;
-			case "W4": return 4;
-			case "W5": return 5;
-			default: return 0;
-		}
+		return global::GameContext.Current.TabId;
 	}
 
 	internal static bool IsAdminX6Ready(Char actor)

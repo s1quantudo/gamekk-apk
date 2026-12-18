@@ -1,5 +1,25 @@
 public class ChatPopup : Effect2, IActionListener
 {
+
+    public sealed class __TabState
+    {
+        public ChatPopup currentMultilineChatPopup;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_ChatPopup;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_ChatPopup = s;
+            }
+            return s;
+        }
+    }
 	public int sayWidth = 100;
 
 	public int delay;
@@ -25,8 +45,7 @@ public class ChatPopup : Effect2, IActionListener
 	public byte type;
 
 	public Command cmdNextLine;
-
-	public static ChatPopup currentMultilineChatPopup;
+    public static ref ChatPopup currentMultilineChatPopup => ref _S.currentMultilineChatPopup;
 
 	public static void addChatPopupMultiLine(string chat, int howLong, Char c)
 	{

@@ -4,7 +4,27 @@ namespace Functions.Auto
 {
     public class AutoCommand : IActionListener
     {
-        private static AutoCommand select;
+
+    public sealed class __TabState
+    {
+        public AutoCommand select;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_AutoCommand;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_AutoCommand = s;
+            }
+            return s;
+        }
+    }
+    private static ref AutoCommand select => ref _S.select;
 
         public static AutoCommand gI()
         {

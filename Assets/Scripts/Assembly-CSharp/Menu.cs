@@ -3,13 +3,40 @@ using UnityEngine;
 
 public class Menu
 {
+
+    public sealed class __TabState
+    {
+        public int[] menuTemY;
+        public int cmtoX;
+        public int cmx;
+        public int cmxLim;
+        public int xc;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Menu;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Menu = s;
+            }
+            return s;
+        }
+    }
     public bool showMenu, disableClose, pointerIsDowning, isDownWhenRunning, showbyServer;
     public MyVector menuItems;
     public int menuSelectedItem, menuX, menuY, menuW = 60, menuH = 60, w, tDelay;
     public bool[] isNotClose;
     public long timeStart;
-    public static int[] menuTemY;
-    public static int cmtoX, cmx, cmxLim, xc;
+    public static ref int[] menuTemY => ref _S.menuTemY;
+    public static ref int cmtoX => ref _S.cmtoX;
+    public static ref int cmx => ref _S.cmx;
+    public static ref int cmxLim => ref _S.cmxLim;
+    public static ref int xc => ref _S.xc;
 
     private Command left = new Command(mResources.SELECT, 0);
     private Command right = GameCanvas.isTouch ? null : new Command(mResources.CLOSE, 0, GameCanvas.w - 71, GameCanvas.h - mScreen.cmdH + 1);

@@ -3,9 +3,29 @@ using UnityEngine.Networking;
 
 internal class Net
 {
-	public static UnityWebRequest request;
 
-	public static HTTPHandler h;
+    public sealed class __TabState
+    {
+        public UnityWebRequest request;
+        public HTTPHandler h;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Net;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Net = s;
+            }
+            return s;
+        }
+    }
+    public static ref UnityWebRequest request => ref _S.request;
+    public static ref HTTPHandler h => ref _S.h;
 
 	public static void update()
 	{

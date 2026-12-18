@@ -8,10 +8,72 @@ using UnityEngine;
 
 public class Session_ME : ISession
 {
-	// BNH-A: track only selected-skill/PvE attack work; leave unrelated FIFO entries alone.
-	private static readonly object combatWireLock = new object();
-	private static int combatSocketGeneration;
-	private static int combatActorRevision;
+
+    public sealed class __TabState
+    {
+        public object combatWireLock;
+        public int combatSocketGeneration;
+        public int combatActorRevision;
+        public Session_ME instance;
+        public NetworkStream dataStream;
+        public BinaryReader dis;
+        public BinaryWriter dos;
+        public IMessageHandler messageHandler;
+        public TcpClient sc;
+        public bool connected;
+        public bool connecting;
+        public Sender sender;
+        public Thread initThread;
+        public Thread collectorThread;
+        public Thread sendThread;
+        public int sendByteCount;
+        public int recvByteCount;
+        public bool getKeyComplete;
+        public sbyte[] key;
+        public sbyte curR;
+        public sbyte curW;
+        public int timeConnected;
+        public string strRecvByteCount;
+        public bool isCancel;
+        public bool isRelogin;
+        public MyVector recieveMsg;
+        public object recieveLock;
+        public Queue<Message> recieveQueue;
+        public object lockAuto;
+        public sbyte serverLogin;
+        public bool suppressAutoReconnectOnce;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.combatWireLock = new object();
+        s.instance = new Session_ME();
+        s.sender = new Sender();
+        s.key = null;
+        s.strRecvByteCount = string.Empty;
+        s.recieveMsg = new MyVector();
+        s.recieveLock = new object();
+        s.recieveQueue = new Queue<Message>();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Session_ME;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Session_ME = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    private static object combatWireLock => _S.combatWireLock;
+    private static ref int combatSocketGeneration => ref _S.combatSocketGeneration;
+    private static ref int combatActorRevision => ref _S.combatActorRevision;
 
 	internal static int CombatActorRevision => Volatile.Read(ref combatActorRevision);
 
@@ -325,64 +387,37 @@ public class Session_ME : ISession
 				return null;
 			}
 	}
-
-	protected static Session_ME instance = new Session_ME();
-
-	private static NetworkStream dataStream;
-
-	private static BinaryReader dis;
-
-	private static BinaryWriter dos;
-
-	public static IMessageHandler messageHandler;
-
-	private static TcpClient sc;
-
-	public static bool connected;
-
-	public static bool connecting;
-
-	private static Sender sender = new Sender();
-
-	public static Thread initThread;
-
-	public static Thread collectorThread;
-
-	public static Thread sendThread;
-
-	public static int sendByteCount;
-
-	public static int recvByteCount;
-
-	private static bool getKeyComplete;
-
-	public static sbyte[] key = null;
-
-	private static sbyte curR;
-
-	private static sbyte curW;
-
-	private static int timeConnected;
-
-	public static string strRecvByteCount = string.Empty;
-
-	public static bool isCancel;
-
-	public static bool isRelogin;
+    protected static ref Session_ME instance => ref _S.instance;
+    private static ref NetworkStream dataStream => ref _S.dataStream;
+    private static ref BinaryReader dis => ref _S.dis;
+    private static ref BinaryWriter dos => ref _S.dos;
+    public static ref IMessageHandler messageHandler => ref _S.messageHandler;
+    private static ref TcpClient sc => ref _S.sc;
+    public static ref bool connected => ref _S.connected;
+    public static ref bool connecting => ref _S.connecting;
+    private static ref Sender sender => ref _S.sender;
+    public static ref Thread initThread => ref _S.initThread;
+    public static ref Thread collectorThread => ref _S.collectorThread;
+    public static ref Thread sendThread => ref _S.sendThread;
+    public static ref int sendByteCount => ref _S.sendByteCount;
+    public static ref int recvByteCount => ref _S.recvByteCount;
+    private static ref bool getKeyComplete => ref _S.getKeyComplete;
+    public static ref sbyte[] key => ref _S.key;
+    private static ref sbyte curR => ref _S.curR;
+    private static ref sbyte curW => ref _S.curW;
+    private static ref int timeConnected => ref _S.timeConnected;
+    public static ref string strRecvByteCount => ref _S.strRecvByteCount;
+    public static ref bool isCancel => ref _S.isCancel;
+    public static ref bool isRelogin => ref _S.isRelogin;
 
 	private string host;
 
 	private int port;
-
-	public static MyVector recieveMsg = new MyVector();
-
-	private static readonly object recieveLock = new object();
-
-	private static readonly Queue<Message> recieveQueue = new Queue<Message>();
-
-	private static object lockAuto;
-
-	public static sbyte serverLogin;
+    public static ref MyVector recieveMsg => ref _S.recieveMsg;
+    private static object recieveLock => _S.recieveLock;
+    private static Queue<Message> recieveQueue => _S.recieveQueue;
+    private static ref object lockAuto => ref _S.lockAuto;
+    public static ref sbyte serverLogin => ref _S.serverLogin;
 
 	public Session_ME()
 	{
@@ -399,8 +434,7 @@ public class Session_ME : ISession
 	{
 		return connected;
 	}
-
-	public static bool suppressAutoReconnectOnce;
+    public static ref bool suppressAutoReconnectOnce => ref _S.suppressAutoReconnectOnce;
 
 	public void autoReconnect()
 	{
@@ -426,7 +460,7 @@ public class Session_ME : ISession
 		else
 		{
 			isRelogin = true;
-			new Thread(new ThreadStart(AutoLogin)).Start();
+			global::GameContext.StartThread(new ThreadStart(AutoLogin), isBackground: true);
 		}
 	}
 
@@ -511,7 +545,7 @@ public class Session_ME : ISession
 			this.host = host;
 			this.port = port;
 			getKeyComplete = false;
-			initThread = new Thread(NetworkInit);
+			initThread = global::GameContext.CreateThread(NetworkInit, isBackground: true);
 			initThread.Start();
 			serverLogin = GameMidlet.serverLogin;
 		}
@@ -563,9 +597,9 @@ public class Session_ME : ISession
 			dis = new BinaryReader(dataStream, new UTF8Encoding());
 			dos = new BinaryWriter(dataStream, new UTF8Encoding());
 		}
-		new Thread(() => sender.run(socketGeneration)).Start();
+		global::GameContext.StartThread(() => sender.run(socketGeneration), isBackground: true);
 		MessageCollector messageCollector = new MessageCollector();
-		collectorThread = new Thread(messageCollector.run);
+		collectorThread = global::GameContext.CreateThread(messageCollector.run, isBackground: true);
 		collectorThread.Start();
 		timeConnected = currentTimeMillis();
 		connecting = false;

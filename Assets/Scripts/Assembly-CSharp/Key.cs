@@ -1,22 +1,53 @@
 public class Key
 {
-	public static int NUM0;
 
-	public static int NUM1 = 1;
+    public sealed class __TabState
+    {
+        public int NUM0;
+        public int NUM1;
+        public int NUM2;
+        public int NUM3;
+        public int NUM4;
+        public int NUM6;
+        public int NUM8;
+    }
 
-	public static int NUM2 = 2;
+    private static void _InitTabState(__TabState s)
+    {
+        s.NUM1 = 1;
+        s.NUM2 = 2;
+        s.NUM3 = 3;
+        s.NUM4 = 4;
+        s.NUM6 = 6;
+        s.NUM8 = 8;
+    }
 
-	public static int NUM3 = 3;
-
-	public static int NUM4 = 4;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Key;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Key = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref int NUM0 => ref _S.NUM0;
+    public static ref int NUM1 => ref _S.NUM1;
+    public static ref int NUM2 => ref _S.NUM2;
+    public static ref int NUM3 => ref _S.NUM3;
+    public static ref int NUM4 => ref _S.NUM4;
 
 	public static int NUM5 = 5;
-
-	public static int NUM6 = 6;
+    public static ref int NUM6 => ref _S.NUM6;
 
 	public static int NUM7 = 7;
-
-	public static int NUM8 = 8;
+    public static ref int NUM8 => ref _S.NUM8;
 
 	public static int NUM9 = 9;
 

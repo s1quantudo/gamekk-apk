@@ -417,14 +417,9 @@ public static partial class X6Manager
     {
         try
         {
-            switch (tab)
+            using (GameContext.Enter(Tabs[tab]))
             {
-                case 1: return W1.Session_ME.connected;
-                case 2: return W2.Session_ME.connected;
-                case 3: return W3.Session_ME.connected;
-                case 4: return W4.Session_ME.connected;
-                case 5: return W5.Session_ME.connected;
-                default: return Session_ME.connected;
+                return Session_ME.connected;
             }
         }
         catch { return false; }
@@ -488,14 +483,10 @@ public static partial class X6Manager
         try
         {
             string cname = null;
-            switch (tab)
+            using (GameContext.Enter(Tabs[tab]))
             {
-                case 0: cname = (Char.getMyChar() != null) ? Char.getMyChar().cName : null; break;
-                case 1: cname = (W1.Char.getMyChar() != null) ? W1.Char.getMyChar().cName : null; break;
-                case 2: cname = (W2.Char.getMyChar() != null) ? W2.Char.getMyChar().cName : null; break;
-                case 3: cname = (W3.Char.getMyChar() != null) ? W3.Char.getMyChar().cName : null; break;
-                case 4: cname = (W4.Char.getMyChar() != null) ? W4.Char.getMyChar().cName : null; break;
-                case 5: cname = (W5.Char.getMyChar() != null) ? W5.Char.getMyChar().cName : null; break;
+                Char me = Char.getMyChar();
+                cname = (me != null) ? me.cName : null;
             }
             if (!string.IsNullOrEmpty(cname)) return cname.Trim();
         }

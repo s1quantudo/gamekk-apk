@@ -3,39 +3,65 @@ using UnityEngine;
 
 public class Sound
 {
-	private const int INTERVAL = 5;
 
-	private const int MAXTIME = 100;
+    public sealed class __TabState
+    {
+        public int status;
+        public int postem;
+        public int timestart;
+        public string filenametemp;
+        public float volumetem;
+        public bool isSound;
+        public AudioSource SoundWater;
+        public AudioSource SoundRun;
+        public AudioSource SoundBGLoop;
+        public GameObject[] player;
+        public string[] fileName;
+        public bool bMuzikDisable;
+    }
 
-	public static int status;
-
-	public static int postem;
-
-	public static int timestart;
-
-	private static string filenametemp;
-
-	private static float volumetem;
-
-	public static bool isSound;
-
-	public static AudioSource SoundWater;
-
-	public static AudioSource SoundRun;
-
-	public static AudioSource SoundBGLoop;
-
-	public static AudioClip[] mysound;
-
-	public static GameObject[] player;
-
-	public static string[] fileName = new string[34]
+    private static void _InitTabState(__TabState s)
+    {
+        s.fileName = new string[34]
 	{
 		"0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
 		"10", "11", "12", "13", "14", "15", "16", "17", "18", "19",
 		"29", "21", "22", "23", "24", "25", "26", "27", "28", "29",
 		"30", "31", "32", "33"
 	};
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Sound;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Sound = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+	private const int INTERVAL = 5;
+
+	private const int MAXTIME = 100;
+    public static ref int status => ref _S.status;
+    public static ref int postem => ref _S.postem;
+    public static ref int timestart => ref _S.timestart;
+    private static ref string filenametemp => ref _S.filenametemp;
+    private static ref float volumetem => ref _S.volumetem;
+    public static ref bool isSound => ref _S.isSound;
+    public static ref AudioSource SoundWater => ref _S.SoundWater;
+    public static ref AudioSource SoundRun => ref _S.SoundRun;
+    public static ref AudioSource SoundBGLoop => ref _S.SoundBGLoop;
+
+	public static AudioClip[] mysound;
+    public static ref GameObject[] player => ref _S.player;
+    public static ref string[] fileName => ref _S.fileName;
 
 	public static sbyte MLogin = 0;
 
@@ -104,8 +130,7 @@ public class Sound
 	public static sbyte MDao3 = 32;
 
 	public static sbyte MCung3 = 33;
-
-	public static bool bMuzikDisable;
+    public static ref bool bMuzikDisable => ref _S.bMuzikDisable;
 
 	public static void stop()
 	{

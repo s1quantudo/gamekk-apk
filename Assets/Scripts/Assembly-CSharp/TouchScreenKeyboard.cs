@@ -1,9 +1,29 @@
 using UnityEngine;
 public class TouchScreenKeyboard
 {
-	public static bool hideInput;
 
-	public static bool visible;
+    public sealed class __TabState
+    {
+        public bool hideInput;
+        public bool visible;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_TouchScreenKeyboard;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_TouchScreenKeyboard = s;
+            }
+            return s;
+        }
+    }
+    public static ref bool hideInput => ref _S.hideInput;
+    public static ref bool visible => ref _S.visible;
 
 	public bool done;
 

@@ -5,7 +5,45 @@ using UnityEngine;
 
 public partial class Controller : IMessageHandler
 {
-	protected static Controller me;
+
+    public sealed class __TabState
+    {
+        public Controller me;
+        public String[] c;
+        public String d;
+        public String e;
+        public String f;
+        public String g;
+        public String h;
+        public int map;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.c = new String[] { "Bạn chỉ có thể vào lại game sau ", " giây nữa" };
+        s.d = "Bạn chưa thể đi đến khu vực này.Hãy hoàn thành nhiệm vụ trước.";
+        s.e = "Cửa này vẫn chưa được mở.";
+        s.f = "Cửa này chỉ chứa được tối đa 2 người.";
+        s.g = "Số nhóm của khu vực này";
+        s.h = "Khu vực này đã đầy.";
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Controller;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Controller = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    protected static ref Controller me => ref _S.me;
 
 	public Message messWait;
 
@@ -14,13 +52,12 @@ public partial class Controller : IMessageHandler
 	private int total;
 
 	public const int ID_NEWMOB = 236;
-
-	private static String[] c = new String[] { "Bạn chỉ có thể vào lại game sau ", " giây nữa" };
-    private static String d = "Bạn chưa thể đi đến khu vực này.Hãy hoàn thành nhiệm vụ trước.";
-    private static String e = "Cửa này vẫn chưa được mở.";
-    private static String f = "Cửa này chỉ chứa được tối đa 2 người.";
-    private static String g = "Số nhóm của khu vực này";
-    private static String h = "Khu vực này đã đầy.";
+    private static ref String[] c => ref _S.c;
+    private static ref String d => ref _S.d;
+    private static ref String e => ref _S.e;
+    private static ref String f => ref _S.f;
+    private static ref String g => ref _S.g;
+    private static ref String h => ref _S.h;
     // private static String i = "Thao tác quá nhanh.";
 
 	public static Controller gI()
@@ -79,6 +116,5 @@ public partial class Controller : IMessageHandler
             GameCanvas.gI().resetToLoginScr();
         }
     }
-
-    public static int map;
+    public static ref int map => ref _S.map;
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using GameKK.CaveRouting;
@@ -8,6 +8,32 @@ namespace Functions.Auto
     // Local game adapter. Movement and position transport are the tab's existing APIs.
     internal sealed class CaveFarmPort
     {
+
+    public sealed class __TabState
+    {
+        public CaveFarmPort Local;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.Local = new CaveFarmPort();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_CaveFarmPort;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_CaveFarmPort = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
         private enum Signal { Ready, Leaving, Rejected }
         private readonly struct Notice
         {
@@ -19,8 +45,7 @@ namespace Functions.Auto
                 Revision = Session_ME.CombatActorRevision;
             }
         }
-
-        internal static readonly CaveFarmPort Local = new CaveFarmPort();
+    internal static CaveFarmPort Local => _S.Local;
         internal readonly object Gate = new object();
         private readonly CaveRoute route = new CaveRoute();
         private readonly ConcurrentQueue<Notice> notices = new ConcurrentQueue<Notice>();
@@ -212,7 +237,7 @@ namespace Functions.Auto
             commandAt = now + 1500L;
             nativeIntent = false;
             if (!route.ArmGoMap(door, now)) return;
-            global::System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            global::GameContext.QueueWorkItem(() =>
             {
                 try
                 {

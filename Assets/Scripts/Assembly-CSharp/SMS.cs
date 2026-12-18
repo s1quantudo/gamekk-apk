@@ -4,25 +4,44 @@ using UnityEngine;
 
 public class SMS
 {
+
+    public sealed class __TabState
+    {
+        public int status;
+        public int _result;
+        public string _to;
+        public string _content;
+        public bool f;
+        public int time;
+        public bool sendEnable;
+        public int time0;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_SMS;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_SMS = s;
+            }
+            return s;
+        }
+    }
 	private const int INTERVAL = 5;
 
 	private const int MAXTIME = 500;
-
-	private static int status;
-
-	private static int _result;
-
-	private static string _to;
-
-	private static string _content;
-
-	private static bool f;
-
-	private static int time;
-
-	public static bool sendEnable;
-
-	private static int time0;
+    private static ref int status => ref _S.status;
+    private static ref int _result => ref _S._result;
+    private static ref string _to => ref _S._to;
+    private static ref string _content => ref _S._content;
+    private static ref bool f => ref _S.f;
+    private static ref int time => ref _S.time;
+    public static ref bool sendEnable => ref _S.sendEnable;
+    private static ref int time0 => ref _S.time0;
 
 	public static int send(string content, string to)
 	{

@@ -2,7 +2,33 @@ using System;
 
 public class NinjaUtil
 {
-	public static MyRandom randomz = new MyRandom();
+
+    public sealed class __TabState
+    {
+        public MyRandom randomz;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.randomz = new MyRandom();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_NinjaUtil;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_NinjaUtil = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref MyRandom randomz => ref _S.randomz;
 
 	public static void onLoadMapComplete()
 	{

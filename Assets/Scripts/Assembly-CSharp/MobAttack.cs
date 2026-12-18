@@ -1,5 +1,35 @@
 public class MobAttack
 {
+
+    public sealed class __TabState
+    {
+        public int[] w;
+        public int[] h;
+        public int[] maxIndex;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.w = new int[3] { 10, 5, 11 };
+        s.h = new int[3] { 10, 5, 11 };
+        s.maxIndex = new int[3] { 4, 1, 4 };
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_MobAttack;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_MobAttack = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public int x;
 
 	public int y;
@@ -29,12 +59,9 @@ public class MobAttack
 	public int d;
 
 	public int statusM;
-
-	public static int[] w = new int[3] { 10, 5, 11 };
-
-	public static int[] h = new int[3] { 10, 5, 11 };
-
-	public static int[] maxIndex = new int[3] { 4, 1, 4 };
+    public static ref int[] w => ref _S.w;
+    public static ref int[] h => ref _S.h;
+    public static ref int[] maxIndex => ref _S.maxIndex;
 
 	public MobAttack(int type, int x, int y, int xTo, int yTo, int indexChar, int state)
 	{

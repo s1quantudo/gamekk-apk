@@ -65,24 +65,66 @@ public class BuNhin
 /// </summary>
 public class DameLogScr : IActionListener
 {
+
+    public sealed class __TabState
+    {
+        public DameLogScr _listener;
+        public bool _hasData;
+        public long _avgDame;
+        public long _bestTopDame;
+        public long[] _hits;
+        public string[] _hitFormatted;
+        public int _maxHitIdx;
+        public string _avgFormatted;
+        public string _bestFormatted;
+        public string _statusNote;
+        public bool _statusOk;
+        public bool _submitting;
+        public Command _cmdSubmit;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s._listener = new DameLogScr();
+        s._hits = new long[TARGET_HITS];
+        s._hitFormatted = new string[TARGET_HITS];
+        s._maxHitIdx = -1;
+        s._avgFormatted = "0";
+        s._bestFormatted = "0";
+        s._statusNote = string.Empty;
+        s._statusOk = true;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_DameLogScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_DameLogScr = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	private const int TARGET_HITS = 30;
 	private const int ACT_CMD_SUBMIT = 98301;
-
-	private static readonly DameLogScr _listener = new DameLogScr();
-
-	private static bool _hasData;
-	private static long _avgDame;
-	private static long _bestTopDame;
-	private static readonly long[] _hits = new long[TARGET_HITS];
-	private static readonly string[] _hitFormatted = new string[TARGET_HITS];
-	private static int _maxHitIdx = -1;
-	private static string _avgFormatted = "0";
-	private static string _bestFormatted = "0";
-	private static string _statusNote = string.Empty;
-	private static bool _statusOk = true;
-	private static bool _submitting;
-
-	private static Command _cmdSubmit;
+    private static DameLogScr _listener => _S._listener;
+    private static ref bool _hasData => ref _S._hasData;
+    private static ref long _avgDame => ref _S._avgDame;
+    private static ref long _bestTopDame => ref _S._bestTopDame;
+    private static long[] _hits => _S._hits;
+    private static string[] _hitFormatted => _S._hitFormatted;
+    private static ref int _maxHitIdx => ref _S._maxHitIdx;
+    private static ref string _avgFormatted => ref _S._avgFormatted;
+    private static ref string _bestFormatted => ref _S._bestFormatted;
+    private static ref string _statusNote => ref _S._statusNote;
+    private static ref bool _statusOk => ref _S._statusOk;
+    private static ref bool _submitting => ref _S._submitting;
+    private static ref Command _cmdSubmit => ref _S._cmdSubmit;
 
 	public static void clear()
 	{

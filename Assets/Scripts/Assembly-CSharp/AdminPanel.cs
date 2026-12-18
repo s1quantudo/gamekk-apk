@@ -8,7 +8,159 @@ using System.Collections.Generic;
 /// </summary>
 public partial class AdminPanel : IActionListener
 {
-	private sealed class WhitelistEntry
+
+    public sealed class __TabState
+    {
+        public AdminPanel _listener;
+        public int _selectedTab;
+        public bool _pinRequired;
+        public bool _pinUnlocked;
+        public int _onlineHumans;
+        public int _onlineSessions;
+        public string _statusBanner;
+        public bool _lastResultOk;
+        public string _detailRawText;
+        public int _detailWrapWidth;
+        public string[] _detailLines;
+        public Scroll _logScroll;
+        public string _targetCharOrUser;
+        public long _depositCoinAmount;
+        public bool _depositAddTongNap;
+        public int _buffTypeIdx;
+        public bool _buffIsSubtract;
+        public long _buffAbsValue;
+        public int _sendItemId;
+        public int _sendItemQty;
+        public int _sendItemUpgrade;
+        public int _sendItemExpireDays;
+        public bool _sendItemIsLock;
+        public int _permSubMode;
+        public string _activateTargetsInput;
+        public bool _mintShowLogView;
+        public int _whitelistConflictCount;
+        public string _mintOwnerNote;
+        public string _whitelistScanSummary;
+        public List<WhitelistEntry> _whitelistEntries;
+        public int _selectedWhitelistIdx;
+        public Scroll _whitelistScroll;
+        public string _pendingForceTarget;
+        public string _pendingForceNote;
+        public int _sysSubMode;
+        public string _broadcastOrTarget;
+        public string _gcCode;
+        public int _gcCoinGkk;
+        public int _gcLuong;
+        public int _gcMaxUses;
+        public bool _gcIsPublic;
+        public int _aucItemId;
+        public int _aucQty;
+        public int _aucUpgrade;
+        public bool _aucIsLock;
+        public sbyte _aucCurrencyType;
+        public long _aucStartPrice;
+        public long _aucStepPrice;
+        public long _aucBuyoutPrice;
+        public int _aucDurationMin;
+        public int _aucCancelId;
+        public int _aucQueueId;
+        public int _levelMode;
+        public int _resetMask;
+        public AdminX6Request _adminX6Pending;
+        public int[] ResetMasks;
+        public string[] ResetNames;
+        public string[] SystemTitles;
+        public int _raceTypeIdx;
+        public int[] _raceSeasonId;
+        public sbyte[] _raceStatus;
+        public int[] _raceTotalSlots;
+        public int[] _raceClaimedCount;
+        public string[] _raceBannerInput;
+        public bool[] _raceLoaded;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s._listener = new AdminPanel();
+        s._selectedTab = 0;
+        s._pinRequired = false;
+        s._pinUnlocked = false;
+        s._onlineHumans = 0;
+        s._onlineSessions = 0;
+        s._statusBanner = "Sẵn sàng thực thi lệnh Quản trị.";
+        s._lastResultOk = true;
+        s._detailRawText = string.Empty;
+        s._detailWrapWidth = 0;
+        s._detailLines = new string[0];
+        s._logScroll = new Scroll();
+        s._targetCharOrUser = string.Empty;
+        s._depositCoinAmount = 100000L;
+        s._depositAddTongNap = true;
+        s._buffTypeIdx = 0;
+        s._buffIsSubtract = false;
+        s._buffAbsValue = 50000L;
+        s._sendItemId = 1460;
+        s._sendItemQty = 1;
+        s._sendItemUpgrade = 0;
+        s._sendItemExpireDays = -1;
+        s._sendItemIsLock = true;
+        s._permSubMode = 0;
+        s._activateTargetsInput = string.Empty;
+        s._mintShowLogView = false;
+        s._whitelistConflictCount = 0;
+        s._mintOwnerNote = string.Empty;
+        s._whitelistScanSummary = "Bấm [Quét IP] để tải danh sách Đặc quyền.";
+        s._whitelistEntries = new List<WhitelistEntry>();
+        s._selectedWhitelistIdx = -1;
+        s._whitelistScroll = new Scroll();
+        s._pendingForceTarget = string.Empty;
+        s._pendingForceNote = string.Empty;
+        s._sysSubMode = 0;
+        s._broadcastOrTarget = string.Empty;
+        s._gcCode = "GAMEKK";
+        s._gcCoinGkk = 50000;
+        s._gcLuong = 5000;
+        s._gcMaxUses = 100;
+        s._gcIsPublic = true;
+        s._aucItemId = 1460;
+        s._aucQty = 1;
+        s._aucUpgrade = 0;
+        s._aucIsLock = false;
+        s._aucCurrencyType = 2;
+        s._aucStartPrice = 50000L;
+        s._aucStepPrice = 10000L;
+        s._aucBuyoutPrice = 200000L;
+        s._aucDurationMin = 60;
+        s._aucCancelId = 0;
+        s._aucQueueId = 0;
+        s._resetMask = 1;
+        s.ResetMasks = new int[] { 1, 2, 4, 8, 15 };
+        s.ResetNames = new string[] { "Hang", "NV ngày", "Tà Thú", "Thiên Địa", "Tất cả" };
+        s.SystemTitles = new string[] { "TK/SV", "GiftCode", "Reset", "Đua Top" };
+        s._raceTypeIdx = 0;
+        s._raceSeasonId = new int[2] { 1, 1 };
+        s._raceStatus = new sbyte[2] { 0, 0 };
+        s._raceTotalSlots = new int[2] { 0, 0 };
+        s._raceClaimedCount = new int[2] { 0, 0 };
+        s._raceBannerInput = new string[2] { string.Empty, string.Empty };
+        s._raceLoaded = new bool[2] { false, false };
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_AdminPanel;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_AdminPanel = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+	public sealed class WhitelistEntry
 	{
 		public string username = string.Empty;
 		public string charName = string.Empty;
@@ -22,8 +174,7 @@ public partial class AdminPanel : IActionListener
 		public string conflictSummary = string.Empty;
 		public readonly List<string> conflictLines = new List<string>();
 	}
-
-	private static readonly AdminPanel _listener = new AdminPanel();
+    private static AdminPanel _listener => _S._listener;
 
 	// Action IDs cho InputDlg & Confirm Yes/No
 	private const int ACT_INPUT_PIN = 9701;
@@ -92,95 +243,76 @@ public partial class AdminPanel : IActionListener
 		"Yên",
 		"Level"
 	};
-
-	private static int _selectedTab = 0;
-
-	// Trạng thái bảo mật & server
-	private static bool _pinRequired = false;
-	private static bool _pinUnlocked = false;
-	private static int _onlineHumans = 0;
-	private static int _onlineSessions = 0;
-	private static string _statusBanner = "Sẵn sàng thực thi lệnh Quản trị.";
-	private static bool _lastResultOk = true;
-	private static string _detailRawText = string.Empty;
-	private static int _detailWrapWidth = 0;
-	private static string[] _detailLines = new string[0];
-	private static readonly Scroll _logScroll = new Scroll();
-
-	// Dùng chung trường mục tiêu cho thao tác nhanh giữa các tab
-	private static string _targetCharOrUser = string.Empty;
-
-	// Tab 0: Nạp Coin & Tổng Nạp
-	private static long _depositCoinAmount = 100000L;
-	private static bool _depositAddTongNap = true;
-
-	// Tab 1: Buff Tiền & Cấp
-	private static int _buffTypeIdx = 0; // 0=CoinGKK, 1=Lượng, 2=Xu, 3=Yên, 4=Level
-	private static bool _buffIsSubtract = false;
-	private static long _buffAbsValue = 50000L;
-
-	// Tab 2: Gửi Vật Phẩm
-	private static int _sendItemId = 1460;
-	private static int _sendItemQty = 1;
-	private static int _sendItemUpgrade = 0;
-	private static int _sendItemExpireDays = -1;
-	private static bool _sendItemIsLock = true;
-
-	// Tab 3: Quyền Tài Khoản (Sub-tab 0: Kích Hoạt TK | Sub-tab 1: Đúc GKK)
-	private static int _permSubMode = 0; // 0=Kích Hoạt TK, 1=Đúc GKK
-	private static string _activateTargetsInput = string.Empty;
-	private static bool _mintShowLogView = false;
-	private static int _whitelistConflictCount = 0;
-	private static string _mintOwnerNote = string.Empty;
-	private static string _whitelistScanSummary = "Bấm [Quét IP] để tải danh sách Đặc quyền.";
-	private static readonly List<WhitelistEntry> _whitelistEntries = new List<WhitelistEntry>();
-	private static int _selectedWhitelistIdx = -1;
-	private static readonly Scroll _whitelistScroll = new Scroll();
-	private static string _pendingForceTarget = string.Empty;
-	private static string _pendingForceNote = string.Empty;
-
-	// Tab 4: Quản lý Tài khoản & Hệ thống
-	private static int _sysSubMode = 0; // 0=Tài khoản & Server, 1=Tạo nhanh GiftCode
-	private static string _broadcastOrTarget = string.Empty;
-	private static string _gcCode = "GAMEKK";
-	private static int _gcCoinGkk = 50000;
-	private static int _gcLuong = 5000;
-	private static int _gcMaxUses = 100;
-	private static bool _gcIsPublic = true;
-
-	// Tab 5: Đăng Đấu Giá Toàn SERVER & Huỷ Phiên
-	private static int _aucItemId = 1460;
-	private static int _aucQty = 1;
-	private static int _aucUpgrade = 0;
-	private static bool _aucIsLock = false;
-	private static sbyte _aucCurrencyType = 2; // 0=Xu, 1=Lượng, 2=Coin
-	private static long _aucStartPrice = 50000L;
-	private static long _aucStepPrice = 10000L;
-	private static long _aucBuyoutPrice = 200000L;
-	private static int _aucDurationMin = 60;
-	private static int _aucCancelId = 0;
-	private static int _aucQueueId = 0;
+    private static ref int _selectedTab => ref _S._selectedTab;
+    private static ref bool _pinRequired => ref _S._pinRequired;
+    private static ref bool _pinUnlocked => ref _S._pinUnlocked;
+    private static ref int _onlineHumans => ref _S._onlineHumans;
+    private static ref int _onlineSessions => ref _S._onlineSessions;
+    private static ref string _statusBanner => ref _S._statusBanner;
+    private static ref bool _lastResultOk => ref _S._lastResultOk;
+    private static ref string _detailRawText => ref _S._detailRawText;
+    private static ref int _detailWrapWidth => ref _S._detailWrapWidth;
+    private static ref string[] _detailLines => ref _S._detailLines;
+    private static Scroll _logScroll => _S._logScroll;
+    private static ref string _targetCharOrUser => ref _S._targetCharOrUser;
+    private static ref long _depositCoinAmount => ref _S._depositCoinAmount;
+    private static ref bool _depositAddTongNap => ref _S._depositAddTongNap;
+    private static ref int _buffTypeIdx => ref _S._buffTypeIdx;
+    private static ref bool _buffIsSubtract => ref _S._buffIsSubtract;
+    private static ref long _buffAbsValue => ref _S._buffAbsValue;
+    private static ref int _sendItemId => ref _S._sendItemId;
+    private static ref int _sendItemQty => ref _S._sendItemQty;
+    private static ref int _sendItemUpgrade => ref _S._sendItemUpgrade;
+    private static ref int _sendItemExpireDays => ref _S._sendItemExpireDays;
+    private static ref bool _sendItemIsLock => ref _S._sendItemIsLock;
+    private static ref int _permSubMode => ref _S._permSubMode;
+    private static ref string _activateTargetsInput => ref _S._activateTargetsInput;
+    private static ref bool _mintShowLogView => ref _S._mintShowLogView;
+    private static ref int _whitelistConflictCount => ref _S._whitelistConflictCount;
+    private static ref string _mintOwnerNote => ref _S._mintOwnerNote;
+    private static ref string _whitelistScanSummary => ref _S._whitelistScanSummary;
+    private static List<WhitelistEntry> _whitelistEntries => _S._whitelistEntries;
+    private static ref int _selectedWhitelistIdx => ref _S._selectedWhitelistIdx;
+    private static Scroll _whitelistScroll => _S._whitelistScroll;
+    private static ref string _pendingForceTarget => ref _S._pendingForceTarget;
+    private static ref string _pendingForceNote => ref _S._pendingForceNote;
+    private static ref int _sysSubMode => ref _S._sysSubMode;
+    private static ref string _broadcastOrTarget => ref _S._broadcastOrTarget;
+    private static ref string _gcCode => ref _S._gcCode;
+    private static ref int _gcCoinGkk => ref _S._gcCoinGkk;
+    private static ref int _gcLuong => ref _S._gcLuong;
+    private static ref int _gcMaxUses => ref _S._gcMaxUses;
+    private static ref bool _gcIsPublic => ref _S._gcIsPublic;
+    private static ref int _aucItemId => ref _S._aucItemId;
+    private static ref int _aucQty => ref _S._aucQty;
+    private static ref int _aucUpgrade => ref _S._aucUpgrade;
+    private static ref bool _aucIsLock => ref _S._aucIsLock;
+    private static ref sbyte _aucCurrencyType => ref _S._aucCurrencyType;
+    private static ref long _aucStartPrice => ref _S._aucStartPrice;
+    private static ref long _aucStepPrice => ref _S._aucStepPrice;
+    private static ref long _aucBuyoutPrice => ref _S._aucBuyoutPrice;
+    private static ref int _aucDurationMin => ref _S._aucDurationMin;
+    private static ref int _aucCancelId => ref _S._aucCancelId;
+    private static ref int _aucQueueId => ref _S._aucQueueId;
 
 
 	private const int ACT_CONFIRM_LEVEL_RESET = 9757;
 	private const int ACT_CANCEL_LEVEL_RESET = 9758;
-	private static int _levelMode;
-	private static int _resetMask = 1;
-	private static AdminX6Request _adminX6Pending;
-	private static readonly int[] ResetMasks = { 1, 2, 4, 8, 15 };
-	private static readonly string[] ResetNames = { "Hang", "NV ngày", "Tà Thú", "Thiên Địa", "Tất cả" };
-	private static readonly string[] SystemTitles = { "TK/SV", "GiftCode", "Reset", "Đua Top" };
+    private static ref int _levelMode => ref _S._levelMode;
+    private static ref int _resetMask => ref _S._resetMask;
+    private static ref AdminX6Request _adminX6Pending => ref _S._adminX6Pending;
+    private static int[] ResetMasks => _S.ResetMasks;
+    private static string[] ResetNames => _S.ResetNames;
+    private static string[] SystemTitles => _S.SystemTitles;
+    private static ref int _raceTypeIdx => ref _S._raceTypeIdx;
+    private static int[] _raceSeasonId => _S._raceSeasonId;
+    private static sbyte[] _raceStatus => _S._raceStatus;
+    private static int[] _raceTotalSlots => _S._raceTotalSlots;
+    private static int[] _raceClaimedCount => _S._raceClaimedCount;
+    private static string[] _raceBannerInput => _S._raceBannerInput;
+    private static bool[] _raceLoaded => _S._raceLoaded;
 
-	// Sub-tab 3 trong Hệ Thống: Quản lý Đua Top (ACT_RACE_ADMIN = 10)
-	private static int _raceTypeIdx = 0; // 0 = Top Level, 1 = Top Dame
-	private static readonly int[] _raceSeasonId = new int[2] { 1, 1 };
-	private static readonly sbyte[] _raceStatus = new sbyte[2] { 0, 0 }; // 0=Đang đua, 1=Đã chốt, 2=Đã đóng
-	private static readonly int[] _raceTotalSlots = new int[2] { 0, 0 };
-	private static readonly int[] _raceClaimedCount = new int[2] { 0, 0 };
-	private static readonly string[] _raceBannerInput = new string[2] { string.Empty, string.Empty };
-	private static readonly bool[] _raceLoaded = new bool[2] { false, false };
-
-	private sealed class AdminX6Request
+	public sealed class AdminX6Request
 	{
 		internal Char actor;
 		internal string target;

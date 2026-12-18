@@ -1,22 +1,51 @@
 public class Info
 {
-	public static MyVector infoWaitToShow = new MyVector();
 
-	public static InfoItem info;
+    public sealed class __TabState
+    {
+        public MyVector infoWaitToShow;
+        public InfoItem info;
+        public int p1;
+        public int p2;
+        public int p3;
+        public int x;
+        public int strWidth;
+        public int limLeft;
+        public int hI;
+    }
 
-	public static int p1 = 5;
+    private static void _InitTabState(__TabState s)
+    {
+        s.infoWaitToShow = new MyVector();
+        s.p1 = 5;
+        s.limLeft = 2;
+        s.hI = 15;
+    }
 
-	public static int p2;
-
-	public static int p3;
-
-	public static int x;
-
-	public static int strWidth;
-
-	public static int limLeft = 2;
-
-	public static int hI = 15;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Info;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Info = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref MyVector infoWaitToShow => ref _S.infoWaitToShow;
+    public static ref InfoItem info => ref _S.info;
+    public static ref int p1 => ref _S.p1;
+    public static ref int p2 => ref _S.p2;
+    public static ref int p3 => ref _S.p3;
+    public static ref int x => ref _S.x;
+    public static ref int strWidth => ref _S.strWidth;
+    public static ref int limLeft => ref _S.limLeft;
+    public static ref int hI => ref _S.hI;
 
 	public static void paint(mGraphics g)
 	{

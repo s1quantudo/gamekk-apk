@@ -20,12 +20,12 @@ public partial class GameScr
 
 	public static bool IsRootTab()
 	{
-		return string.IsNullOrEmpty(typeof(GameScr).Namespace);
+		return global::GameContext.Current.IsRootTab;
 	}
 
 	public static bool IsTabVisible()
 	{
-		return global::X6Manager.currentTab == 0;
+		return global::X6Manager.currentTab == global::GameContext.Current.TabId;
 	}
 
 	public static bool IsAutoActiveState()
@@ -34,7 +34,7 @@ public partial class GameScr
 		{
 			return true;
 		}
-		if (IsRootTab() && Functions.Auto.Handle.T != null)
+		if (Functions.Auto.Handle.T != null)
 		{
 			return true;
 		}
@@ -1249,10 +1249,7 @@ public partial class GameScr
     private static bool AkSkillPaintBusy(Char me)
     {
         if (me.skillPaint == null) return false;
-        int tab = 0;
-        string ns = typeof(GameScr).Namespace;
-        if (!string.IsNullOrEmpty(ns) && ns.Length == 2 && ns[0] == 'W') tab = ns[1] - '0';
-        if (global::X6Manager.currentTab == tab) return true;
+        if (global::X6Manager.currentTab == global::GameContext.Current.TabId) return true;
         return !me.ClearHiddenAkVisual();
     }
 
@@ -1719,7 +1716,7 @@ public partial class GameScr
 
     public static void StartAutoUseThread(Item item)
     {
-        new Thread(() => Handle.atcAutoUse(item)).Start();
+        global::GameContext.StartThread(() => Handle.atcAutoUse(item), isBackground: true);
     }
 
 	public static void updateAutoMovetoMob()

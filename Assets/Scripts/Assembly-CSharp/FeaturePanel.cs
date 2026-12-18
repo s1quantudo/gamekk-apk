@@ -1,5 +1,70 @@
 public class FeaturePanel
 {
+
+    public sealed class __TabState
+    {
+        public bool isShow;
+        public sbyte feature;
+        public sbyte tab;
+        public string title;
+        public string leftText;
+        public string rightText;
+        public MyVector items;
+        public int selected;
+        public int topIndex;
+        public int px;
+        public int py;
+        public int pw;
+        public int ph;
+        public int listX;
+        public int listY;
+        public int listW;
+        public int listH;
+        public int infoX;
+        public int infoY;
+        public int infoW;
+        public int infoH;
+        public int infoScroll;
+        public int infoVisibleLines;
+        public int infoTotalLines;
+        public bool infoDragging;
+        public int infoDragY;
+        public bool listDragging;
+        public bool listMoved;
+        public int listDragY;
+        public bool viewPreview;
+        public FeaturePanelItem previewCache;
+        public int previewCacheSelected;
+        public sbyte previewCacheFeature;
+        public sbyte previewCacheTab;
+        public Command nativeMainCommand;
+        public Command nativeCloseCommand;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.title = "";
+        s.leftText = "";
+        s.rightText = "";
+        s.items = new MyVector();
+        s.previewCacheSelected = -9999;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_FeaturePanel;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_FeaturePanel = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
     public const sbyte CMD_OPEN = -49;
     public const sbyte CMD_ACTION = -48;
 
@@ -25,35 +90,42 @@ public class FeaturePanel
     public const sbyte ACTION_TAB_RIGHT = 2;
     public const sbyte ACTION_CLOSE = 3;
     public const sbyte ACTION_REMOVE = 4;
-
-    public static bool isShow;
-    public static sbyte feature;
-    public static sbyte tab;
-    public static string title = "";
-    public static string leftText = "";
-    public static string rightText = "";
-    public static MyVector items = new MyVector();
-    public static int selected;
-
-    private static int topIndex;
-    private static int px, py, pw, ph;
-    private static int listX, listY, listW, listH;
-    private static int infoX, infoY, infoW, infoH;
-    private static int infoScroll;
-    private static int infoVisibleLines;
-    private static int infoTotalLines;
-    private static bool infoDragging;
-    private static int infoDragY;
-    private static bool listDragging;
-    private static bool listMoved;
-    private static int listDragY;
-    private static bool viewPreview;
-    private static FeaturePanelItem previewCache;
-    private static int previewCacheSelected = -9999;
-    private static sbyte previewCacheFeature;
-    private static sbyte previewCacheTab;
-    private static Command nativeMainCommand;
-    private static Command nativeCloseCommand;
+    public static ref bool isShow => ref _S.isShow;
+    public static ref sbyte feature => ref _S.feature;
+    public static ref sbyte tab => ref _S.tab;
+    public static ref string title => ref _S.title;
+    public static ref string leftText => ref _S.leftText;
+    public static ref string rightText => ref _S.rightText;
+    public static ref MyVector items => ref _S.items;
+    public static ref int selected => ref _S.selected;
+    private static ref int topIndex => ref _S.topIndex;
+    private static ref int px => ref _S.px;
+    private static ref int py => ref _S.py;
+    private static ref int pw => ref _S.pw;
+    private static ref int ph => ref _S.ph;
+    private static ref int listX => ref _S.listX;
+    private static ref int listY => ref _S.listY;
+    private static ref int listW => ref _S.listW;
+    private static ref int listH => ref _S.listH;
+    private static ref int infoX => ref _S.infoX;
+    private static ref int infoY => ref _S.infoY;
+    private static ref int infoW => ref _S.infoW;
+    private static ref int infoH => ref _S.infoH;
+    private static ref int infoScroll => ref _S.infoScroll;
+    private static ref int infoVisibleLines => ref _S.infoVisibleLines;
+    private static ref int infoTotalLines => ref _S.infoTotalLines;
+    private static ref bool infoDragging => ref _S.infoDragging;
+    private static ref int infoDragY => ref _S.infoDragY;
+    private static ref bool listDragging => ref _S.listDragging;
+    private static ref bool listMoved => ref _S.listMoved;
+    private static ref int listDragY => ref _S.listDragY;
+    private static ref bool viewPreview => ref _S.viewPreview;
+    private static ref FeaturePanelItem previewCache => ref _S.previewCache;
+    private static ref int previewCacheSelected => ref _S.previewCacheSelected;
+    private static ref sbyte previewCacheFeature => ref _S.previewCacheFeature;
+    private static ref sbyte previewCacheTab => ref _S.previewCacheTab;
+    private static ref Command nativeMainCommand => ref _S.nativeMainCommand;
+    private static ref Command nativeCloseCommand => ref _S.nativeCloseCommand;
 
     public static void read(Message msg)
     {

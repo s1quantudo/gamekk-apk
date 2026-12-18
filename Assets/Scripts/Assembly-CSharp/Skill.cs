@@ -3,6 +3,33 @@ using Functions.Auto;
 
 public class Skill
 {
+
+    public sealed class __TabState
+    {
+        public Skill me;
+        public Dictionary<int, int> resolvedButtonIconCache;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.resolvedButtonIconCache = new Dictionary<int, int>();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Skill;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Skill = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public const sbyte ATT_STAND = 0;
 
 	public const sbyte ATT_FLY = 1;
@@ -40,8 +67,7 @@ public class Skill
 	public SkillOption[] options;
 
 	public bool paintCanNotUseSkill;
-
-	public static Skill me;
+    public static ref Skill me => ref _S.me;
 
 	public static Skill gI()
 	{
@@ -57,8 +83,7 @@ public class Skill
 		int num = coolDown % 1000;
 		return coolDown / 1000 + "." + ((num % 100 != 0) ? (num / 10) : (num / 100));
 	}
-
-	private static readonly Dictionary<int, int> resolvedButtonIconCache = new Dictionary<int, int>();
+    private static Dictionary<int, int> resolvedButtonIconCache => _S.resolvedButtonIconCache;
 
 	private static int ResolveButtonIconId(int rawIconId)
 	{

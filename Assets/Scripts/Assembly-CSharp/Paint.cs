@@ -2,6 +2,44 @@ using UnityEngine;
 
 public partial class Paint
 {
+
+    public sealed class __TabState
+    {
+        public int COLORBACKGROUND;
+        public int COLORLIGHT;
+        public int COLORDARK;
+        public int COLORBORDER;
+        public int COLORFOCUS;
+        public int hTab;
+        public int lenCaption;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.COLORBACKGROUND = OBSIDIAN_BG;
+        s.COLORLIGHT = OBSIDIAN_CARD_ACTIVE;
+        s.COLORDARK = OBSIDIAN_SLOT_BG;
+        s.COLORBORDER = OBSIDIAN_GOLD_BORDER;
+        s.COLORFOCUS = OBSIDIAN_GOLD_BRIGHT;
+        s.hTab = 24;
+        s.lenCaption = 0;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Paint;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Paint = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
     // -------------------------------------------------------------------------
     // Constants — X6 Smoky Slate Navy & Warm Bronze-Gold Palette
     // -------------------------------------------------------------------------
@@ -26,12 +64,11 @@ public partial class Paint
     public const int CLOSE_X_VISUAL_SIZE   = 18;
     public const int CLOSE_X_HIT_SIZE      = 24;
     public const int CLOSE_X_INSET         = 5;
-
-    public static int COLORBACKGROUND = OBSIDIAN_BG;
-    public static int COLORLIGHT      = OBSIDIAN_CARD_ACTIVE;
-    public static int COLORDARK       = OBSIDIAN_SLOT_BG;
-    public static int COLORBORDER     = OBSIDIAN_GOLD_BORDER;
-    public static int COLORFOCUS      = OBSIDIAN_GOLD_BRIGHT;
+    public static ref int COLORBACKGROUND => ref _S.COLORBACKGROUND;
+    public static ref int COLORLIGHT => ref _S.COLORLIGHT;
+    public static ref int COLORDARK => ref _S.COLORDARK;
+    public static ref int COLORBORDER => ref _S.COLORBORDER;
+    public static ref int COLORFOCUS => ref _S.COLORFOCUS;
 
     private static Texture2D s_texCloseGlyph;
     private static Texture2D s_texCheckGlyph;
@@ -39,9 +76,8 @@ public partial class Paint
     private static Texture2D s_texSeigaihaTile;
     private static Texture2D s_texSlotPattern;
     private static Texture2D s_texOrganicMist;
-
-    public static int hTab      = 24;
-    public static int lenCaption = 0;
+    public static ref int hTab => ref _S.hTab;
+    public static ref int lenCaption => ref _S.lenCaption;
 
     // -------------------------------------------------------------------------
     // Static images

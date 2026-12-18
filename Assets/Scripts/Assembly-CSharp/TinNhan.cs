@@ -3,43 +3,155 @@ using UnityEngine;
 
 public static class TinNhan
 {
-    public static Image imgClose, imgCloseFocus;
-    public static bool  isPointerDownClose;
 
-    public static int      selectedTabIndex = 2;
-    public static string[] tabNames =
+    public sealed class __TabState
     {
+        public Image imgClose;
+        public Image imgCloseFocus;
+        public bool isPointerDownClose;
+        public int selectedTabIndex;
+        public string[] tabNames;
+        public ChatTab activePrivateTab;
+        public Image imgKhungAvatar;
+        public Image imgChatBubble;
+        public Image imgMail;
+        public Image imgMailFocus;
+        public Image imgThuOn;
+        public Image imgThuEnd;
+        public Image imgRedNode;
+        public TField _tf;
+        public bool _micDown;
+        public bool _plusDown;
+        public bool _sendDown;
+        public long _sendCooldownUntil;
+        public bool isShowPlusMenu;
+        public int selectedPlusIdx;
+        public int selectedItemTabIdx;
+        public int selectedItemSlot;
+        public bool _requestedItemBox;
+        public sbyte _pendingChatItemSource;
+        public int _pendingChatItemIndex;
+        public string _pendingChatText;
+        public string _pendingAvatarMenuName;
+        public TinNhanMail.MailData _openMail;
+        public bool _mailPopupClaimDown;
+        public bool _mailPopupCloseDown;
+        public int _mailPopupItemDown;
+        public int _mailPopupSelectedItem;
+        public IActionListener _mailListener;
+        public int selectedEmojiIdx;
+        public MyVector vEmojis;
+        public Image[] imgEmojis;
+        public bool isLoadedEmojis;
+        public Scroll _emojiScroll;
+        public Scroll _contentScroll;
+        public Scroll _itemScroll;
+        public Scroll _mailPopupScroll;
+        public bool _contentScrollDragTracking;
+        public bool _contentScrollDragActive;
+        public int _contentScrollDragStartX;
+        public int _contentScrollDragStartY;
+        public System.Collections.Generic.Dictionary<string, CharMeta> _charMeta;
+        public LruImageCache _avtCache;
+        public int lastMsgCount;
+        public int lastSelectedTab;
+        public long lastTabMsgTime;
+        public MyVector vBubbles;
+        public int lastProcessedMsgIdx;
+        public int currentBubY;
+        public System.Collections.Generic.List<string> _tokenizeBuffer;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.selectedTabIndex = 2;
+        s.tabNames = new string[] {
         "Hệ Thống", "Công cộng", "Kênh thế giới",
         "Gia tộc",  "Chung nhóm", "Tin nhắn riêng"
     };
-    public static ChatTab activePrivateTab = null;
+        s.activePrivateTab = null;
+        s._micDown = false;
+        s._plusDown = false;
+        s._sendDown = false;
+        s.isShowPlusMenu = false;
+        s.selectedPlusIdx = 0;
+        s.selectedItemTabIdx = 0;
+        s.selectedItemSlot = -1;
+        s._pendingChatItemSource = -1;
+        s._pendingChatItemIndex = -1;
+        s._mailPopupItemDown = -1;
+        s._mailPopupSelectedItem = -1;
+        s._mailListener = new MailListener();
+        s.selectedEmojiIdx = -1;
+        s.vEmojis = new MyVector();
+        s.imgEmojis = new Image[2];
+        s.isLoadedEmojis = false;
+        s._emojiScroll = new Scroll();
+        s._contentScroll = new Scroll();
+        s._itemScroll = new Scroll();
+        s._mailPopupScroll = new Scroll();
+        s._charMeta = new System.Collections.Generic.Dictionary<string, CharMeta>();
+        s._avtCache = new LruImageCache(16);
+        s.lastMsgCount = -1;
+        s.lastSelectedTab = -1;
+        s.lastTabMsgTime = -1;
+        s.vBubbles = new MyVector();
+        s.lastProcessedMsgIdx = -1;
+        s.currentBubY = 0;
+        s._tokenizeBuffer = new System.Collections.Generic.List<string>(32);
+    }
 
-    public static Image  imgKhungAvatar, imgChatBubble;
-    public static Image  imgMail, imgMailFocus, imgThuOn, imgThuEnd, imgRedNode;
-    public static TField _tf;
-    public static bool   _micDown       = false;
-    public static bool   _plusDown      = false;
-    public static bool   _sendDown      = false;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_TinNhan;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_TinNhan = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref Image imgClose => ref _S.imgClose;
+    public static ref Image imgCloseFocus => ref _S.imgCloseFocus;
+    public static ref bool isPointerDownClose => ref _S.isPointerDownClose;
+    public static ref int selectedTabIndex => ref _S.selectedTabIndex;
+    public static ref string[] tabNames => ref _S.tabNames;
+    public static ref ChatTab activePrivateTab => ref _S.activePrivateTab;
+    public static ref Image imgKhungAvatar => ref _S.imgKhungAvatar;
+    public static ref Image imgChatBubble => ref _S.imgChatBubble;
+    public static ref Image imgMail => ref _S.imgMail;
+    public static ref Image imgMailFocus => ref _S.imgMailFocus;
+    public static ref Image imgThuOn => ref _S.imgThuOn;
+    public static ref Image imgThuEnd => ref _S.imgThuEnd;
+    public static ref Image imgRedNode => ref _S.imgRedNode;
+    public static ref TField _tf => ref _S._tf;
+    public static ref bool _micDown => ref _S._micDown;
+    public static ref bool _plusDown => ref _S._plusDown;
+    public static ref bool _sendDown => ref _S._sendDown;
     private const int SEND_COOLDOWN_MS = 3000;
-    private static long _sendCooldownUntil;
-    public static bool   isShowPlusMenu = false;
-    public static int    selectedPlusIdx = 0;
-    public static int    selectedItemTabIdx = 0;
+    private static ref long _sendCooldownUntil => ref _S._sendCooldownUntil;
+    public static ref bool isShowPlusMenu => ref _S.isShowPlusMenu;
+    public static ref int selectedPlusIdx => ref _S.selectedPlusIdx;
+    public static ref int selectedItemTabIdx => ref _S.selectedItemTabIdx;
     public const sbyte CHAT_ITEM_SOURCE_BAG = 0;
     public const sbyte CHAT_ITEM_SOURCE_BOX = 1;
     public const sbyte CHAT_ITEM_SOURCE_BODY = 2;
-
-    private static int   selectedItemSlot = -1;
-    private static bool  _requestedItemBox;
-    private static sbyte _pendingChatItemSource = -1;
-    private static int _pendingChatItemIndex = -1;
-    private static string _pendingChatText;
-    private static string _pendingAvatarMenuName;
-    private static TinNhanMail.MailData _openMail;
-    private static bool _mailPopupClaimDown;
-    private static bool _mailPopupCloseDown;
-    private static int _mailPopupItemDown = -1;
-    private static int _mailPopupSelectedItem = -1;
+    private static ref int selectedItemSlot => ref _S.selectedItemSlot;
+    private static ref bool _requestedItemBox => ref _S._requestedItemBox;
+    private static ref sbyte _pendingChatItemSource => ref _S._pendingChatItemSource;
+    private static ref int _pendingChatItemIndex => ref _S._pendingChatItemIndex;
+    private static ref string _pendingChatText => ref _S._pendingChatText;
+    private static ref string _pendingAvatarMenuName => ref _S._pendingAvatarMenuName;
+    private static ref TinNhanMail.MailData _openMail => ref _S._openMail;
+    private static ref bool _mailPopupClaimDown => ref _S._mailPopupClaimDown;
+    private static ref bool _mailPopupCloseDown => ref _S._mailPopupCloseDown;
+    private static ref int _mailPopupItemDown => ref _S._mailPopupItemDown;
+    private static ref int _mailPopupSelectedItem => ref _S._mailPopupSelectedItem;
     
     private const int CMD_DELETE_MAIL = 11001;
     private const int CMD_DELETE_CLAIMED = 11002;
@@ -72,9 +184,8 @@ public static class TinNhan
             }
         }
     }
-    private static readonly IActionListener _mailListener = new MailListener();
-
-    private static int selectedEmojiIdx = -1;
+    private static IActionListener _mailListener => _S._mailListener;
+    private static ref int selectedEmojiIdx => ref _S.selectedEmojiIdx;
     public class EmojiFrame { public int x, y, w, h; }
     public class EmojiInfo
     {
@@ -83,21 +194,20 @@ public static class TinNhan
         public int      imgIdx;
         public int      fps = 5;
     }
-    public static MyVector vEmojis        = new MyVector();
-    public static Image[]  imgEmojis      = new Image[2];
-    public static bool     isLoadedEmojis = false;
-
-    private static Scroll _emojiScroll   = new Scroll();
-    private static Scroll _contentScroll = new Scroll();
-    private static Scroll _itemScroll    = new Scroll();
-    private static Scroll _mailPopupScroll = new Scroll();
+    public static ref MyVector vEmojis => ref _S.vEmojis;
+    public static ref Image[] imgEmojis => ref _S.imgEmojis;
+    public static ref bool isLoadedEmojis => ref _S.isLoadedEmojis;
+    private static ref Scroll _emojiScroll => ref _S._emojiScroll;
+    private static ref Scroll _contentScroll => ref _S._contentScroll;
+    private static ref Scroll _itemScroll => ref _S._itemScroll;
+    private static ref Scroll _mailPopupScroll => ref _S._mailPopupScroll;
     private const int CONTENT_SCROLL_START_THRESHOLD = 8;
-    private static bool _contentScrollDragTracking;
-    private static bool _contentScrollDragActive;
-    private static int _contentScrollDragStartX;
-    private static int _contentScrollDragStartY;
+    private static ref bool _contentScrollDragTracking => ref _S._contentScrollDragTracking;
+    private static ref bool _contentScrollDragActive => ref _S._contentScrollDragActive;
+    private static ref int _contentScrollDragStartX => ref _S._contentScrollDragStartX;
+    private static ref int _contentScrollDragStartY => ref _S._contentScrollDragStartY;
 
-    private class LruImageCache
+    public class LruImageCache
     {
         private readonly int[]   _keys;
         private readonly Image[] _vals;
@@ -144,14 +254,13 @@ public static class TinNhan
         }
     }
 
-    private struct CharMeta
+    public struct CharMeta
     {
         public int level;
         public int headPart;
     }
-    private static System.Collections.Generic.Dictionary<string, CharMeta> _charMeta
-        = new System.Collections.Generic.Dictionary<string, CharMeta>();
-    private static LruImageCache _avtCache = new LruImageCache(16);
+    private static ref System.Collections.Generic.Dictionary<string, CharMeta> _charMeta => ref _S._charMeta;
+    private static ref LruImageCache _avtCache => ref _S._avtCache;
 
     public static void SetCharMeta(string charName, int level, int headPart)
     {
@@ -233,10 +342,9 @@ public static class TinNhan
         }
         return limit > 0 ? text.Substring(0, limit) + suffix : suffix;
     }
-
-    private static int   lastMsgCount    = -1;
-    private static int   lastSelectedTab = -1;
-    private static long  lastTabMsgTime  = -1;
+    private static ref int lastMsgCount => ref _S.lastMsgCount;
+    private static ref int lastSelectedTab => ref _S.lastSelectedTab;
+    private static ref long lastTabMsgTime => ref _S.lastTabMsgTime;
 
     public enum PartType { Text, Emoji, Mention }
     public class MessagePart
@@ -273,9 +381,9 @@ public static class TinNhan
         public CoordLink coordLink;
         public MyVector lines = new MyVector();
     }
-    private static MyVector vBubbles            = new MyVector();
-    private static int      lastProcessedMsgIdx = -1;
-    private static int      currentBubY         = 0;
+    private static ref MyVector vBubbles => ref _S.vBubbles;
+    private static ref int lastProcessedMsgIdx => ref _S.lastProcessedMsgIdx;
+    private static ref int currentBubY => ref _S.currentBubY;
 
     private const int   PAD_X_TAIL = 9;
     private const int   PAD_X_FLAT = 4;
@@ -315,9 +423,7 @@ public static class TinNhan
     private const int   GRID_BG_ICON = 154;
     private const int   EMPTY_ITEM_ROWS = 2;
     private const int   EMOJI_TOP_CLIP_OFFSET = 2;
-    // Reuse tokenizer buffer on wrap path to reduce short-lived allocations.
-    private static readonly System.Collections.Generic.List<string> _tokenizeBuffer
-        = new System.Collections.Generic.List<string>(32);
+    private static System.Collections.Generic.List<string> _tokenizeBuffer => _S._tokenizeBuffer;
 
     private struct PlusMenuLayout
     {

@@ -1,118 +1,180 @@
-﻿using System.Threading;
+using System.Threading;
 namespace Functions.Auto
 {
     public class Clock
     {
-        public static object typeUI2;
 
-        public static object typeUI4;
+    public sealed class __TabState
+    {
+        public object typeUI2;
+        public object typeUI4;
+        public object typeUI6;
+        public object typeUI7;
+        public object typeUI8;
+        public object typeUI9;
+        public object typeUI14;
+        public object typeUI15;
+        public object typeUI16;
+        public object typeUI18;
+        public object typeUI19;
+        public object typeUI20;
+        public object typeUI21;
+        public object typeUI22;
+        public object typeUI23;
+        public object typeUI24;
+        public object typeUI25;
+        public object typeUI17;
+        public object typeUI26;
+        public object typeUI27;
+        public object typeUI28;
+        public object typeUI29;
+        public object typeUI32;
+        public object typeUI34;
+        public object typeUI35;
+        public object typeUI51;
+        public bool istypeUI2;
+        public bool istypeUI4;
+        public bool istypeUI6;
+        public bool istypeUI7;
+        public bool istypeUI8;
+        public bool istypeUI9;
+        public bool istypeUI14;
+        public bool istypeUI15;
+        public bool istypeUI16;
+        public bool istypeUI17;
+        public bool istypeUI18;
+        public bool istypeUI19;
+        public bool istypeUI20;
+        public bool istypeUI21;
+        public bool istypeUI22;
+        public bool istypeUI23;
+        public bool istypeUI24;
+        public bool istypeUI25;
+        public bool istypeUI26;
+        public bool istypeUI27;
+        public bool istypeUI28;
+        public bool istypeUI29;
+        public bool istypeUI32;
+        public bool istypeUI34;
+        public bool istypeUI35;
+        public bool istypeUI51;
+        public object objBuy;
+        public bool isBuy;
+        public bool f;
+        public object r;
+        public object objZone;
+        public volatile bool isWaitZone;
+        public volatile bool isAutoZoneRequest;
+    }
 
-        public static object typeUI6;
+    private static void _InitTabState(__TabState s)
+    {
+        s.f = false;
+        s.r = new object();
+        s.objZone = new object();
+        s.isWaitZone = false;
+        s.isAutoZoneRequest = false;
+            objBuy = new object();
+            typeUI2 = new object();
+            typeUI4 = new object();
+            typeUI6 = new object();
+            typeUI7 = new object();
+            typeUI8 = new object();
+            typeUI9 = new object();
+            typeUI14 = new object();
+            typeUI15 = new object();
+            typeUI16 = new object();
+            typeUI18 = new object();
+            typeUI19 = new object();
+            typeUI20 = new object();
+            typeUI21 = new object();
+            typeUI22 = new object();
+            typeUI23 = new object();
+            typeUI24 = new object();
+            typeUI25 = new object();
+            typeUI17 = new object();
+            typeUI26 = new object();
+            typeUI27 = new object();
+            typeUI28 = new object();
+            typeUI29 = new object();
+            typeUI32 = new object();
+            typeUI34 = new object();
+            typeUI35 = new object();
+            typeUI51 = new object();
 
-        public static object typeUI7;
+    }
 
-        public static object typeUI8;
-
-        public static object typeUI9;
-
-        public static object typeUI14;
-
-        public static object typeUI15;
-
-        public static object typeUI16;
-
-        public static object typeUI18;
-
-        public static object typeUI19;
-
-        public static object typeUI20;
-
-        public static object typeUI21;
-
-        public static object typeUI22;
-
-        public static object typeUI23;
-
-        public static object typeUI24;
-
-        public static object typeUI25;
-
-        public static object typeUI17;
-
-        public static object typeUI26;
-
-        public static object typeUI27;
-
-        public static object typeUI28;
-
-        public static object typeUI29;
-
-        public static object typeUI32;
-
-        public static object typeUI34;
-
-        public static object typeUI35;
-
-        public static object typeUI51;
-
-        public static bool istypeUI2;
-
-        public static bool istypeUI4;
-
-        public static bool istypeUI6;
-
-        public static bool istypeUI7;
-
-        public static bool istypeUI8;
-
-        public static bool istypeUI9;
-
-        public static bool istypeUI14;
-
-        public static bool istypeUI15;
-
-        public static bool istypeUI16;
-
-        public static bool istypeUI17;
-
-        public static bool istypeUI18;
-
-        public static bool istypeUI19;
-
-        public static bool istypeUI20;
-
-        public static bool istypeUI21;
-
-        public static bool istypeUI22;
-
-        public static bool istypeUI23;
-
-        public static bool istypeUI24;
-
-        public static bool istypeUI25;
-
-        public static bool istypeUI26;
-
-        public static bool istypeUI27;
-
-        public static bool istypeUI28;
-
-        public static bool istypeUI29;
-
-        public static bool istypeUI32;
-
-        public static bool istypeUI34;
-
-        public static bool istypeUI35;
-
-        public static bool istypeUI51;
-
-        public static object objBuy;
-
-        public static bool isBuy;
-        private static bool f = false;
-
-        private static object r = new object();
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_Clock;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_Clock = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref object typeUI2 => ref _S.typeUI2;
+    public static ref object typeUI4 => ref _S.typeUI4;
+    public static ref object typeUI6 => ref _S.typeUI6;
+    public static ref object typeUI7 => ref _S.typeUI7;
+    public static ref object typeUI8 => ref _S.typeUI8;
+    public static ref object typeUI9 => ref _S.typeUI9;
+    public static ref object typeUI14 => ref _S.typeUI14;
+    public static ref object typeUI15 => ref _S.typeUI15;
+    public static ref object typeUI16 => ref _S.typeUI16;
+    public static ref object typeUI18 => ref _S.typeUI18;
+    public static ref object typeUI19 => ref _S.typeUI19;
+    public static ref object typeUI20 => ref _S.typeUI20;
+    public static ref object typeUI21 => ref _S.typeUI21;
+    public static ref object typeUI22 => ref _S.typeUI22;
+    public static ref object typeUI23 => ref _S.typeUI23;
+    public static ref object typeUI24 => ref _S.typeUI24;
+    public static ref object typeUI25 => ref _S.typeUI25;
+    public static ref object typeUI17 => ref _S.typeUI17;
+    public static ref object typeUI26 => ref _S.typeUI26;
+    public static ref object typeUI27 => ref _S.typeUI27;
+    public static ref object typeUI28 => ref _S.typeUI28;
+    public static ref object typeUI29 => ref _S.typeUI29;
+    public static ref object typeUI32 => ref _S.typeUI32;
+    public static ref object typeUI34 => ref _S.typeUI34;
+    public static ref object typeUI35 => ref _S.typeUI35;
+    public static ref object typeUI51 => ref _S.typeUI51;
+    public static ref bool istypeUI2 => ref _S.istypeUI2;
+    public static ref bool istypeUI4 => ref _S.istypeUI4;
+    public static ref bool istypeUI6 => ref _S.istypeUI6;
+    public static ref bool istypeUI7 => ref _S.istypeUI7;
+    public static ref bool istypeUI8 => ref _S.istypeUI8;
+    public static ref bool istypeUI9 => ref _S.istypeUI9;
+    public static ref bool istypeUI14 => ref _S.istypeUI14;
+    public static ref bool istypeUI15 => ref _S.istypeUI15;
+    public static ref bool istypeUI16 => ref _S.istypeUI16;
+    public static ref bool istypeUI17 => ref _S.istypeUI17;
+    public static ref bool istypeUI18 => ref _S.istypeUI18;
+    public static ref bool istypeUI19 => ref _S.istypeUI19;
+    public static ref bool istypeUI20 => ref _S.istypeUI20;
+    public static ref bool istypeUI21 => ref _S.istypeUI21;
+    public static ref bool istypeUI22 => ref _S.istypeUI22;
+    public static ref bool istypeUI23 => ref _S.istypeUI23;
+    public static ref bool istypeUI24 => ref _S.istypeUI24;
+    public static ref bool istypeUI25 => ref _S.istypeUI25;
+    public static ref bool istypeUI26 => ref _S.istypeUI26;
+    public static ref bool istypeUI27 => ref _S.istypeUI27;
+    public static ref bool istypeUI28 => ref _S.istypeUI28;
+    public static ref bool istypeUI29 => ref _S.istypeUI29;
+    public static ref bool istypeUI32 => ref _S.istypeUI32;
+    public static ref bool istypeUI34 => ref _S.istypeUI34;
+    public static ref bool istypeUI35 => ref _S.istypeUI35;
+    public static ref bool istypeUI51 => ref _S.istypeUI51;
+    public static ref object objBuy => ref _S.objBuy;
+    public static ref bool isBuy => ref _S.isBuy;
+    private static ref bool f => ref _S.f;
+    private static ref object r => ref _S.r;
 
 
         public static void LockTypeUI(int typeUI, int milisSeconds = 1000)
@@ -302,37 +364,6 @@ namespace Functions.Auto
                         break;
                     }
             }
-        }
-
-        static Clock()
-        {
-            objBuy = new object();
-            typeUI2 = new object();
-            typeUI4 = new object();
-            typeUI6 = new object();
-            typeUI7 = new object();
-            typeUI8 = new object();
-            typeUI9 = new object();
-            typeUI14 = new object();
-            typeUI15 = new object();
-            typeUI16 = new object();
-            typeUI18 = new object();
-            typeUI19 = new object();
-            typeUI20 = new object();
-            typeUI21 = new object();
-            typeUI22 = new object();
-            typeUI23 = new object();
-            typeUI24 = new object();
-            typeUI25 = new object();
-            typeUI17 = new object();
-            typeUI26 = new object();
-            typeUI27 = new object();
-            typeUI28 = new object();
-            typeUI29 = new object();
-            typeUI32 = new object();
-            typeUI34 = new object();
-            typeUI35 = new object();
-            typeUI51 = new object();
         }
 
         public static void HuyLockTypeUI(int typeUI)
@@ -646,12 +677,9 @@ namespace Functions.Auto
             }
 
         }
-
-        private static readonly object objZone = new object();
-
-        private static volatile bool isWaitZone = false;
-
-        public static volatile bool isAutoZoneRequest = false;
+    private static object objZone => _S.objZone;
+    private static bool isWaitZone { get => _S.isWaitZone; set => _S.isWaitZone = value; }
+    public static bool isAutoZoneRequest { get => _S.isAutoZoneRequest; set => _S.isAutoZoneRequest = value; }
 
         public static void BeginWaitZone()
         {

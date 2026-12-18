@@ -216,7 +216,7 @@ public partial class GameScr
 			return;
 		}
 		paintInfoBar(g);
-		 MainFuctions.Paint(g);
+		if (global::GameContext.Current.IsRootTab) MainFuctions.Paint(g);
 		paintHudCharList(g);
 		if (!Char.getMyChar().isCaptcha)
 		{

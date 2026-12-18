@@ -47,7 +47,8 @@ SAFELIST = {
     "mResources", "Command", "Char", "Item", "Mob", "Npc", "TileMap", "InfoDlg", "MsgDlg",
     "InputDlg", "Input2Dlg", "ChatPopup", "ChatTextField", "TField", "Scroll", "MyVector",
     "Message", "myReader", "myWriter", "RMS", "Sound", "ScaleGUI", "GkkStrDec",
-    "GkkAssetPackManager",
+    "GkkAssetPackManager", "GameContext", "__TabState", "_InitTabState", "_S",
+    "Enter", "BindThread", "CreateThread", "StartThread", "QueueWorkItem",
     "W1", "W2", "W3", "W4", "W5",
     # UnityEngine / System common names
     "Application", "Screen", "Input", "Time", "Debug", "Mathf", "Color", "Rect", "Vector2",
@@ -581,31 +582,27 @@ def verify_all_files(all_files):
         if cb not in main_cs:
             errors.append(f"Missing Unity callback '{cb}' in Main.cs")
 
-    # Verify W1..W5 namespaces & X6Bridge / MainFuctions intact (supports partial class files)
-    for w in ("W1", "W2", "W3", "W4", "W5"):
-        wdir = SCRIPTS_DIR / "GameInstances" / w
-        w_main = (wdir / "Main.cs").read_text(encoding="utf-8-sig")
-        if f"namespace {w}" not in w_main:
-            errors.append(f"Missing 'namespace {w}' in {w}/Main.cs")
-        if "[RuntimeInitializeOnLoadMethod" in w_main:
-            errors.append(f"Forbidden RuntimeInitializeOnLoadMethod in {w}/Main.cs")
-        w_gs_files = sorted(wdir.glob("GameScr*.cs"))
-        if not w_gs_files:
-            errors.append(f"Missing GameScr*.cs in {w}")
-        else:
-            w_gs_combined = "\n".join(p.read_text(encoding="utf-8-sig") for p in w_gs_files)
-            if "X6AutoUse" not in w_gs_combined:
-                errors.append(f"Missing X6AutoUse across {w}/GameScr*.cs")
-            # Verify MainFuctions.Paint(...) is NOT actively invoked in W1..W5 (commented guard preserved)
-            for p in w_gs_files:
-                ptokens = lex_csharp(p.read_text(encoding="utf-8-sig"))
-                sig_p = [t for (k, t, _, _) in ptokens if k not in ("WS", "COMMENT", "PP")]
-                for si in range(len(sig_p) - 2):
-                    if sig_p[si] == "MainFuctions" and sig_p[si + 1] == "." and sig_p[si + 2] == "Paint":
-                        errors.append(f"Forbidden uncommented MainFuctions.Paint call in {p}")
-                        break
-        if not (wdir / "X6Bridge.cs").exists():
-            errors.append(f"Missing X6Bridge.cs in {w}")
+    # Verify Phase 3 GameContext X6 architecture contract (zero W1..W5 clones)
+    if (SCRIPTS_DIR / "GameInstances").exists():
+        errors.append("Legacy GameInstances directory still exists; W1..W5 must be removed in Phase 3")
+    gc_path = SCRIPTS_DIR / "GameContext.cs"
+    gc_states_path = SCRIPTS_DIR / "GameContext.States.cs"
+    if not gc_path.exists() or not gc_states_path.exists():
+        errors.append("Missing GameContext.cs or GameContext.States.cs")
+    else:
+        gc_txt = gc_path.read_text(encoding="utf-8-sig")
+        for req in ("[ThreadStatic]", "Scope Enter(", "BindThread(", "StartThread("):
+            if req not in gc_txt:
+                errors.append(f"Missing required GameContext primitive '{req}' in GameContext.cs")
+    rms_txt = (SCRIPTS_DIR / "RMS.cs").read_text(encoding="utf-8-sig")
+    if "RmsPrefix" not in rms_txt:
+        errors.append("Missing GameContext.Current.RmsPrefix routing in RMS.cs")
+    x6_disp = (SCRIPTS_DIR / "X6Manager.Dispatch.cs").read_text(encoding="utf-8-sig")
+    if "GameContext.Enter(" not in x6_disp:
+        errors.append("Missing GameContext.Enter dispatch in X6Manager.Dispatch.cs")
+    gs_paint = (SCRIPTS_DIR / "GameScr.Paint.cs").read_text(encoding="utf-8-sig")
+    if "IsRootTab" not in gs_paint or "MainFuctions.Paint(" not in gs_paint:
+        errors.append("Missing IsRootTab guard around MainFuctions.Paint(g) in GameScr.Paint.cs")
 
     if errors:
         print("[PreBuildObfuscate] VERIFICATION FAILED:")

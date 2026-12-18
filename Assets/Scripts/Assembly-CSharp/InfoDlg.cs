@@ -1,14 +1,34 @@
 public class InfoDlg
 {
-	public static bool isShow;
 
-	private static string title;
+    public sealed class __TabState
+    {
+        public bool isShow;
+        public string title;
+        public string subtitke;
+        public int delay;
+        public bool isLock;
+    }
 
-	private static string subtitke;
-
-	public static int delay;
-
-	public static bool isLock;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_InfoDlg;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_InfoDlg = s;
+            }
+            return s;
+        }
+    }
+    public static ref bool isShow => ref _S.isShow;
+    private static ref string title => ref _S.title;
+    private static ref string subtitke => ref _S.subtitke;
+    public static ref int delay => ref _S.delay;
+    public static ref bool isLock => ref _S.isLock;
 
 	public static void show(string title, string subtitle, int delay)
 	{

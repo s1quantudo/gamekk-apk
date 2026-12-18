@@ -4,9 +4,28 @@ using UnityEngine;
 
 public partial class Service
 {
-	private ISession session = Session_ME.gI();
 
-	protected static Service instance;
+    public sealed class __TabState
+    {
+        public Service instance;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Service;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Service = s;
+            }
+            return s;
+        }
+    }
+	private ISession session = Session_ME.gI();
+    protected static ref Service instance => ref _S.instance;
 
 	private int xx;
 

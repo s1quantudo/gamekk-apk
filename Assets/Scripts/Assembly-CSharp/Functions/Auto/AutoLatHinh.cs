@@ -5,18 +5,48 @@ namespace Functions.Auto
 {
     public class AutoLatHinh
     {
+
+    public sealed class __TabState
+    {
+        public long time;
+        public int lap;
+        public bool bat;
+        public int flippedCount;
+        public int state;
+        public long stateTimeMs;
+        public long lastFlipSentMs;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.time = 550L;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_AutoLatHinh;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_AutoLatHinh = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
         public const long MIN_SAFE_DELAY_MS = 520L;
         private const long NPC_OPEN_TIMEOUT_MS = 3500L;
         private const long FLIP_RESPONSE_TIMEOUT_MS = 4000L;
-
-        public static long time = 550L;
-        public static int lap;
-        public static bool bat;
-
-        private static int flippedCount;
-        private static int state; // 0=Idle, 1=WaitingNpcUI, 2=ReadyToFlip, 3=WaitingResponse
-        private static long stateTimeMs;
-        private static long lastFlipSentMs;
+    public static ref long time => ref _S.time;
+    public static ref int lap => ref _S.lap;
+    public static ref bool bat => ref _S.bat;
+    private static ref int flippedCount => ref _S.flippedCount;
+    private static ref int state => ref _S.state;
+    private static ref long stateTimeMs => ref _S.stateTimeMs;
+    private static ref long lastFlipSentMs => ref _S.lastFlipSentMs;
 
         public static void Start(int count)
         {

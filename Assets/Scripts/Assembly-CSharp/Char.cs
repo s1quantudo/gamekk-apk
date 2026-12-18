@@ -4,421 +4,68 @@ using System.Collections;
 
 public partial class Char : MainObject
 {
-	public bool isPantEffclonechar;
 
-	public short[] idpartThoitrang = new short[4] { -1, -1, -1, -1 };
-
-	public bool isHuman;
-
-	public bool isNhanban;
-
-	public bool isCaptcha;
-
-	private int tickEffWolf;
-
-	private int timeBocdau;
-
-	public long lastUpdateTime;
-
-	public const sbyte A_STAND = 1;
-
-	public const sbyte A_RUN = 2;
-
-	public const sbyte A_JUMP = 3;
-
-	public const sbyte A_FALL = 4;
-
-	public const sbyte A_DEADFLY = 5;
-
-	public const sbyte A_NOTHING = 6;
-
-	public const sbyte A_ATTK = 7;
-
-	public const sbyte A_INJURE = 8;
-
-	public const sbyte A_AUTOJUMP = 9;
-
-	public const sbyte A_WATERRUN = 10;
-
-	public const sbyte A_WATERDOWN = 11;
-
-	public const sbyte SKILL_STAND = 12;
-
-	public const sbyte SKILL_FALL = 13;
-
-	public const sbyte A_DEAD = 14;
-
-	public const sbyte A_HIDE = 15;
-
-	public ChatPopup chatPopup;
-
-	public long cEXP;
-
-	public long cExpDown;
-
-	public long cExpR;
-
-	public int lcx;
-
-	public int lcy;
-
-	public int cx = 24;
-
-	public int cy = 24;
-
-	public int cvx;
-
-	public int cvy;
-
-	public int cp1;
-
-	public int cp2;
-
-	public int cp3;
-
-	public int statusMe = 5;
-
-	public int cdir = 1;
-
-	public int charID;
-
-	public int cgender;
-
-	public int ctaskId;
-
-	public int cBonusSpeed;
-
-	public int cspeed;
-
-	public int ccurrentAttack;
-
-	public int cdame;
-
-	public int cdameDown;
-
-	public int clevel;
-
-	public int cMP;
-
-	public int cMaxMP;
-
-	public int cHP;
-
-	public int cHpNew;
-
-	public int cMaxHP;
-
-	public int cMaxEXP;
-
-	public int HPShow;
-
-	public int xReload;
-
-	public int yReload;
-
-	public int cyStartFall;
-
-	public int saveStatus;
-
-	public int eff5BuffHp;
-
-	public int eff5BuffMp;
-
-	public int autoUpHp;
-
-	public int pPoint;
-
-	public int sPoint;
-
-	public int pointUydanh;
-
-	public int pointNon;
-
-	public int pointVukhi;
-
-	public int pointAo;
-
-	public int pointLien;
-
-	public int pointGangtay;
-
-	public int pointNhan;
-
-	public int pointQuan;
-
-	public int pointNgocboi;
-
-	public int pointGiay;
-
-	public int pointPhu;
-
-	public int pointTinhTu;
-
-	public int countFinishDay;
-
-	public int countLoopBoos;
-
-	public int limitTiemnangso;
-
-	public int limitKynangso;
-
-	public int limitPhongLoi;
-
-	public int limitBangHoa;
-
-	public int countPB;
-
-	public int[] potential = new int[4];
-
-	public int bijuuPoint;
-
-	public int bijuuSkillPoint;
-
-	public int[] bijuupotential = new int[4];
-
-	public MyVector vSkillBijuu = new MyVector();
-
-	public string cName;
-
-	public int cw = 22;
-
-	public int ch = 32;
-
-	public int chw = 11;
-
-	public int chh = 16;
-
-	public bool canJumpHigh = true;
-
-	public bool cmtoChar;
-
-	public bool me;
-
-	public bool cchistlast;
-
-	public bool isAttack;
-
-	public bool isAttFly;
-
-	public int cf;
-
-	public int tick;
-
-	public static bool fallAttack;
-
-	public bool isJump;
-
-	public bool autoFall;
-
-	public bool isMoto;
-
-	public bool isWolf;
-
-	public bool isMotoBehind;
-
-	public bool isBocdau;
-
-	public bool isNewMount;
-
-	public long xu;
-
-	public long xuInBox;
-
-	public long yen;
-
-	public int gold_lock;
-
-	public long luong;
-
-	public long coin;
-
-	public long coinGKK;
-
-	public long tongnap;
-
-	public bool isAdmin;
-
-	public bool canMintGkk;
-
-	public bool adminPinRequired;
-
-	public bool adminPinUnlocked;
-
-	public NClass nClass;
-
-	public MyVector vSkill = new MyVector();
-
-	public MyVector vSkillFight = new MyVector();
-
-	public MyVector vEff = new MyVector();
-
-	public MyVector vDomsang = new MyVector();
-
-	public Skill myskill;
-
-	public Task taskMaint;
-
-	public bool paintName = true;
-
-	public Item[] arrItemBag;
-
-	public Item[] arrItemBox;
-
-	public Item[] arrItemBody;
-
-	public Item[] arrItemMounts = new Item[5];
-
-	public Item[] arrItemViThu = new Item[5];
-
-	public sbyte[] mountsPoint = new sbyte[10];
-
-	public Item[] arrItemBijuu = new Item[5];
-
-	public short cResFire;
-
-	public short cResIce;
-
-	public short cResWind;
-
-	public short cMiss;
-
-	public short cExactly;
-
-	public short cFatal;
-
-	public sbyte cPk;
-
-	public sbyte cTypePk;
-
-	public short cReactDame;
-
-	public short sysUp;
-
-	public short sysDown;
-
-	public int skillTemplateId;
-
-	public Mob mobFocus;
-
-	public Mob mobMe;
-
-	public Mob mobVithu;
-
-	public Npc npcFocus;
-
-	public Char charFocus;
-
-	public ItemMap itemFocus;
-
-	public MyVector focus = new MyVector();
-
-	public Mob[] attMobs;
-
-	public Char[] attChars;
-
-	public short[] moveFast;
-
-	public int testCharId = -9999;
-
-	public int killCharId = -9999;
-
-	public sbyte resultTest;
-
-	public int countKill;
-
-	public int countKillMax;
-
-	public int tickCoat;
-
-	public int tickEffmoto;
-
-	public int tickEffFireW;
-
-	public bool isInvisible;
-
-	public long timeStartBlink;
-
-	public static bool isAHP;
-
-	public static bool isAMP;
-
-	public static bool isAFood;
-
-	public static bool isABuff;
-
-	public static bool isAResuscitate;
-
-	public static bool isAPickYen = true;
-
-	public static bool isAPickNL = true;
-
-	public static bool isAPickYHM;
-
-	public static bool isAPickYHMS;
-
-	public static bool isANoPick;
-
-	public static bool cfgLootGood = true;
-
-	public static bool cfgLootAll = false;
-
-	public static bool cfgLootById = false;
-
-	public static string cfgLootItemIds = string.Empty;
-
-	private static int[] _parsedLootItemIds = new int[0];
-
-	private static string _parsedLootItemIdsSrc = null;
-
-	public static bool isAFocusDie;
-
-	public static int aHpValue = 20;
-
-	public static int aMpValue = 20;
-
-	public static int aFoodValue = 70;
-
-	public static int aCID;
-
-	public long lastTimeUseSkill;
-
-	public const sbyte PK_NORMAL = 0;
-
-	public static sbyte PK_NHOM = 1;
-
-	public const sbyte PK_PHE = 1;
-
-	public const sbyte PK_BANG = 2;
-
-	public const sbyte PK_DOSAT = 3;
-
-	public static sbyte PK_PHE1 = 4;
-
-	public static sbyte PK_PHE2 = 5;
-
-	public static sbyte PK_PHE3 = 6;
-
-	public static sbyte PK_PHE4 = 7;
-
-	public MyVector taskOrders = new MyVector();
-
-	public string cClanName = string.Empty;
-
-	public sbyte ctypeClan;
-
-	public static Clan clan;
-
-	public static int pointPB;
-
-	public static int pointChienTruong;
-
-	public long timeSummon;
-
-	public long timeChatReturn;
-
-	public bool isPolycy;
-
-	public static readonly int[][][] CharInfo = new int[30][][]
+    public sealed class __TabState
+    {
+        public bool fallAttack;
+        public bool isAHP;
+        public bool isAMP;
+        public bool isAFood;
+        public bool isABuff;
+        public bool isAResuscitate;
+        public bool isAPickYen;
+        public bool isAPickNL;
+        public bool isAPickYHM;
+        public bool isAPickYHMS;
+        public bool isANoPick;
+        public bool cfgLootGood;
+        public bool cfgLootAll;
+        public bool cfgLootById;
+        public string cfgLootItemIds;
+        public int[] _parsedLootItemIds;
+        public string _parsedLootItemIdsSrc;
+        public bool isAFocusDie;
+        public int aHpValue;
+        public int aMpValue;
+        public int aFoodValue;
+        public int aCID;
+        public Clan clan;
+        public int pointPB;
+        public int pointChienTruong;
+        public int[][][] CharInfo;
+        public Char myChar;
+        public int[] listAttack;
+        public int[][] listIonC;
+        public bool flag;
+        public bool ischangingMap;
+        public bool isLockKey;
+        public bool isSendMove;
+        public sbyte[] locate;
+        public short delaySendmove;
+        public mHashtable ALL_PART_EFF;
+        public mFont[] color_font_name;
+        public bool isManualFocus;
+        public Image imgNo;
+        public Image vipNameIconV;
+        public Image vipNameIconS;
+        public Image vipNameTick;
+        public bool vipNameIconLoaded;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.isAPickYen = true;
+        s.isAPickNL = true;
+        s.cfgLootGood = true;
+        s.cfgLootAll = false;
+        s.cfgLootById = false;
+        s.cfgLootItemIds = string.Empty;
+        s._parsedLootItemIds = new int[0];
+        s._parsedLootItemIdsSrc = null;
+        s.aHpValue = 20;
+        s.aMpValue = 20;
+        s.aFoodValue = 70;
+        s.CharInfo = new int[30][][]
 	{
 		new int[4][]
 		{
@@ -631,6 +278,430 @@ public partial class Char : MainObject
 			new int[3]
 		}
 	};
+        s.isSendMove = true;
+        s.locate = new sbyte[12]
+	{
+		0, 0, 0, -1, -1, -1, -2, -2, -2, -1,
+		-1, -1
+	};
+        s.delaySendmove = 250;
+        s.ALL_PART_EFF = new mHashtable();
+        s.color_font_name = new mFont[4]
+	{
+		mFont.tahoma_7_white,
+		mFont.tahoma_7_blue1,
+		mFont.tahoma_7b_purple,
+		mFont.tahoma_7b_yellow
+	};
+        s.isManualFocus = false;
+        GameScr.LoadAutoSettings();
+
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Char;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Char = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+	public bool isPantEffclonechar;
+
+	public short[] idpartThoitrang = new short[4] { -1, -1, -1, -1 };
+
+	public bool isHuman;
+
+	public bool isNhanban;
+
+	public bool isCaptcha;
+
+	private int tickEffWolf;
+
+	private int timeBocdau;
+
+	public long lastUpdateTime;
+
+	public const sbyte A_STAND = 1;
+
+	public const sbyte A_RUN = 2;
+
+	public const sbyte A_JUMP = 3;
+
+	public const sbyte A_FALL = 4;
+
+	public const sbyte A_DEADFLY = 5;
+
+	public const sbyte A_NOTHING = 6;
+
+	public const sbyte A_ATTK = 7;
+
+	public const sbyte A_INJURE = 8;
+
+	public const sbyte A_AUTOJUMP = 9;
+
+	public const sbyte A_WATERRUN = 10;
+
+	public const sbyte A_WATERDOWN = 11;
+
+	public const sbyte SKILL_STAND = 12;
+
+	public const sbyte SKILL_FALL = 13;
+
+	public const sbyte A_DEAD = 14;
+
+	public const sbyte A_HIDE = 15;
+
+	public ChatPopup chatPopup;
+
+	public long cEXP;
+
+	public long cExpDown;
+
+	public long cExpR;
+
+	public int lcx;
+
+	public int lcy;
+
+	public int cx = 24;
+
+	public int cy = 24;
+
+	public int cvx;
+
+	public int cvy;
+
+	public int cp1;
+
+	public int cp2;
+
+	public int cp3;
+
+	public int statusMe = 5;
+
+	public int cdir = 1;
+
+	public int charID;
+
+	public int cgender;
+
+	public int ctaskId;
+
+	public int cBonusSpeed;
+
+	public int cspeed;
+
+	public int ccurrentAttack;
+
+	public int cdame;
+
+	public int cdameDown;
+
+	public int clevel;
+
+	public int cMP;
+
+	public int cMaxMP;
+
+	public int cHP;
+
+	public int cHpNew;
+
+	public int cMaxHP;
+
+	public int cMaxEXP;
+
+	public int HPShow;
+
+	public int xReload;
+
+	public int yReload;
+
+	public int cyStartFall;
+
+	public int saveStatus;
+
+	public int eff5BuffHp;
+
+	public int eff5BuffMp;
+
+	public int autoUpHp;
+
+	public int pPoint;
+
+	public int sPoint;
+
+	public int pointUydanh;
+
+	public int pointNon;
+
+	public int pointVukhi;
+
+	public int pointAo;
+
+	public int pointLien;
+
+	public int pointGangtay;
+
+	public int pointNhan;
+
+	public int pointQuan;
+
+	public int pointNgocboi;
+
+	public int pointGiay;
+
+	public int pointPhu;
+
+	public int pointTinhTu;
+
+	public int countFinishDay;
+
+	public int countLoopBoos;
+
+	public int limitTiemnangso;
+
+	public int limitKynangso;
+
+	public int limitPhongLoi;
+
+	public int limitBangHoa;
+
+	public int countPB;
+
+	public int[] potential = new int[4];
+
+	public int bijuuPoint;
+
+	public int bijuuSkillPoint;
+
+	public int[] bijuupotential = new int[4];
+
+	public MyVector vSkillBijuu = new MyVector();
+
+	public string cName;
+
+	public int cw = 22;
+
+	public int ch = 32;
+
+	public int chw = 11;
+
+	public int chh = 16;
+
+	public bool canJumpHigh = true;
+
+	public bool cmtoChar;
+
+	public bool me;
+
+	public bool cchistlast;
+
+	public bool isAttack;
+
+	public bool isAttFly;
+
+	public int cf;
+
+	public int tick;
+    public static ref bool fallAttack => ref _S.fallAttack;
+
+	public bool isJump;
+
+	public bool autoFall;
+
+	public bool isMoto;
+
+	public bool isWolf;
+
+	public bool isMotoBehind;
+
+	public bool isBocdau;
+
+	public bool isNewMount;
+
+	public long xu;
+
+	public long xuInBox;
+
+	public long yen;
+
+	public int gold_lock;
+
+	public long luong;
+
+	public long coin;
+
+	public long coinGKK;
+
+	public long tongnap;
+
+	public bool isAdmin;
+
+	public bool canMintGkk;
+
+	public bool adminPinRequired;
+
+	public bool adminPinUnlocked;
+
+	public NClass nClass;
+
+	public MyVector vSkill = new MyVector();
+
+	public MyVector vSkillFight = new MyVector();
+
+	public MyVector vEff = new MyVector();
+
+	public MyVector vDomsang = new MyVector();
+
+	public Skill myskill;
+
+	public Task taskMaint;
+
+	public bool paintName = true;
+
+	public Item[] arrItemBag;
+
+	public Item[] arrItemBox;
+
+	public Item[] arrItemBody;
+
+	public Item[] arrItemMounts = new Item[5];
+
+	public Item[] arrItemViThu = new Item[5];
+
+	public sbyte[] mountsPoint = new sbyte[10];
+
+	public Item[] arrItemBijuu = new Item[5];
+
+	public short cResFire;
+
+	public short cResIce;
+
+	public short cResWind;
+
+	public short cMiss;
+
+	public short cExactly;
+
+	public short cFatal;
+
+	public sbyte cPk;
+
+	public sbyte cTypePk;
+
+	public short cReactDame;
+
+	public short sysUp;
+
+	public short sysDown;
+
+	public int skillTemplateId;
+
+	public Mob mobFocus;
+
+	public Mob mobMe;
+
+	public Mob mobVithu;
+
+	public Npc npcFocus;
+
+	public Char charFocus;
+
+	public ItemMap itemFocus;
+
+	public MyVector focus = new MyVector();
+
+	public Mob[] attMobs;
+
+	public Char[] attChars;
+
+	public short[] moveFast;
+
+	public int testCharId = -9999;
+
+	public int killCharId = -9999;
+
+	public sbyte resultTest;
+
+	public int countKill;
+
+	public int countKillMax;
+
+	public int tickCoat;
+
+	public int tickEffmoto;
+
+	public int tickEffFireW;
+
+	public bool isInvisible;
+
+	public long timeStartBlink;
+    public static ref bool isAHP => ref _S.isAHP;
+    public static ref bool isAMP => ref _S.isAMP;
+    public static ref bool isAFood => ref _S.isAFood;
+    public static ref bool isABuff => ref _S.isABuff;
+    public static ref bool isAResuscitate => ref _S.isAResuscitate;
+    public static ref bool isAPickYen => ref _S.isAPickYen;
+    public static ref bool isAPickNL => ref _S.isAPickNL;
+    public static ref bool isAPickYHM => ref _S.isAPickYHM;
+    public static ref bool isAPickYHMS => ref _S.isAPickYHMS;
+    public static ref bool isANoPick => ref _S.isANoPick;
+    public static ref bool cfgLootGood => ref _S.cfgLootGood;
+    public static ref bool cfgLootAll => ref _S.cfgLootAll;
+    public static ref bool cfgLootById => ref _S.cfgLootById;
+    public static ref string cfgLootItemIds => ref _S.cfgLootItemIds;
+    private static ref int[] _parsedLootItemIds => ref _S._parsedLootItemIds;
+    private static ref string _parsedLootItemIdsSrc => ref _S._parsedLootItemIdsSrc;
+    public static ref bool isAFocusDie => ref _S.isAFocusDie;
+    public static ref int aHpValue => ref _S.aHpValue;
+    public static ref int aMpValue => ref _S.aMpValue;
+    public static ref int aFoodValue => ref _S.aFoodValue;
+    public static ref int aCID => ref _S.aCID;
+
+	public long lastTimeUseSkill;
+
+	public const sbyte PK_NORMAL = 0;
+
+	public static sbyte PK_NHOM = 1;
+
+	public const sbyte PK_PHE = 1;
+
+	public const sbyte PK_BANG = 2;
+
+	public const sbyte PK_DOSAT = 3;
+
+	public static sbyte PK_PHE1 = 4;
+
+	public static sbyte PK_PHE2 = 5;
+
+	public static sbyte PK_PHE3 = 6;
+
+	public static sbyte PK_PHE4 = 7;
+
+	public MyVector taskOrders = new MyVector();
+
+	public string cClanName = string.Empty;
+
+	public sbyte ctypeClan;
+    public static ref Clan clan => ref _S.clan;
+    public static ref int pointPB => ref _S.pointPB;
+    public static ref int pointChienTruong => ref _S.pointChienTruong;
+
+	public long timeSummon;
+
+	public long timeChatReturn;
+
+	public bool isPolycy;
+    public static int[][][] CharInfo => _S.CharInfo;
 
 	public int[] CHAR_WEAPONX = new int[11]
 	{
@@ -643,12 +714,9 @@ public partial class Char : MainObject
 		9, 22, 25, 17, 26, 37, 36, 49, 50, 52,
 		36
 	};
-
-	private static Char myChar;
-
-	public static int[] listAttack;
-
-	public static int[][] listIonC;
+    private static ref Char myChar => ref _S.myChar;
+    public static ref int[] listAttack => ref _S.listAttack;
+    public static ref int[][] listIonC => ref _S.listIonC;
 
 	public int cvyJump;
 
@@ -669,12 +737,9 @@ public partial class Char : MainObject
 	public int cactFirst = 5;
 
 	public MyVector vMovePoints = new MyVector();
-
-	public static bool flag;
-
-	public static bool ischangingMap;
-
-	public static bool isLockKey;
+    public static ref bool flag => ref _S.flag;
+    public static ref bool ischangingMap => ref _S.ischangingMap;
+    public static ref bool isLockKey => ref _S.isLockKey;
 
 	public bool isLockMove;
 
@@ -699,8 +764,7 @@ public partial class Char : MainObject
 	public int vitaWolf;
 
 	public long timeSendmove;
-
-	public static bool isSendMove = true;
+    public static ref bool isSendMove => ref _S.isSendMove;
 
 	public long time;
 
@@ -717,18 +781,12 @@ public partial class Char : MainObject
 	private long currMove;
 
 	public bool isLastMove;
-
-	public static sbyte[] locate = new sbyte[12]
-	{
-		0, 0, 0, -1, -1, -1, -2, -2, -2, -1,
-		-1, -1
-	};
+    public static ref sbyte[] locate => ref _S.locate;
 
 	private long timeLastCheck;
 
 	public long timelastSendmove;
-
-	public static short delaySendmove = 250;
+    public static ref short delaySendmove => ref _S.delaySendmove;
 
 	public short head;
 
@@ -785,8 +843,7 @@ public partial class Char : MainObject
 	public int sType;
 
 	public sbyte isInjure;
-
-	public static mHashtable ALL_PART_EFF = new mHashtable();
+    public static ref mHashtable ALL_PART_EFF => ref _S.ALL_PART_EFF;
 
 	private int heightCharName;
 
@@ -877,14 +934,7 @@ public partial class Char : MainObject
 	private sbyte[] ActionHorse;
 
 	public sbyte ColorName;
-
-	public static mFont[] color_font_name = new mFont[4]
-	{
-		mFont.tahoma_7_white,
-		mFont.tahoma_7_blue1,
-		mFont.tahoma_7b_purple,
-		mFont.tahoma_7b_yellow
-	};
+    public static ref mFont[] color_font_name => ref _S.color_font_name;
 
 	public sbyte inDexActionn;
 
@@ -913,8 +963,7 @@ public partial class Char : MainObject
 	private int dxnewhorse;
 
 	private sbyte frameFix = 2;
-
-	public static bool isManualFocus = false;
+    public static ref bool isManualFocus => ref _S.isManualFocus;
 
 	private int nInjure;
 
@@ -943,8 +992,7 @@ public partial class Char : MainObject
 	private int EffdefautY1;
 
 	private FrameImage img;
-
-	private static Image imgNo;
+    private static ref Image imgNo => ref _S.imgNo;
 
 	private int f;
 
@@ -976,11 +1024,6 @@ public partial class Char : MainObject
 	{
 		statusMe = 6;
 	}
-
-	static Char()
-    {
-        GameScr.LoadAutoSettings();
-    }
 
 
 	public int getdxSkill()
@@ -1167,8 +1210,8 @@ public partial class Char : MainObject
 	private const sbyte VIP_NAME_S = 2;
 	private const string VIP_NAME_PREFIX_V = "[V_VIP]";
 	private const string VIP_NAME_PREFIX_S = "[S_VIP]";
-	private static Image vipNameIconV;
-	private static Image vipNameIconS;
-	private static Image vipNameTick;
-	private static bool vipNameIconLoaded;
+    private static ref Image vipNameIconV => ref _S.vipNameIconV;
+    private static ref Image vipNameIconS => ref _S.vipNameIconS;
+    private static ref Image vipNameTick => ref _S.vipNameTick;
+    private static ref bool vipNameIconLoaded => ref _S.vipNameIconLoaded;
 }

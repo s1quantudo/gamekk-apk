@@ -2,6 +2,27 @@ using UnityEngine;
 
 public class Scroll
 {
+
+    public sealed class __TabState
+    {
+        public Scroll me;
+        public Scroll s_pendingScrollbar;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Scroll;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Scroll = s;
+            }
+            return s;
+        }
+    }
 	public int cmtoX;
 
 	public int cmtoY;
@@ -29,8 +50,7 @@ public class Scroll
 	public int cmxLim;
 
 	public int cmyLim;
-
-	public static Scroll me;
+    public static ref Scroll me => ref _S.me;
 
 	private int pointerDownTime;
 
@@ -91,7 +111,7 @@ public class Scroll
 	private int _lastClipY;
 	private int _lastClipW;
 	private int _lastClipH;
-	private static Scroll s_pendingScrollbar;
+    private static ref Scroll s_pendingScrollbar => ref _S.s_pendingScrollbar;
 
 	public void clear()
 	{

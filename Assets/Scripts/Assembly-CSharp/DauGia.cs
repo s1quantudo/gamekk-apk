@@ -39,46 +39,131 @@ public class DauGiaEntry
 /// </summary>
 public static class DauGiaScr
 {
+
+    public sealed class __TabState
+    {
+        public int _rowSelect;
+        public Scroll scrList;
+        public bool _isLoading;
+        public MyVector vServer;
+        public MyVector vClan;
+        public MyVector vWorld;
+        public MyVector vEvent;
+        public int profitLuong;
+        public int _persistedTab;
+        public MyVector _filteredView;
+        public bool _viewCacheValid;
+        public int _frameNowSec;
+        public int _rowH;
+        public int _headerY;
+        public int _reloadBtnX;
+        public int _reloadBtnY;
+        public int _reloadBtnW;
+        public int _reloadBtnH;
+        public int _listY;
+        public int _listClipH;
+        public int _frameLeft;
+        public int _frameW;
+        public int _xstart;
+        public int _colW;
+        public int _itemRectX;
+        public int _itemRectY;
+        public int _itemRectW;
+        public int _itemRectH;
+        public int _filterCbX;
+        public int _filterCbY;
+        public int _filterCbW;
+        public int _filterCbH;
+        public int _bottomTextY;
+        public int _prevPX;
+        public int _prevPY;
+        public int _prevPW;
+        public int _prevPH;
+        public int _prevZoom;
+        public int _viewFirst;
+        public int _viewLast;
+        public int _viewTotal;
+        public bool _filterOnlyMyBids;
+        public StringBuilder _sb;
+        public IActionListener _menuListener;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s._rowSelect = -1;
+        s.scrList = new Scroll();
+        s.vServer = new MyVector();
+        s.vClan = vServer;
+        s.vWorld = vServer;
+        s.vEvent = vServer;
+        s._filteredView = new MyVector();
+        s._sb = new StringBuilder(96);
+        s._menuListener = new MenuListener();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_DauGiaScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_DauGiaScr = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	private const int HEADER_H = 20;
 	private const int POPUP_PAD_X = 6;
 	private const int ROW_ITEM_PAD = 3;
 	private const int ICON_TEXT_GAP = 6;
-
-	private static int _rowSelect = -1;
-	private static readonly Scroll scrList = new Scroll();
-	private static bool _isLoading;
-
-	public static readonly MyVector vServer = new MyVector();
-	public static MyVector vClan = vServer;
-	public static MyVector vWorld = vServer;
-	public static MyVector vEvent = vServer;
-	public static int profitLuong;
-	public static int _persistedTab;
-
-	private static readonly MyVector _filteredView = new MyVector();
-	private static bool _viewCacheValid;
-
-	private static int _frameNowSec;
-	private static int _rowH;
-
-	private static int _headerY;
-	private static int _reloadBtnX, _reloadBtnY, _reloadBtnW, _reloadBtnH;
-	private static int _listY, _listClipH;
-	private static int _frameLeft, _frameW;
-	private static int _xstart, _colW;
-	private static int _itemRectX, _itemRectY, _itemRectW, _itemRectH;
-	private static int _filterCbX, _filterCbY, _filterCbW, _filterCbH;
-	private static int _bottomTextY;
-	private static int _prevPX, _prevPY, _prevPW, _prevPH, _prevZoom;
-
-	private static int _viewFirst;
-	private static int _viewLast;
-	private static int _viewTotal;
-	private static bool _filterOnlyMyBids;
-
-	private static readonly StringBuilder _sb = new StringBuilder(96);
-
-	private static readonly IActionListener _menuListener = new MenuListener();
+    private static ref int _rowSelect => ref _S._rowSelect;
+    private static Scroll scrList => _S.scrList;
+    private static ref bool _isLoading => ref _S._isLoading;
+    public static MyVector vServer => _S.vServer;
+    public static ref MyVector vClan => ref _S.vClan;
+    public static ref MyVector vWorld => ref _S.vWorld;
+    public static ref MyVector vEvent => ref _S.vEvent;
+    public static ref int profitLuong => ref _S.profitLuong;
+    public static ref int _persistedTab => ref _S._persistedTab;
+    private static MyVector _filteredView => _S._filteredView;
+    private static ref bool _viewCacheValid => ref _S._viewCacheValid;
+    private static ref int _frameNowSec => ref _S._frameNowSec;
+    private static ref int _rowH => ref _S._rowH;
+    private static ref int _headerY => ref _S._headerY;
+    private static ref int _reloadBtnX => ref _S._reloadBtnX;
+    private static ref int _reloadBtnY => ref _S._reloadBtnY;
+    private static ref int _reloadBtnW => ref _S._reloadBtnW;
+    private static ref int _reloadBtnH => ref _S._reloadBtnH;
+    private static ref int _listY => ref _S._listY;
+    private static ref int _listClipH => ref _S._listClipH;
+    private static ref int _frameLeft => ref _S._frameLeft;
+    private static ref int _frameW => ref _S._frameW;
+    private static ref int _xstart => ref _S._xstart;
+    private static ref int _colW => ref _S._colW;
+    private static ref int _itemRectX => ref _S._itemRectX;
+    private static ref int _itemRectY => ref _S._itemRectY;
+    private static ref int _itemRectW => ref _S._itemRectW;
+    private static ref int _itemRectH => ref _S._itemRectH;
+    private static ref int _filterCbX => ref _S._filterCbX;
+    private static ref int _filterCbY => ref _S._filterCbY;
+    private static ref int _filterCbW => ref _S._filterCbW;
+    private static ref int _filterCbH => ref _S._filterCbH;
+    private static ref int _bottomTextY => ref _S._bottomTextY;
+    private static ref int _prevPX => ref _S._prevPX;
+    private static ref int _prevPY => ref _S._prevPY;
+    private static ref int _prevPW => ref _S._prevPW;
+    private static ref int _prevPH => ref _S._prevPH;
+    private static ref int _prevZoom => ref _S._prevZoom;
+    private static ref int _viewFirst => ref _S._viewFirst;
+    private static ref int _viewLast => ref _S._viewLast;
+    private static ref int _viewTotal => ref _S._viewTotal;
+    private static ref bool _filterOnlyMyBids => ref _S._filterOnlyMyBids;
+    private static StringBuilder _sb => _S._sb;
+    private static IActionListener _menuListener => _S._menuListener;
 
 	private class MenuListener : IActionListener
 	{

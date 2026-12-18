@@ -3,6 +3,45 @@ using UnityEngine;
 
 public class SelectServerScr : mScreen, IActionListener
 {
+
+    public sealed class __TabState
+    {
+        public bool isFromLogin;
+        public string[] menu;
+        public string uname;
+        public string pass;
+        public string unameChange;
+        public string passChange;
+        public int ipSelect;
+        public Command cmdChoiMoi;
+        public Command cmdDoiTaiKhoan;
+        public Command cmdChoiTiep;
+        public Command cmdChonServer;
+        public Command cmdUpdLinkSv;
+        public Command[][] cmd;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.unameChange = string.Empty;
+        s.passChange = string.Empty;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_SelectServerScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_SelectServerScr = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
     // ──────────────────────────────────────────────
     // Action IDs
     // ──────────────────────────────────────────────
@@ -64,21 +103,19 @@ public class SelectServerScr : mScreen, IActionListener
     // State
     // ──────────────────────────────────────────────
     private int indexRow = -1;
-
-    public static bool     isFromLogin;
-    public static string[] menu;
-    public static string   uname;
-    public static string   pass;
-    public static string   unameChange  = string.Empty;
-    public static string   passChange   = string.Empty;
-    public static int      ipSelect;
-
-    public static Command   cmdChoiMoi;
-    public static Command   cmdDoiTaiKhoan;
-    public static Command   cmdChoiTiep;
-    public static Command   cmdChonServer;
-    public static Command   cmdUpdLinkSv;
-    public static Command[][] cmd;
+    public static ref bool isFromLogin => ref _S.isFromLogin;
+    public static ref string[] menu => ref _S.menu;
+    public static ref string uname => ref _S.uname;
+    public static ref string pass => ref _S.pass;
+    public static ref string unameChange => ref _S.unameChange;
+    public static ref string passChange => ref _S.passChange;
+    public static ref int ipSelect => ref _S.ipSelect;
+    public static ref Command cmdChoiMoi => ref _S.cmdChoiMoi;
+    public static ref Command cmdDoiTaiKhoan => ref _S.cmdDoiTaiKhoan;
+    public static ref Command cmdChoiTiep => ref _S.cmdChoiTiep;
+    public static ref Command cmdChonServer => ref _S.cmdChonServer;
+    public static ref Command cmdUpdLinkSv => ref _S.cmdUpdLinkSv;
+    public static ref Command[][] cmd => ref _S.cmd;
 
     public bool   isFAQ;
     public string listFAQ     = string.Empty;

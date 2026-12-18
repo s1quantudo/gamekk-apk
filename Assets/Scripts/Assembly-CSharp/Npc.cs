@@ -1,5 +1,25 @@
 public class Npc : Char
 {
+
+    public sealed class __TabState
+    {
+        public NpcTemplate[] arrNpcTemplate;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Npc;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Npc = s;
+            }
+            return s;
+        }
+    }
 	public const sbyte BINH_KHI = 0;
 
 	public const sbyte PHONG_CU = 1;
@@ -65,8 +85,7 @@ public class Npc : Char
 	public int npcId;
 
 	public bool isFocus = true;
-
-	public static NpcTemplate[] arrNpcTemplate;
+    public static ref NpcTemplate[] arrNpcTemplate => ref _S.arrNpcTemplate;
 
 	public int sys;
 

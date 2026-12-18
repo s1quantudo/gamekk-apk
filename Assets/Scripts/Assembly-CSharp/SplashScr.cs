@@ -1,8 +1,28 @@
 public class SplashScr : mScreen
 {
-	public static int splashScrStat;
 
-	public static SplashScr instance;
+    public sealed class __TabState
+    {
+        public int splashScrStat;
+        public SplashScr instance;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_SplashScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_SplashScr = s;
+            }
+            return s;
+        }
+    }
+    public static ref int splashScrStat => ref _S.splashScrStat;
+    public static ref SplashScr instance => ref _S.instance;
 
 	public Image imgTitle = GameCanvas.loadImage("/tt");
 

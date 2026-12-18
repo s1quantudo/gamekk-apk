@@ -3,34 +3,104 @@ namespace Functions.Auto
 {
     public abstract class Auto
     {
+
+    public sealed class __TabState
+    {
+        public MyVector Quai;
+        public MyVector Nguoi;
+        public bool isHoiSinh;
+        public long thoigian;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+            Quai = new MyVector();
+            Nguoi = new MyVector();
+
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_Auto;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_Auto = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
         public class Actions
         {
-            public static bool reMap;
 
-            public static bool isBuff;
+    public sealed class __TabState
+    {
+        public bool reMap;
+        public bool isBuff;
+        public bool TanSatMapTrong;
+        public bool ChuyenMapHetBoss;
+        public bool AttackParty;
+        public bool isDieMP;
+        public bool isTinhAnh;
+        public bool isThuLinh;
+        public bool PriorityBoss;
+        public bool isDanhQuai;
+        public bool DongBang;
+        public bool PriorityPlayer;
+        public bool SanBoss;
+        public bool HideSkill;
+    }
 
-            public static bool TanSatMapTrong = true;
-
-            public static bool ChuyenMapHetBoss = true;
-
-            public static bool AttackParty;
-
-            public static bool isDieMP = true;
-
-            public static bool isTinhAnh = true;
-            public static bool isThuLinh = true;
-
-            public static bool PriorityBoss = false;
-            public static bool isDanhQuai = true;
-            public static bool DongBang = false;
-            public static bool PriorityPlayer = false;
-            public static bool SanBoss = false;
-            public static bool HideSkill = false;
-
-            static Actions()
-            {
+    private static void _InitTabState(__TabState s)
+    {
+        s.TanSatMapTrong = true;
+        s.ChuyenMapHetBoss = true;
+        s.isDieMP = true;
+        s.isTinhAnh = true;
+        s.isThuLinh = true;
+        s.PriorityBoss = false;
+        s.isDanhQuai = true;
+        s.DongBang = false;
+        s.PriorityPlayer = false;
+        s.SanBoss = false;
+        s.HideSkill = false;
                 reMap = true;
+
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_Auto_Actions;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_Auto_Actions = s;
+                _InitTabState(s);
             }
+            return s;
+        }
+    }
+    public static ref bool reMap => ref _S.reMap;
+    public static ref bool isBuff => ref _S.isBuff;
+    public static ref bool TanSatMapTrong => ref _S.TanSatMapTrong;
+    public static ref bool ChuyenMapHetBoss => ref _S.ChuyenMapHetBoss;
+    public static ref bool AttackParty => ref _S.AttackParty;
+    public static ref bool isDieMP => ref _S.isDieMP;
+    public static ref bool isTinhAnh => ref _S.isTinhAnh;
+    public static ref bool isThuLinh => ref _S.isThuLinh;
+    public static ref bool PriorityBoss => ref _S.PriorityBoss;
+    public static ref bool isDanhQuai => ref _S.isDanhQuai;
+    public static ref bool DongBang => ref _S.DongBang;
+    public static ref bool PriorityPlayer => ref _S.PriorityPlayer;
+    public static ref bool SanBoss => ref _S.SanBoss;
+    public static ref bool HideSkill => ref _S.HideSkill;
         }
 
         public int xMob;
@@ -40,16 +110,13 @@ namespace Functions.Auto
         public int jdField_c_of_type_Int;
 
         public int jdField_d_of_type_Int;
-
-        public static MyVector Quai;
-
-        public static MyVector Nguoi;
+    public static ref MyVector Quai => ref _S.Quai;
+    public static ref MyVector Nguoi => ref _S.Nguoi;
 
         public Auto T;
 
         public long timeWaitHS;
-
-        public static bool isHoiSinh;
+    public static ref bool isHoiSinh => ref _S.isHoiSinh;
 
         public int mapID;
 
@@ -193,12 +260,6 @@ namespace Functions.Auto
             {
                 Char.getMyChar().mobFocus = null;
             }
-        }
-
-        static Auto()
-        {
-            Quai = new MyVector();
-            Nguoi = new MyVector();
         }
 
         protected static bool IsValidTargetMob(Mob mob, int templateId, int mobID)
@@ -809,8 +870,7 @@ namespace Functions.Auto
                 }
             }
         }
-
-        public static long thoigian;
+    public static ref long thoigian => ref _S.thoigian;
         public void PickItem(int itemID)
         {
             if (!GameScr.HutVatPham)

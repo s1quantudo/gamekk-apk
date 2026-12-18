@@ -2,6 +2,68 @@ using System;
 
 public class DCTK
 {
+
+    public sealed class __TabState
+    {
+        public string[] TABS;
+        public int[] BET_CHOICES;
+        public bool isShow;
+        public int tabIndex;
+        public int selectedChoice;
+        public string notice;
+        public bool showHistory;
+        public bool isRefreshing;
+        public SessionData[] sessionDatas;
+        public int[][] histTK;
+        public int[][] histDC;
+        public int[] histCount;
+        public int closeX;
+        public int closeY;
+        public int closeW;
+        public int closeH;
+        public int historyX;
+        public int historyY;
+        public int historyW;
+        public int historyH;
+        public int historyCloseX;
+        public int historyCloseY;
+        public int historyCloseW;
+        public int historyCloseH;
+        public int[] betX;
+        public int[] betY;
+        public int[] betW;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.TABS = new string[] { "DCTK (V)", "DCTK (T)" };
+        s.BET_CHOICES = new int[] { TIEU, KIEM, DAO, CUNG };
+        s.selectedChoice = -1;
+        s.notice = string.Empty;
+        s.sessionDatas = new SessionData[2] { new SessionData(0), new SessionData(1) };
+        s.histTK = new int[2][] { new int[60], new int[60] };
+        s.histDC = new int[2][] { new int[60], new int[60] };
+        s.histCount = new int[2];
+        s.betX = new int[4];
+        s.betY = new int[4];
+        s.betW = new int[4];
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_DCTK;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_DCTK = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	private static readonly string[] CHOICE_NAMES = { "Đao", "Cung", "Tiêu", "Kiếm" };
 	public const int DAO  = 0;
 	public const int CUNG = 1;
@@ -14,9 +76,8 @@ public class DCTK
 			return CHOICE_NAMES[choice];
 		return string.Empty;
 	}
-
-	private static readonly string[] TABS = { "DCTK (V)", "DCTK (T)" };
-	private static readonly int[] BET_CHOICES = { TIEU, KIEM, DAO, CUNG };
+    private static string[] TABS => _S.TABS;
+    private static int[] BET_CHOICES => _S.BET_CHOICES;
 
 	private const int TAB_W          = 50;
 	private const int TAB_H          = 18;
@@ -27,25 +88,31 @@ public class DCTK
 	private const int HISTORY_POPUP_H = 160;
 	private const int HISTORY_MAX_ROW = 5;
 	private const int SIDE_MARGIN = 10;
-
-	public static bool isShow;
-	private static int tabIndex;
-	private static int selectedChoice = -1;
-	private static string notice = string.Empty;
-	private static bool showHistory;
-	private static bool isRefreshing;
-
-	private static readonly SessionData[] sessionDatas = new SessionData[2] { new SessionData(0), new SessionData(1) };
-	private static readonly int[][] histTK = new int[2][] { new int[60], new int[60] };
-	private static readonly int[][] histDC = new int[2][] { new int[60], new int[60] };
-	private static readonly int[] histCount = new int[2];
-
-	private static int closeX, closeY, closeW, closeH;
-	private static int historyX, historyY, historyW, historyH;
-	private static int historyCloseX, historyCloseY, historyCloseW, historyCloseH;
-	private static readonly int[] betX = new int[4];
-	private static readonly int[] betY = new int[4];
-	private static readonly int[] betW = new int[4];
+    public static ref bool isShow => ref _S.isShow;
+    private static ref int tabIndex => ref _S.tabIndex;
+    private static ref int selectedChoice => ref _S.selectedChoice;
+    private static ref string notice => ref _S.notice;
+    private static ref bool showHistory => ref _S.showHistory;
+    private static ref bool isRefreshing => ref _S.isRefreshing;
+    private static SessionData[] sessionDatas => _S.sessionDatas;
+    private static int[][] histTK => _S.histTK;
+    private static int[][] histDC => _S.histDC;
+    private static int[] histCount => _S.histCount;
+    private static ref int closeX => ref _S.closeX;
+    private static ref int closeY => ref _S.closeY;
+    private static ref int closeW => ref _S.closeW;
+    private static ref int closeH => ref _S.closeH;
+    private static ref int historyX => ref _S.historyX;
+    private static ref int historyY => ref _S.historyY;
+    private static ref int historyW => ref _S.historyW;
+    private static ref int historyH => ref _S.historyH;
+    private static ref int historyCloseX => ref _S.historyCloseX;
+    private static ref int historyCloseY => ref _S.historyCloseY;
+    private static ref int historyCloseW => ref _S.historyCloseW;
+    private static ref int historyCloseH => ref _S.historyCloseH;
+    private static int[] betX => _S.betX;
+    private static int[] betY => _S.betY;
+    private static int[] betW => _S.betW;
 
 	public static void open()
 	{

@@ -2,6 +2,58 @@ using System;
 
 public static class Ranking
 {
+
+    public sealed class __TabState
+    {
+        public int _tabIdx;
+        public int _subIdx;
+        public int _page;
+        public int _selectedRow;
+        public bool _expanded;
+        public Data _data;
+        public int _lx;
+        public int _ly;
+        public int _clipH;
+        public int _sepX;
+        public int _vx;
+        public int _vy;
+        public int _vw;
+        public int _leftHeight;
+        public int _lastPopupX;
+        public int _lastPopupY;
+        public int _lastPopupW;
+        public int _lastPopupH;
+        public Scroll _leftScroll;
+        public TabDef[] _tabs;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s._selectedRow = -1;
+        s._leftHeight = -1;
+        s._lastPopupX = -1;
+        s._lastPopupY = -1;
+        s._lastPopupW = -1;
+        s._lastPopupH = -1;
+        s._leftScroll = new Scroll();
+        s._tabs = new TabDef[0];
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Ranking;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Ranking = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public sealed class Row
 	{
 		public int rank;
@@ -25,18 +77,26 @@ public static class Ranking
 		public string name;
 		public string[] subs;
 	}
-
-	static int _tabIdx, _subIdx, _page;
-	static int _selectedRow = -1;
-	static bool _expanded;
-	static Data _data;
-
-	static int _lx, _ly, _clipH, _sepX, _vx, _vy, _vw;
-	static int _leftHeight = -1, _lastPopupX = -1, _lastPopupY = -1, _lastPopupW = -1, _lastPopupH = -1;
-
-	static readonly Scroll _leftScroll = new Scroll();
-
-	static TabDef[] _tabs = new TabDef[0];
+    private static ref int _tabIdx => ref _S._tabIdx;
+    private static ref int _subIdx => ref _S._subIdx;
+    private static ref int _page => ref _S._page;
+    private static ref int _selectedRow => ref _S._selectedRow;
+    private static ref bool _expanded => ref _S._expanded;
+    private static ref Data _data => ref _S._data;
+    private static ref int _lx => ref _S._lx;
+    private static ref int _ly => ref _S._ly;
+    private static ref int _clipH => ref _S._clipH;
+    private static ref int _sepX => ref _S._sepX;
+    private static ref int _vx => ref _S._vx;
+    private static ref int _vy => ref _S._vy;
+    private static ref int _vw => ref _S._vw;
+    private static ref int _leftHeight => ref _S._leftHeight;
+    private static ref int _lastPopupX => ref _S._lastPopupX;
+    private static ref int _lastPopupY => ref _S._lastPopupY;
+    private static ref int _lastPopupW => ref _S._lastPopupW;
+    private static ref int _lastPopupH => ref _S._lastPopupH;
+    private static Scroll _leftScroll => _S._leftScroll;
+    private static ref TabDef[] _tabs => ref _S._tabs;
 
 	static int TabH => GameScr.imgLbtn?.getHeight() ?? 26;
 	static int TabW => GameScr.imgLbtn?.getWidth() ?? 70;

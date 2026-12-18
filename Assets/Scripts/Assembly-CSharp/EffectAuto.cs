@@ -3,6 +3,36 @@ using System.Collections;
 
 public class EffectAuto : Effect2
 {
+
+    public sealed class __TabState
+    {
+        public EffAtutoTemp[] arrEffAtutoTemplate;
+        public mHashtable imgEffAuto;
+        public mHashtable dataEffAuto;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.arrEffAtutoTemplate = new EffAtutoTemp[20];
+        s.imgEffAuto = new mHashtable();
+        s.dataEffAuto = new mHashtable();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_EffectAuto;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_EffectAuto = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	private short id;
 
 	private MyImage img;
@@ -18,12 +48,9 @@ public class EffectAuto : Effect2
 	private sbyte loopCount;
 
 	private long endTime;
-
-	public static EffAtutoTemp[] arrEffAtutoTemplate = new EffAtutoTemp[20];
-
-	public static mHashtable imgEffAuto = new mHashtable();
-
-	public static mHashtable dataEffAuto = new mHashtable();
+    public static ref EffAtutoTemp[] arrEffAtutoTemplate => ref _S.arrEffAtutoTemplate;
+    public static ref mHashtable imgEffAuto => ref _S.imgEffAuto;
+    public static ref mHashtable dataEffAuto => ref _S.dataEffAuto;
 
 	private bool isInfinite_loop;
 

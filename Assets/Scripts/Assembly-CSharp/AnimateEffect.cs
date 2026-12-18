@@ -1,12 +1,32 @@
 public class AnimateEffect : Effect2
 {
-	private static FrameImage img;
 
-	private static FrameImage imgSnow;
+    public sealed class __TabState
+    {
+        public FrameImage img;
+        public FrameImage imgSnow;
+        public Image imgTuyet;
+        public Image imgCoBay;
+    }
 
-	private static Image imgTuyet;
-
-	private static Image imgCoBay;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_AnimateEffect;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_AnimateEffect = s;
+            }
+            return s;
+        }
+    }
+    private static ref FrameImage img => ref _S.img;
+    private static ref FrameImage imgSnow => ref _S.imgSnow;
+    private static ref Image imgTuyet => ref _S.imgTuyet;
+    private static ref Image imgCoBay => ref _S.imgCoBay;
 
 	public const sbyte RAIN = 0;
 

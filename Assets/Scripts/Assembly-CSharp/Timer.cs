@@ -2,13 +2,33 @@ using System;
 
 public class Timer
 {
-	public static IActionListener timeListener;
 
-	public static int idAction;
+    public sealed class __TabState
+    {
+        public IActionListener timeListener;
+        public int idAction;
+        public long timeExecute;
+        public bool isON;
+    }
 
-	public static long timeExecute;
-
-	public static bool isON;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Timer;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Timer = s;
+            }
+            return s;
+        }
+    }
+    public static ref IActionListener timeListener => ref _S.timeListener;
+    public static ref int idAction => ref _S.idAction;
+    public static ref long timeExecute => ref _S.timeExecute;
+    public static ref bool isON => ref _S.isON;
 
 	public static void setTimer(IActionListener actionListener, int action, long timeEllapse)
 	{

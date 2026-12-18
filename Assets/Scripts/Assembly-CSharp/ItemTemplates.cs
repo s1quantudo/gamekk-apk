@@ -1,6 +1,32 @@
 public class ItemTemplates
 {
-	public static mHashtable itemTemplates = new mHashtable();
+
+    public sealed class __TabState
+    {
+        public mHashtable itemTemplates;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.itemTemplates = new mHashtable();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_ItemTemplates;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_ItemTemplates = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref mHashtable itemTemplates => ref _S.itemTemplates;
 
 	public static void add(ItemTemplate it)
 	{

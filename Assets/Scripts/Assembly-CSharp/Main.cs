@@ -5,19 +5,49 @@ using UnityEngine;
 
 public class Main : MonoBehaviour
 {
+
+    public sealed class __TabState
+    {
+        public GameCanvas canvas;
+        public mGraphics g;
+        public GameMidlet midlet;
+        public bool started;
+        public int a;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.a = 1;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Main;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Main = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
     public static Main main;
-    public static GameCanvas canvas;
-    public static mGraphics g;
-    public static GameMidlet midlet;
+    public static ref GameCanvas canvas => ref _S.canvas;
+    public static ref mGraphics g => ref _S.g;
+    public static ref GameMidlet midlet => ref _S.midlet;
     public static string res = "res";
     public static string mainThreadName;
-    public static bool started;
+    public static ref bool started => ref _S.started;
     public static bool isIpod;
     public static bool isPC;
     public static string IMEI;
     public static int level;
     public bool isWorldver;
-    public static int a = 1;
+    public static ref int a => ref _S.a;
     public static bool isCompactDevice = true;
     public static bool isMayTinh = true;
 

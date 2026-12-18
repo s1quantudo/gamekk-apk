@@ -3,15 +3,34 @@ using UnityEngine;
 
 public class myReader
 {
+
+    public sealed class __TabState
+    {
+        public string fileName;
+        public int status;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_myReader;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_myReader = s;
+            }
+            return s;
+        }
+    }
 	public sbyte[] buffer;
 
 	private int posRead;
 
 	private int posMark;
-
-	private static string fileName;
-
-	private static int status;
+    private static ref string fileName => ref _S.fileName;
+    private static ref int status => ref _S.status;
 
 	public myReader()
 	{

@@ -1,1158 +1,1188 @@
 public class mResources
 {
-	public static int languageID;
 
-	public static int Lang_VI;
-
-	public static int Lang_EN = 1;
-
-	public static int Lang_CAM = 2;
-
-	public static string Throw_item;
-
-	public static string Noti_ResizeScr;
-
-	public static string small;
-
-	public static string large;
-
-	public static string CAN_NOT_LUYENNGOC;
-
-	public static string CAN_NOT_GOTNGOC;
-
-	public static string noti_reg;
-
-	public static string noti_hiddenquest;
-
-	public static string noti_aggressivepoint;
-
-	public static string noti_cave;
-
-	public static string noti_huntingwildbeast;
-
-	public static string noti_upgrade;
-
-	public static string noti_dailyquest;
-
-	public static string noti_battlefield;
-
-	public static string noti_sevenbeasts;
-
-	public static string noti_luckycard;
-
-	public static string xoataikhoan;
-
-	public static string textxoa;
-
-	public static string hoixoa;
-
-	public static string HELP_GOTNGOC;
-
-	public static string HELP_THAONGOC;
-
-	public static string winRate;
-
-	public static string Lucky_draw_Mymoney;
-
-	public static string Lucky_draw_Numplayer;
-
-	public static string refresh;
-
-	public static string Lucky_draw;
-
-	public static string Join_Now;
-
-	public static string RANKED;
-
-	public static string RANKED_MATCH;
-
-	public static string PLAYER_INFO;
-
-	public static string INPUT_ACC_FORGET;
-
-	public static string ASK_ACC_CHANGE;
-
-	public static string INFO;
-
-	public static string NOT_INPUT_EMAIL;
-
-	public static string EMAIL;
-
-	public static string ABOUT;
-
-	public static string TERM;
-
-	public static string ASK_ACC_FORGET;
-
-	public static string CHANGEPASS;
-
-	public static string SCREEN1;
-
-	public static string SCREEN2;
-
-	public static string[][] tips;
-
-	public static string PLEASEWAIT;
-
-	public static string WAIT;
-
-	public static string MENU;
-
-	public static string NEED;
-
-	public static string MOVETO;
-
-	public static string LANGUAGE;
-
-	public static string RMSGAME;
-
-	public static string[] LANGUAGES;
-
-	public static string[] LANGUAGES2;
-
-	public static string SELECT_LANGUAGE;
-
-	public static string CLOSE;
-
-	public static string SOFT_KEY;
-
-	public static string ANALOG_KEY;
-
-	public static string CONTROL;
-
-	public static string HIDE_TAB;
-
-	public static string AUTO_FIRE;
-
-	public static string UNMOVE;
-
-	public static string STANDS;
-
-	public static string BY;
-
-	public static string LOCK;
-
-	public static string UNLOCK;
-
-	public static string SERI_NUM;
-
-	public static string CARD_CODE;
-
-	public static string ON;
-
-	public static string OFF;
-
-	public static string SOUND;
-
-	public static string OPEN_LINK;
-
-	public static string CHARGE;
-
-	public static string ENABLE;
-
-	public static string CONFIG;
-
-	public static string DELETE;
-
-	public static string VIEW;
-
-	public static string CONTINUE;
-
-	public static string NEW;
-
-	public static string NEXTSTEP;
-
-	public static string BAG_CODE;
-
-	public static string CARD;
-
-	public static string NEXT;
-
-	public static string USE;
-
-	public static string SORT;
-
-	public static string THROW;
-
-	public static string SPLIT;
-
-	public static string SPLIT_ITEM_NAME;
-
-	public static string YES;
-
-	public static string GETOUT;
-
-	public static string MOVEOUT;
-
-	public static string GETOUTMONEY;
-
-	public static string GETINMONEY;
-
-	public static string SENDMONEY;
-
-	public static string GETIN;
-
-	public static string SALE;
-
-	public static string SALES;
-
-	public static string SALEALL;
-
-	public static string PRICE;
-
-	public static string BUY;
-
-	public static string BUYS;
-
-	public static string NO;
-
-	public static string EXIT;
-
-	public static string CHAT;
-
-	public static string OK;
-
-	public static string USERNAME;
-
-	public static string PASSWORD;
-
-	public static string REPASS;
-
-	public static string USER;
-
-	public static string PASS;
-
-	public static string RE;
-
-	public static string SAVE_INFO;
-
-	public static string RESTART;
-
-	public static string RESTART2;
-
-	public static string REPASSWORD;
-
-	public static string LOGIN1;
-
-	public static string LOGIN2;
-
-	public static string REMEMBER;
-
-	public static string UNCHECK;
-
-	public static string REGISTER;
-
-	public static string FORGETPASS;
-
-	public static string NEWREGISTER;
-
-	public static string FORUM;
-
-	public static string HIGH_GRAPHIC;
-
-	public static string LOW_GRAPHIC;
-
-	public static string NETWORK_SPEED;
-
-	public static string NOT_INPUT_USERNAME;
-
-	public static string NOT_SPEC_CHARACTER;
-
-	public static string NOT_INPUT_PASS1;
-
-	public static string NOT_INPUT_PASS2;
-
-	public static string USERNAME_LENGHT;
-
-	public static string WRONG_PASSWORD;
-
-	public static string[] REGISTER_TEXT;
-
-	public static string ASK_NETWORK;
-
-	public static string ASK_REG_NUM;
-
-	public static string private_message;
-
-	public static string[] CLANPT_MESSAGE;
-
-	public static string PROTECT;
-
-	public static string UPPOINT;
-
-	public static string UPPOINTS;
-
-	public static string POTENIAL;
-
-	public static string SKILL_PT;
-
-	public static string ACCEPT;
-
-	public static string CANCEL;
-
-	public static string LIST;
-
-	public static string TIME;
-
-	public static string ACHIEVEMENT;
-
-	public static string MAX;
-
-	public static string PROPERTY;
-
-	public static string CONNECTING;
-
-	public static string REGISTERING;
-
-	public static string LOGGING;
-
-	public static string NOT_FINISH;
-
-	public static string TIME_FINISH;
-
-	public static string TEAMWORK;
-
-	public static string SELECT;
-
-	public static string UNSELECT;
-
-	public static string CHOOSE_ITEM;
-
-	public static string SHORCUT;
-
-	public static string RESULT;
-
-	public static string REVIEW;
-
-	public static string Level;
-
-	public static string level;
-
-	public static string DOYOUWANTEXIT2;
-
-	public static string NAME_CHANGE;
-
-	public static string SERVER_MAINTENANCE;
-
-	public static string NEWCHAR;
-
-	public static string CHARNAME;
-
-	public static string BE_FRIEND_WITH;
-
-	public static string BE_FRIEND;
-
-	public static string LOADING;
-
-	public static string BACK;
-
-	public static string REWARD;
-
-	public static string LUCKY_GIFT;
-
-	public static string BAG_EXPANDED;
-
-	public static string PROTECT_FAR;
-
-	public static string PROTECT_INJURE;
-
-	public static string FOREVER;
-
-	public static string NOUPGRADE;
-
-	public static string NOTUPGRADE;
-
-	public static string SPECUPGRADE;
-
-	public static string UPGRADE;
-
-	public static string UPGRADE_SUCCESS;
-
-	public static string[] UPGRADE_CONDITION;
-
-	public static string UPGRADE_FAIL;
-
-	public static string SENDINGMSG;
-
-	public static string SENTMSG;
-
-	public static string NOSENDMSG;
-
-	public static string XUINBAG;
-
-	public static string BEGIN;
-
-	public static string SELECTPEARL;
-
-	public static string SELECT_ITEM_AND_PEARL;
-
-	public static string PERCENT_SMALL;
-
-	public static string SELECT_ITEM;
-
-	public static string SELECTTRADE;
-
-	public static string TRADEHELP;
-
-	public static string CHANGE;
-
-	public static string CELL;
-
-	public static string CELLS;
-
-	public static string[] KEY_QWERTY;
-
-	public static string[] KEY_T9;
-
-	public static string[][] HAIR_STYLE;
-
-	public static string[] MENUME;
-
-	public static string[] TITLECLOTHE;
-
-	public static string[] TITLENON;
-
-	public static string[] TITLEAO;
-
-	public static string[] TITLEGANGTAY;
-
-	public static string[] TITLEQUAN;
-
-	public static string[] TITLEGIAY;
-
-	public static string[] TITLEDAYCHUYEN;
-
-	public static string[] TITLENHAN;
-
-	public static string[] TITLENGOCBOI;
-
-	public static string[] TITLEPHU;
-
-	public static string[] TITLEWEAPON;
-
-	public static string[] TITLESTACK;
-
-	public static string[] TITLESTACKLOCK;
-
-	public static string[] TITLEGROCERY;
-
-	public static string[] TITLEGROCERYLOCK;
-
-	public static string[] TITLEUPGRADE;
-
-	public static string[] TITLESTAND;
-
-	public static string[] TITLECONVERT;
-
-	public static string[] TITLEUPPEARL;
-
-	public static string[] TITLEBOX;
-
-	public static string[] TITLEDELL;
-
-	public static string[] TITLESTORE;
-
-	public static string[] TITLEELITESHOP;
-
-	public static string[] TITLECLANSTORE;
-
-	public static string[] TITLESPLIT;
-
-	public static string[] TITLETRADE;
-
-	public static string[] TITLELUYENTHACH;
-
-	public static string[] TITLELUYENTHU;
-
-	public static string[] TITLELUYENAO;
-
-	public static string[] TITLEKHAMNGOC;
-
-	public static string[] TITLELUYENNGOC;
-
-	public static string[] TITLEGIAODO;
-
-	public static string[] TITLEGOTNGOC;
-
-	public static string[] TITLETHAONGOC;
-
-	public static string[] HELPCRYSTAL;
-
-	public static string[] HELPUPGRADE;
-
-	public static string[] HELPSPLIT;
-
-	public static string[] HELPKHAMNGOC;
-
-	public static string LOCK1;
-
-	public static string CRYSTALOUT;
-
-	public static string COINLOCKNEED;
-
-	public static string GOLDNEED;
-
-	public static string COINNEED;
-
-	public static string PERCENT;
-
-	public static string PERCENT1;
-
-	public static string REMOVEVP;
-
-	public static string ADDKEY;
-
-	public static string ADD;
-
-	public static string EXP;
-
-	public static string CREATE;
-
-	public static string LOCKED;
-
-	public static string KILL;
-
-	public static string KILLBOSS;
-
-	public static string KILLBOSS1;
-
-	public static string KILLBOSS2;
-
-	public static string KILLBOSS3;
-
-	public static string NOLOCK;
-
-	public static string EXPIRES;
-
-	public static string COIN_LOCK_SALE;
-
-	public static string COIN_BUY;
-
-	public static string COIN_BUY_CLAN;
-
-	public static string COIN_LOCK_BUY;
-
-	public static string GOLD_BUY;
-
-	public static string GOLD_LOCK_BUY;
-
-	public static string GOLD;
-
-	public static string NO_CLAN;
-
-	public static string CANNOTUP;
-
-	public static string LEVELNEXT;
-
-	public static string LEVELNOW;
-
-	public static string LEVELMAX;
-
-	public static string LEVELEDMAX;
-
-	public static string LEVELNEED;
-
-	public static string CLASSNEED;
-
-	public static string[] TASK;
-
-	public static string ME_TASK;
-
-	public static string TASK_RECEIVE;
-
-	public static string WHITE_PARTY;
-
-	public static string BLACK_PARTY;
-
-	public static string PHE3_PARTY;
-
-	public static string NEUTRAL;
-
-	public static string TEAM;
-
-	public static string FINDTEAM;
-
-	public static string PK_NOW;
-
-	public static string[] FRIENDS;
-
-	public static string NO_FRIEND;
-
-	public static string CONFIRM_FRIEND;
-
-	public static string FRIEND_ADDED;
-
-	public static string YOU_ADD;
-
-	public static string TO_LIST;
-
-	public static string YOU_AND;
-
-	public static string[] MENUGAMESCR;
-
-	public static string[] SKILLTYPE;
-
-	public static string[] NOPOINT;
-
-	public static string[] inforMe;
-
-	public static string NUMBER;
-
-	public static string[] TITLE_CT;
-
-	public static string[] inforMePoint;
-
-	public static string ERRONUMBER;
-
-	public static string[] MENUNEWCHAR;
-
-	public static string[] MENUGENDER;
-
-	public static string NAMEEXIST;
-
-	public static string NAMEFALSE;
-
-	public static string[] NAMEPOTENTIAL;
-
-	public static string[] NAMEPOTENTIAL2;
-
-	public static string YOU_KILLED;
-
-	public static string YOU_WIN;
-
-	public static string YOU_LOST;
-
-	public static string TEST_END;
-
-	public static string[] BOSS;
-
-	public static string CUU_SAT;
-
-	public static string POTENTIAL_POINT;
-
-	public static string SKILL_POINT;
-
-	public static string NOT_ENOUGH_MP;
-
-	public static string ONLY_NO_LOCK;
-
-	public static string ONLY_NO_EXPIRE;
-
-	public static string ONLY_CRYSTAL;
-
-	public static string ONLY_UPGRADE;
-
-	public static string ONLY_CONVERT;
-
-	public static string BODY_NOTUPGRADE;
-
-	public static string BODY_MAXUPGRADE;
-
-	public static string ONLY_BODY;
-
-	public static string TRADE_FULL;
-
-	public static string CRYSTAL_FULL;
-
-	public static string NOT_ENOUGH_POINT;
-
-	public static string NOT_INPUT_POINT;
-
-	public static string NOT_INPUT_CARDINFO;
-
-	public static string NOT_INPUT_CARDMONEY;
-
-	public static string NOT_INPUT_CARDSERI;
-
-	public static string NOT_INPUT_CARDTIME;
-
-	public static string NOT_INPUT_NAME;
-
-	public static string INPUT_POINT;
-
-	public static string INPUT_COIN;
-
-	public static string INPUT_QUANTITY;
-
-	public static string INPUT_NICK;
-
-	public static string XU;
-
-	public static string YEN;
-
-	public static string LUONG;
-
-	public static string MOVETOBAG;
-
-	public static string CLEAR_CLAN_TYPE;
-
-	public static string MOVE_OUT_CLAN;
-
-	public static string MOVE_OUT_CLAN1;
-
-	public static string LOCKITEM;
-
-	public static string CONFIRMSALEITEM;
-
-	public static string[][] ITEMNAME;
-
-	public static string[] SYS;
-
-	public static string[] SYSITEM;
-
-	public static string NOT_INPUT_COIN;
-
-	public static string RECEIVE;
-
-	public static string NOT_INPUT_QUANTITY;
-
-	public static string NOT_SALE_UPGRADE;
-
-	public static string NOT_ENOUGH_COIN_IN1;
-
-	public static string NOT_ENOUGH_COIN_IN;
-
-	public static string NOT_ENOUGH_COIN_OUT;
-
-	public static string NOT_ENOUGH_QUANTITY;
-
-	public static string[] TYPEUPPEARL;
-
-	public static string[] TYPEUPGRADE;
-
-	public static string[] TYPEKHAMNGOC;
-
-	public static string MONTH;
-
-	public static string WEEK;
-
-	public static string DAY;
-
-	public static string HOUR;
-
-	public static string SECOND;
-
-	public static string MINUTE;
-
-	public static string MAX_FIGHT;
-
-	public static string RANGE_ATTACK;
-
-	public static string MANA_USE;
-
-	public static string TIME_LOOP;
-
-	public static string NOT_ENOUGH_UPPEARL;
-
-	public static string BODY_ERROR;
-
-	public static string NO_ONE;
-
-	public static string LEVEL_ENOUGH;
-
-	public static string UP_MAX;
-
-	public static string CONFIRMUPPEARL;
-
-	public static string NOT_ENOUGH_COIN_UPPEARL;
-
-	public static string NOT_ENOUGH_GOLD_UPGRADE;
-
-	public static string NOT_ENOUGH_COIN_UPGRADE;
-
-	public static string PERCENT_BIG;
-
-	public static string CONFIRMUPGRADE;
-
-	public static string NOT_UPGRADE;
-
-	public static string BAG_FULL;
-
-	public static string CONFIRMSPLIT;
-
-	public static string CONFIRMCONVERT;
-
-	public static string INVITETRADE;
-
-	public static string INVITECLAN;
-
-	public static string PLEASECLAN;
-
-	public static string INVITETEST;
-
-	public static string INVITETESTDUN;
-
-	public static string INVITEFRIEND;
-
-	public static string INVITEPARTY;
-
-	public static string PLEASE_PARTY;
-
-	public static string CONVERT_OK;
-
-	public static string[] GENDER;
-
-	public static string ZONE;
-
-	public static string POPULATION;
-
-	public static string PARTY;
-
-	public static string NOT_IN_PARTY;
-
-	public static string COUNT;
-
-	public static string[] CLAN;
-
-	public static string[] CLANINFO;
-
-	public static string[] CLAN_ACTIVITY;
-
-	public static string NOT_IN_CLAN;
-
-	public static string CLAN_BOX;
-
-	public static string[][] TELEPORT;
-
-	public static string[] BODY;
-
-	public static string[] LINE;
-
-	public static string[] KICKSYS;
-
-	public static string[] CHARINGFO;
-
-	public static string[] LOGINLABELS;
-
-	public static string SKILL_FAIL;
-
-	public static string WEAPON_EMPTY;
-
-	public static string ITEM_LOCK;
-
-	public static string ITEM_SELL;
-
-	public static string MONEY_SELL;
-
-	public static string MONEY_SELL2;
-
-	public static string EFF_REMOVE;
-
-	public static string NOT_ENOUGH_LEVEL;
-
-	public static string MP_EMPTY;
-
-	public static string HP_EMPTY;
-
-	public static string[] CHAR_ORDER;
-
-	public static string ZONE_HERE;
-
-	public static string[] DES_TASK;
-
-	public static string[] DIES;
-
-	public static string TASK_INPUT_CLASS;
-
-	public static string CREATE_TEAM;
-
-	public static string OUT_TEAM;
-
-	public static string TEAMLEADER;
-
-	public static string LOCK_TEAM;
-
-	public static string UNLOCK_TEAM;
-
-	public static string INPUT_TEAM;
-
-	public static string REFRESH;
-
-	public static string NOT_TEAM;
-
-	public static string EMPTY_INFO;
-
-	public static string NOT_TEAM_MAP;
-
-	public static string[] PKS;
-
-	public static string[] ACTIONS;
-
-	public static string[] SYNTHESIS;
-
-	public static string[] CLANS;
-
-	public static string[] CLANS_STANDFOR;
-
-	public static string[] CLAN_MENU;
-
-	public static string CLAN_SORTTYPE;
-
-	public static string[] TEAMLEADER_SELECT;
-
-	public static string[] CLANLEADER_SELECT;
-
-	public static string TEAMLEADER_CHANGE;
-
-	public static string MOVEOUT_ME;
-
-	public static string PT;
-
-	public static string ADDNEW;
-
-	public static string WEAPON_FAIL;
-
-	public static string CONFIRM_REMOVE_FRIEND;
-
-	public static string[] HELPPOTENTIAL1;
-
-	public static string[] HELPPOTENTIAL2;
-
-	public static string[] HELPPOTENTIAL3;
-
-	public static string[] HELPPOTENTIAL4;
-
-	public static string CLOSE_CURTAB;
-
-	public static string[] PUBLICCHAT;
-
-	public static string[] PARTYCHAT;
-
-	public static string[] GLOBALCHAT;
-
-	public static string[] CLANCHAT;
-
-	public static string BLOCK_GLOBAL_CHAT;
-
-	public static string BLOCK_PRIVATE_CHAT;
-
-	public static string SET_TYPE_CLAN;
-
-	public static string CLEAR_TYPE_CLAN;
-
-	public static string FIRED_CLAN;
-
-	public static string ALERT_PRIVATE_PASS_1;
-
-	public static string ALERT_PRIVATE_PASS_2;
-
-	public static string ALERT_PRIVATE_PASS_3;
-
-	public static string ALERT_PRIVATE_PASS_4;
-
-	public static string ALERT_MOVETO;
-
-	public static string ACTIVE_PROTECT_ACC;
-
-	public static string INPUT_PRIVATE_PASS;
-
-	public static string INPUT_PRIVATE_REPASS;
-
-	public static string INPUT_REG_NUMPHONE;
-
-	public static string NOT_INPUT_NUMPHONE;
-
-	public static string GETPASS_BY_NUMPHONE;
-
-	public static string CHANGE_PRIVATE_PASS;
-
-	public static string CANCEL_PRIVATE_PROTECT;
-
-	public static string OLD_PASS;
-
-	public static string NEW_PASS;
-
-	public static string LIST_FRIEND;
-
-	public static string LEARN_SKILL;
-
-	public static string INPUT_CLAN_TEXT;
-
-	public static string INPUT_CLAN_MONEY;
-
-	public static string INPUT_CLAN_CONTRIBUTE;
-
-	public static string INPUT_CARDTYPE_MONEY;
-
-	public static string INPUT_CARDSERI_TIME;
-
-	public static string INPUT_NUMSPLIT;
-
-	public static string CARD_MONEY;
-
-	public static string CARD_TYPE;
-
-	public static string CARD_SERI;
-
-	public static string CARD_TIME;
-
-	public static string BLOCK_MESSAGE;
-
-	public static string CHAT_ADMIN;
-
-	public static string[] ASSIGN_KEY;
-
-	public static string SENT_SUCCESS1;
-
-	public static string SENT_SUCCESS2;
-
-	public static string NOT_SENT_SUCCESS;
-
-	public static string SENT_UNSUCCESS;
-
-	public static string NOT_ENOUGH_XU;
-
-	public static string INVALID_NUMSPLIT;
-
-	public static string INVALID_NUM;
-
-	public static string CANCEL_PROTECT;
-
-	public static string SORT_BY_PRICE;
-
-	public static string SORT_BY_LEVEL;
-
-	public static string SORT_BY_NAME;
-
-	public static string SALE_INFO;
-
-	public static string SALENEED;
-
-	public static string SALETAX;
-
-	public static string SALE_ASK;
-
-	public static string BUY_ASK;
-
-	public static string SELLER;
-
-	public static string REMAIN;
-
-	public static string NEAR;
-
-	public static string DEADLINE;
-
-	public static string[] MENUSTANDS;
-
-	public static string SERVER_ALERT;
-
-	public static string GIOITHIEU;
-
-	public static string LATQUA;
-
-	public static string LUOTLATQUA;
-
-	public static string INVITETESTGT;
-
-	public static string MAX_OPTIONS;
-
-	public static string INVITE_THIS_PERSON;
-
-	public static string INVITE_ALL;
-
-	public static string INVITE_TO_CBT;
-
-	public static string INPUT_MEM_NAME;
-
-	public static string[][] CLAN_ITEM;
-	
-	public static string[][] CLAN_ITEM2;
-
-	public static string[] AUTO_TEXT;
-
-	public static string AUTO_TIP1;
-
-	public static string AUTO_TIP2;
-
-	public static string LIVE_TEXT;
-
-	public static string AHP_TEXT;
-
-	public static string AMP_TEXT;
-
-	public static string[] ALEVEL;
-
-	public static string ASKILL;
-
-	public static string AOPENACC;
-
-	public static string VITALITY;
-
-	public static string MON_NAME;
-
-	public static string[] LUYEN_THACH;
-
-	public static string ONLY_LUYENTHACH1;
-
-	public static string ONLY_LUYENTHACH2;
-
-	public static string ONLY_LUYENTHACH3;
-
-	public static string ONLY_LUYENTHACH4;
-
-	public static string ONLY_LUYENTHACH5;
-
-	public static string ONLY_LUYENTHACH6;
-
-	public static string NOT_ENOUGH_LUYENTHACH1;
-
-	public static string MAX_LUYENTHACH1;
-
-	public static string CAN_NOT_TINHLUYEN;
-
-	public static string NOT_ENOUGH_DICHCHUYEN;
-
-	public static string CAN_NOT_DICHCHUYEN;
-
-	public static string CAT_KEO;
-
-	public static string LEVEL_TINHLUYEN;
-
-	public static string MACHINE;
-
-	public static string POWER;
-
-	public static string CHO_KEO;
-
-	public static string MAX_TINHLUYEN;
-
-	public static string[] TUTINH;
-
-	public static string NEWPASS = string.Empty;
-
-	public static string INFO_SEND_SMS_RE;
-
-	public static string INFO_SEND_SMS_FOGETPASS;
-
-	public static string NOT_INPUT_PASS;
-
-	public static string control1 = string.Empty;
-
-	public static string control2 = string.Empty;
-
-	public static string SEND_TO;
-
-	public static string NEW_ACC_ARLET;
-
-	public static string NEW_PLAY;
-
-	public static string COUNTINUE_PLAY;
-
-	public static string CHANGE_ACC;
-
-	public static string SERVER;
-
-	public static string COUNTINUE;
-
-	public static string kiemduyet;
-
-	public static string kiemduyet_fulltime;
-
-	public static string UPDATE_LINKSV;
-
-	public static string tbi1;
-
-	public static string tbi2;
+    public sealed class __TabState
+    {
+        public int languageID;
+        public int Lang_VI;
+        public int Lang_EN;
+        public int Lang_CAM;
+        public string Throw_item;
+        public string Noti_ResizeScr;
+        public string small;
+        public string large;
+        public string CAN_NOT_LUYENNGOC;
+        public string CAN_NOT_GOTNGOC;
+        public string noti_reg;
+        public string noti_hiddenquest;
+        public string noti_aggressivepoint;
+        public string noti_cave;
+        public string noti_huntingwildbeast;
+        public string noti_upgrade;
+        public string noti_dailyquest;
+        public string noti_battlefield;
+        public string noti_sevenbeasts;
+        public string noti_luckycard;
+        public string xoataikhoan;
+        public string textxoa;
+        public string hoixoa;
+        public string HELP_GOTNGOC;
+        public string HELP_THAONGOC;
+        public string winRate;
+        public string Lucky_draw_Mymoney;
+        public string Lucky_draw_Numplayer;
+        public string refresh;
+        public string Lucky_draw;
+        public string Join_Now;
+        public string RANKED;
+        public string RANKED_MATCH;
+        public string PLAYER_INFO;
+        public string INPUT_ACC_FORGET;
+        public string ASK_ACC_CHANGE;
+        public string INFO;
+        public string NOT_INPUT_EMAIL;
+        public string EMAIL;
+        public string ABOUT;
+        public string TERM;
+        public string ASK_ACC_FORGET;
+        public string CHANGEPASS;
+        public string SCREEN1;
+        public string SCREEN2;
+        public string[][] tips;
+        public string PLEASEWAIT;
+        public string WAIT;
+        public string MENU;
+        public string NEED;
+        public string MOVETO;
+        public string LANGUAGE;
+        public string RMSGAME;
+        public string[] LANGUAGES;
+        public string[] LANGUAGES2;
+        public string SELECT_LANGUAGE;
+        public string CLOSE;
+        public string SOFT_KEY;
+        public string ANALOG_KEY;
+        public string CONTROL;
+        public string HIDE_TAB;
+        public string AUTO_FIRE;
+        public string UNMOVE;
+        public string STANDS;
+        public string BY;
+        public string LOCK;
+        public string UNLOCK;
+        public string SERI_NUM;
+        public string CARD_CODE;
+        public string ON;
+        public string OFF;
+        public string SOUND;
+        public string OPEN_LINK;
+        public string CHARGE;
+        public string ENABLE;
+        public string CONFIG;
+        public string DELETE;
+        public string VIEW;
+        public string CONTINUE;
+        public string NEW;
+        public string NEXTSTEP;
+        public string BAG_CODE;
+        public string CARD;
+        public string NEXT;
+        public string USE;
+        public string SORT;
+        public string THROW;
+        public string SPLIT;
+        public string SPLIT_ITEM_NAME;
+        public string YES;
+        public string GETOUT;
+        public string MOVEOUT;
+        public string GETOUTMONEY;
+        public string GETINMONEY;
+        public string SENDMONEY;
+        public string GETIN;
+        public string SALE;
+        public string SALES;
+        public string SALEALL;
+        public string PRICE;
+        public string BUY;
+        public string BUYS;
+        public string NO;
+        public string EXIT;
+        public string CHAT;
+        public string OK;
+        public string USERNAME;
+        public string PASSWORD;
+        public string REPASS;
+        public string USER;
+        public string PASS;
+        public string RE;
+        public string SAVE_INFO;
+        public string RESTART;
+        public string RESTART2;
+        public string REPASSWORD;
+        public string LOGIN1;
+        public string LOGIN2;
+        public string REMEMBER;
+        public string UNCHECK;
+        public string REGISTER;
+        public string FORGETPASS;
+        public string NEWREGISTER;
+        public string FORUM;
+        public string HIGH_GRAPHIC;
+        public string LOW_GRAPHIC;
+        public string NETWORK_SPEED;
+        public string NOT_INPUT_USERNAME;
+        public string NOT_SPEC_CHARACTER;
+        public string NOT_INPUT_PASS1;
+        public string NOT_INPUT_PASS2;
+        public string USERNAME_LENGHT;
+        public string WRONG_PASSWORD;
+        public string[] REGISTER_TEXT;
+        public string ASK_NETWORK;
+        public string ASK_REG_NUM;
+        public string private_message;
+        public string[] CLANPT_MESSAGE;
+        public string PROTECT;
+        public string UPPOINT;
+        public string UPPOINTS;
+        public string POTENIAL;
+        public string SKILL_PT;
+        public string ACCEPT;
+        public string CANCEL;
+        public string LIST;
+        public string TIME;
+        public string ACHIEVEMENT;
+        public string MAX;
+        public string PROPERTY;
+        public string CONNECTING;
+        public string REGISTERING;
+        public string LOGGING;
+        public string NOT_FINISH;
+        public string TIME_FINISH;
+        public string TEAMWORK;
+        public string SELECT;
+        public string UNSELECT;
+        public string CHOOSE_ITEM;
+        public string SHORCUT;
+        public string RESULT;
+        public string REVIEW;
+        public string Level;
+        public string level;
+        public string DOYOUWANTEXIT2;
+        public string NAME_CHANGE;
+        public string SERVER_MAINTENANCE;
+        public string NEWCHAR;
+        public string CHARNAME;
+        public string BE_FRIEND_WITH;
+        public string BE_FRIEND;
+        public string LOADING;
+        public string BACK;
+        public string REWARD;
+        public string LUCKY_GIFT;
+        public string BAG_EXPANDED;
+        public string PROTECT_FAR;
+        public string PROTECT_INJURE;
+        public string FOREVER;
+        public string NOUPGRADE;
+        public string NOTUPGRADE;
+        public string SPECUPGRADE;
+        public string UPGRADE;
+        public string UPGRADE_SUCCESS;
+        public string[] UPGRADE_CONDITION;
+        public string UPGRADE_FAIL;
+        public string SENDINGMSG;
+        public string SENTMSG;
+        public string NOSENDMSG;
+        public string XUINBAG;
+        public string BEGIN;
+        public string SELECTPEARL;
+        public string SELECT_ITEM_AND_PEARL;
+        public string PERCENT_SMALL;
+        public string SELECT_ITEM;
+        public string SELECTTRADE;
+        public string TRADEHELP;
+        public string CHANGE;
+        public string CELL;
+        public string CELLS;
+        public string[] KEY_QWERTY;
+        public string[] KEY_T9;
+        public string[][] HAIR_STYLE;
+        public string[] MENUME;
+        public string[] TITLECLOTHE;
+        public string[] TITLENON;
+        public string[] TITLEAO;
+        public string[] TITLEGANGTAY;
+        public string[] TITLEQUAN;
+        public string[] TITLEGIAY;
+        public string[] TITLEDAYCHUYEN;
+        public string[] TITLENHAN;
+        public string[] TITLENGOCBOI;
+        public string[] TITLEPHU;
+        public string[] TITLEWEAPON;
+        public string[] TITLESTACK;
+        public string[] TITLESTACKLOCK;
+        public string[] TITLEGROCERY;
+        public string[] TITLEGROCERYLOCK;
+        public string[] TITLEUPGRADE;
+        public string[] TITLESTAND;
+        public string[] TITLECONVERT;
+        public string[] TITLEUPPEARL;
+        public string[] TITLEBOX;
+        public string[] TITLEDELL;
+        public string[] TITLESTORE;
+        public string[] TITLEELITESHOP;
+        public string[] TITLECLANSTORE;
+        public string[] TITLESPLIT;
+        public string[] TITLETRADE;
+        public string[] TITLELUYENTHACH;
+        public string[] TITLELUYENTHU;
+        public string[] TITLELUYENAO;
+        public string[] TITLEKHAMNGOC;
+        public string[] TITLELUYENNGOC;
+        public string[] TITLEGIAODO;
+        public string[] TITLEGOTNGOC;
+        public string[] TITLETHAONGOC;
+        public string[] HELPCRYSTAL;
+        public string[] HELPUPGRADE;
+        public string[] HELPSPLIT;
+        public string[] HELPKHAMNGOC;
+        public string LOCK1;
+        public string CRYSTALOUT;
+        public string COINLOCKNEED;
+        public string GOLDNEED;
+        public string COINNEED;
+        public string PERCENT;
+        public string PERCENT1;
+        public string REMOVEVP;
+        public string ADDKEY;
+        public string ADD;
+        public string EXP;
+        public string CREATE;
+        public string LOCKED;
+        public string KILL;
+        public string KILLBOSS;
+        public string KILLBOSS1;
+        public string KILLBOSS2;
+        public string KILLBOSS3;
+        public string NOLOCK;
+        public string EXPIRES;
+        public string COIN_LOCK_SALE;
+        public string COIN_BUY;
+        public string COIN_BUY_CLAN;
+        public string COIN_LOCK_BUY;
+        public string GOLD_BUY;
+        public string GOLD_LOCK_BUY;
+        public string GOLD;
+        public string NO_CLAN;
+        public string CANNOTUP;
+        public string LEVELNEXT;
+        public string LEVELNOW;
+        public string LEVELMAX;
+        public string LEVELEDMAX;
+        public string LEVELNEED;
+        public string CLASSNEED;
+        public string[] TASK;
+        public string ME_TASK;
+        public string TASK_RECEIVE;
+        public string WHITE_PARTY;
+        public string BLACK_PARTY;
+        public string PHE3_PARTY;
+        public string NEUTRAL;
+        public string TEAM;
+        public string FINDTEAM;
+        public string PK_NOW;
+        public string[] FRIENDS;
+        public string NO_FRIEND;
+        public string CONFIRM_FRIEND;
+        public string FRIEND_ADDED;
+        public string YOU_ADD;
+        public string TO_LIST;
+        public string YOU_AND;
+        public string[] MENUGAMESCR;
+        public string[] SKILLTYPE;
+        public string[] NOPOINT;
+        public string[] inforMe;
+        public string NUMBER;
+        public string[] TITLE_CT;
+        public string[] inforMePoint;
+        public string ERRONUMBER;
+        public string[] MENUNEWCHAR;
+        public string[] MENUGENDER;
+        public string NAMEEXIST;
+        public string NAMEFALSE;
+        public string[] NAMEPOTENTIAL;
+        public string[] NAMEPOTENTIAL2;
+        public string YOU_KILLED;
+        public string YOU_WIN;
+        public string YOU_LOST;
+        public string TEST_END;
+        public string[] BOSS;
+        public string CUU_SAT;
+        public string POTENTIAL_POINT;
+        public string SKILL_POINT;
+        public string NOT_ENOUGH_MP;
+        public string ONLY_NO_LOCK;
+        public string ONLY_NO_EXPIRE;
+        public string ONLY_CRYSTAL;
+        public string ONLY_UPGRADE;
+        public string ONLY_CONVERT;
+        public string BODY_NOTUPGRADE;
+        public string BODY_MAXUPGRADE;
+        public string ONLY_BODY;
+        public string TRADE_FULL;
+        public string CRYSTAL_FULL;
+        public string NOT_ENOUGH_POINT;
+        public string NOT_INPUT_POINT;
+        public string NOT_INPUT_CARDINFO;
+        public string NOT_INPUT_CARDMONEY;
+        public string NOT_INPUT_CARDSERI;
+        public string NOT_INPUT_CARDTIME;
+        public string NOT_INPUT_NAME;
+        public string INPUT_POINT;
+        public string INPUT_COIN;
+        public string INPUT_QUANTITY;
+        public string INPUT_NICK;
+        public string XU;
+        public string YEN;
+        public string LUONG;
+        public string MOVETOBAG;
+        public string CLEAR_CLAN_TYPE;
+        public string MOVE_OUT_CLAN;
+        public string MOVE_OUT_CLAN1;
+        public string LOCKITEM;
+        public string CONFIRMSALEITEM;
+        public string[][] ITEMNAME;
+        public string[] SYS;
+        public string[] SYSITEM;
+        public string NOT_INPUT_COIN;
+        public string RECEIVE;
+        public string NOT_INPUT_QUANTITY;
+        public string NOT_SALE_UPGRADE;
+        public string NOT_ENOUGH_COIN_IN1;
+        public string NOT_ENOUGH_COIN_IN;
+        public string NOT_ENOUGH_COIN_OUT;
+        public string NOT_ENOUGH_QUANTITY;
+        public string[] TYPEUPPEARL;
+        public string[] TYPEUPGRADE;
+        public string[] TYPEKHAMNGOC;
+        public string MONTH;
+        public string WEEK;
+        public string DAY;
+        public string HOUR;
+        public string SECOND;
+        public string MINUTE;
+        public string MAX_FIGHT;
+        public string RANGE_ATTACK;
+        public string MANA_USE;
+        public string TIME_LOOP;
+        public string NOT_ENOUGH_UPPEARL;
+        public string BODY_ERROR;
+        public string NO_ONE;
+        public string LEVEL_ENOUGH;
+        public string UP_MAX;
+        public string CONFIRMUPPEARL;
+        public string NOT_ENOUGH_COIN_UPPEARL;
+        public string NOT_ENOUGH_GOLD_UPGRADE;
+        public string NOT_ENOUGH_COIN_UPGRADE;
+        public string PERCENT_BIG;
+        public string CONFIRMUPGRADE;
+        public string NOT_UPGRADE;
+        public string BAG_FULL;
+        public string CONFIRMSPLIT;
+        public string CONFIRMCONVERT;
+        public string INVITETRADE;
+        public string INVITECLAN;
+        public string PLEASECLAN;
+        public string INVITETEST;
+        public string INVITETESTDUN;
+        public string INVITEFRIEND;
+        public string INVITEPARTY;
+        public string PLEASE_PARTY;
+        public string CONVERT_OK;
+        public string[] GENDER;
+        public string ZONE;
+        public string POPULATION;
+        public string PARTY;
+        public string NOT_IN_PARTY;
+        public string COUNT;
+        public string[] CLAN;
+        public string[] CLANINFO;
+        public string[] CLAN_ACTIVITY;
+        public string NOT_IN_CLAN;
+        public string CLAN_BOX;
+        public string[][] TELEPORT;
+        public string[] BODY;
+        public string[] LINE;
+        public string[] KICKSYS;
+        public string[] CHARINGFO;
+        public string[] LOGINLABELS;
+        public string SKILL_FAIL;
+        public string WEAPON_EMPTY;
+        public string ITEM_LOCK;
+        public string ITEM_SELL;
+        public string MONEY_SELL;
+        public string MONEY_SELL2;
+        public string EFF_REMOVE;
+        public string NOT_ENOUGH_LEVEL;
+        public string MP_EMPTY;
+        public string HP_EMPTY;
+        public string[] CHAR_ORDER;
+        public string ZONE_HERE;
+        public string[] DES_TASK;
+        public string[] DIES;
+        public string TASK_INPUT_CLASS;
+        public string CREATE_TEAM;
+        public string OUT_TEAM;
+        public string TEAMLEADER;
+        public string LOCK_TEAM;
+        public string UNLOCK_TEAM;
+        public string INPUT_TEAM;
+        public string REFRESH;
+        public string NOT_TEAM;
+        public string EMPTY_INFO;
+        public string NOT_TEAM_MAP;
+        public string[] PKS;
+        public string[] ACTIONS;
+        public string[] SYNTHESIS;
+        public string[] CLANS;
+        public string[] CLANS_STANDFOR;
+        public string[] CLAN_MENU;
+        public string CLAN_SORTTYPE;
+        public string[] TEAMLEADER_SELECT;
+        public string[] CLANLEADER_SELECT;
+        public string TEAMLEADER_CHANGE;
+        public string MOVEOUT_ME;
+        public string PT;
+        public string ADDNEW;
+        public string WEAPON_FAIL;
+        public string CONFIRM_REMOVE_FRIEND;
+        public string[] HELPPOTENTIAL1;
+        public string[] HELPPOTENTIAL2;
+        public string[] HELPPOTENTIAL3;
+        public string[] HELPPOTENTIAL4;
+        public string CLOSE_CURTAB;
+        public string[] PUBLICCHAT;
+        public string[] PARTYCHAT;
+        public string[] GLOBALCHAT;
+        public string[] CLANCHAT;
+        public string BLOCK_GLOBAL_CHAT;
+        public string BLOCK_PRIVATE_CHAT;
+        public string SET_TYPE_CLAN;
+        public string CLEAR_TYPE_CLAN;
+        public string FIRED_CLAN;
+        public string ALERT_PRIVATE_PASS_1;
+        public string ALERT_PRIVATE_PASS_2;
+        public string ALERT_PRIVATE_PASS_3;
+        public string ALERT_PRIVATE_PASS_4;
+        public string ALERT_MOVETO;
+        public string ACTIVE_PROTECT_ACC;
+        public string INPUT_PRIVATE_PASS;
+        public string INPUT_PRIVATE_REPASS;
+        public string INPUT_REG_NUMPHONE;
+        public string NOT_INPUT_NUMPHONE;
+        public string GETPASS_BY_NUMPHONE;
+        public string CHANGE_PRIVATE_PASS;
+        public string CANCEL_PRIVATE_PROTECT;
+        public string OLD_PASS;
+        public string NEW_PASS;
+        public string LIST_FRIEND;
+        public string LEARN_SKILL;
+        public string INPUT_CLAN_TEXT;
+        public string INPUT_CLAN_MONEY;
+        public string INPUT_CLAN_CONTRIBUTE;
+        public string INPUT_CARDTYPE_MONEY;
+        public string INPUT_CARDSERI_TIME;
+        public string INPUT_NUMSPLIT;
+        public string CARD_MONEY;
+        public string CARD_TYPE;
+        public string CARD_SERI;
+        public string CARD_TIME;
+        public string BLOCK_MESSAGE;
+        public string CHAT_ADMIN;
+        public string[] ASSIGN_KEY;
+        public string SENT_SUCCESS1;
+        public string SENT_SUCCESS2;
+        public string NOT_SENT_SUCCESS;
+        public string SENT_UNSUCCESS;
+        public string NOT_ENOUGH_XU;
+        public string INVALID_NUMSPLIT;
+        public string INVALID_NUM;
+        public string CANCEL_PROTECT;
+        public string SORT_BY_PRICE;
+        public string SORT_BY_LEVEL;
+        public string SORT_BY_NAME;
+        public string SALE_INFO;
+        public string SALENEED;
+        public string SALETAX;
+        public string SALE_ASK;
+        public string BUY_ASK;
+        public string SELLER;
+        public string REMAIN;
+        public string NEAR;
+        public string DEADLINE;
+        public string[] MENUSTANDS;
+        public string SERVER_ALERT;
+        public string GIOITHIEU;
+        public string LATQUA;
+        public string LUOTLATQUA;
+        public string INVITETESTGT;
+        public string MAX_OPTIONS;
+        public string INVITE_THIS_PERSON;
+        public string INVITE_ALL;
+        public string INVITE_TO_CBT;
+        public string INPUT_MEM_NAME;
+        public string[][] CLAN_ITEM;
+        public string[][] CLAN_ITEM2;
+        public string[] AUTO_TEXT;
+        public string AUTO_TIP1;
+        public string AUTO_TIP2;
+        public string LIVE_TEXT;
+        public string AHP_TEXT;
+        public string AMP_TEXT;
+        public string[] ALEVEL;
+        public string ASKILL;
+        public string AOPENACC;
+        public string VITALITY;
+        public string MON_NAME;
+        public string[] LUYEN_THACH;
+        public string ONLY_LUYENTHACH1;
+        public string ONLY_LUYENTHACH2;
+        public string ONLY_LUYENTHACH3;
+        public string ONLY_LUYENTHACH4;
+        public string ONLY_LUYENTHACH5;
+        public string ONLY_LUYENTHACH6;
+        public string NOT_ENOUGH_LUYENTHACH1;
+        public string MAX_LUYENTHACH1;
+        public string CAN_NOT_TINHLUYEN;
+        public string NOT_ENOUGH_DICHCHUYEN;
+        public string CAN_NOT_DICHCHUYEN;
+        public string CAT_KEO;
+        public string LEVEL_TINHLUYEN;
+        public string MACHINE;
+        public string POWER;
+        public string CHO_KEO;
+        public string MAX_TINHLUYEN;
+        public string[] TUTINH;
+        public string NEWPASS;
+        public string INFO_SEND_SMS_RE;
+        public string INFO_SEND_SMS_FOGETPASS;
+        public string NOT_INPUT_PASS;
+        public string control1;
+        public string control2;
+        public string SEND_TO;
+        public string NEW_ACC_ARLET;
+        public string NEW_PLAY;
+        public string COUNTINUE_PLAY;
+        public string CHANGE_ACC;
+        public string SERVER;
+        public string COUNTINUE;
+        public string kiemduyet;
+        public string kiemduyet_fulltime;
+        public string UPDATE_LINKSV;
+        public string tbi1;
+        public string tbi2;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.Lang_EN = 1;
+        s.Lang_CAM = 2;
+        s.NEWPASS = string.Empty;
+        s.control1 = string.Empty;
+        s.control2 = string.Empty;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_mResources;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_mResources = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref int languageID => ref _S.languageID;
+    public static ref int Lang_VI => ref _S.Lang_VI;
+    public static ref int Lang_EN => ref _S.Lang_EN;
+    public static ref int Lang_CAM => ref _S.Lang_CAM;
+    public static ref string Throw_item => ref _S.Throw_item;
+    public static ref string Noti_ResizeScr => ref _S.Noti_ResizeScr;
+    public static ref string small => ref _S.small;
+    public static ref string large => ref _S.large;
+    public static ref string CAN_NOT_LUYENNGOC => ref _S.CAN_NOT_LUYENNGOC;
+    public static ref string CAN_NOT_GOTNGOC => ref _S.CAN_NOT_GOTNGOC;
+    public static ref string noti_reg => ref _S.noti_reg;
+    public static ref string noti_hiddenquest => ref _S.noti_hiddenquest;
+    public static ref string noti_aggressivepoint => ref _S.noti_aggressivepoint;
+    public static ref string noti_cave => ref _S.noti_cave;
+    public static ref string noti_huntingwildbeast => ref _S.noti_huntingwildbeast;
+    public static ref string noti_upgrade => ref _S.noti_upgrade;
+    public static ref string noti_dailyquest => ref _S.noti_dailyquest;
+    public static ref string noti_battlefield => ref _S.noti_battlefield;
+    public static ref string noti_sevenbeasts => ref _S.noti_sevenbeasts;
+    public static ref string noti_luckycard => ref _S.noti_luckycard;
+    public static ref string xoataikhoan => ref _S.xoataikhoan;
+    public static ref string textxoa => ref _S.textxoa;
+    public static ref string hoixoa => ref _S.hoixoa;
+    public static ref string HELP_GOTNGOC => ref _S.HELP_GOTNGOC;
+    public static ref string HELP_THAONGOC => ref _S.HELP_THAONGOC;
+    public static ref string winRate => ref _S.winRate;
+    public static ref string Lucky_draw_Mymoney => ref _S.Lucky_draw_Mymoney;
+    public static ref string Lucky_draw_Numplayer => ref _S.Lucky_draw_Numplayer;
+    public static ref string refresh => ref _S.refresh;
+    public static ref string Lucky_draw => ref _S.Lucky_draw;
+    public static ref string Join_Now => ref _S.Join_Now;
+    public static ref string RANKED => ref _S.RANKED;
+    public static ref string RANKED_MATCH => ref _S.RANKED_MATCH;
+    public static ref string PLAYER_INFO => ref _S.PLAYER_INFO;
+    public static ref string INPUT_ACC_FORGET => ref _S.INPUT_ACC_FORGET;
+    public static ref string ASK_ACC_CHANGE => ref _S.ASK_ACC_CHANGE;
+    public static ref string INFO => ref _S.INFO;
+    public static ref string NOT_INPUT_EMAIL => ref _S.NOT_INPUT_EMAIL;
+    public static ref string EMAIL => ref _S.EMAIL;
+    public static ref string ABOUT => ref _S.ABOUT;
+    public static ref string TERM => ref _S.TERM;
+    public static ref string ASK_ACC_FORGET => ref _S.ASK_ACC_FORGET;
+    public static ref string CHANGEPASS => ref _S.CHANGEPASS;
+    public static ref string SCREEN1 => ref _S.SCREEN1;
+    public static ref string SCREEN2 => ref _S.SCREEN2;
+    public static ref string[][] tips => ref _S.tips;
+    public static ref string PLEASEWAIT => ref _S.PLEASEWAIT;
+    public static ref string WAIT => ref _S.WAIT;
+    public static ref string MENU => ref _S.MENU;
+    public static ref string NEED => ref _S.NEED;
+    public static ref string MOVETO => ref _S.MOVETO;
+    public static ref string LANGUAGE => ref _S.LANGUAGE;
+    public static ref string RMSGAME => ref _S.RMSGAME;
+    public static ref string[] LANGUAGES => ref _S.LANGUAGES;
+    public static ref string[] LANGUAGES2 => ref _S.LANGUAGES2;
+    public static ref string SELECT_LANGUAGE => ref _S.SELECT_LANGUAGE;
+    public static ref string CLOSE => ref _S.CLOSE;
+    public static ref string SOFT_KEY => ref _S.SOFT_KEY;
+    public static ref string ANALOG_KEY => ref _S.ANALOG_KEY;
+    public static ref string CONTROL => ref _S.CONTROL;
+    public static ref string HIDE_TAB => ref _S.HIDE_TAB;
+    public static ref string AUTO_FIRE => ref _S.AUTO_FIRE;
+    public static ref string UNMOVE => ref _S.UNMOVE;
+    public static ref string STANDS => ref _S.STANDS;
+    public static ref string BY => ref _S.BY;
+    public static ref string LOCK => ref _S.LOCK;
+    public static ref string UNLOCK => ref _S.UNLOCK;
+    public static ref string SERI_NUM => ref _S.SERI_NUM;
+    public static ref string CARD_CODE => ref _S.CARD_CODE;
+    public static ref string ON => ref _S.ON;
+    public static ref string OFF => ref _S.OFF;
+    public static ref string SOUND => ref _S.SOUND;
+    public static ref string OPEN_LINK => ref _S.OPEN_LINK;
+    public static ref string CHARGE => ref _S.CHARGE;
+    public static ref string ENABLE => ref _S.ENABLE;
+    public static ref string CONFIG => ref _S.CONFIG;
+    public static ref string DELETE => ref _S.DELETE;
+    public static ref string VIEW => ref _S.VIEW;
+    public static ref string CONTINUE => ref _S.CONTINUE;
+    public static ref string NEW => ref _S.NEW;
+    public static ref string NEXTSTEP => ref _S.NEXTSTEP;
+    public static ref string BAG_CODE => ref _S.BAG_CODE;
+    public static ref string CARD => ref _S.CARD;
+    public static ref string NEXT => ref _S.NEXT;
+    public static ref string USE => ref _S.USE;
+    public static ref string SORT => ref _S.SORT;
+    public static ref string THROW => ref _S.THROW;
+    public static ref string SPLIT => ref _S.SPLIT;
+    public static ref string SPLIT_ITEM_NAME => ref _S.SPLIT_ITEM_NAME;
+    public static ref string YES => ref _S.YES;
+    public static ref string GETOUT => ref _S.GETOUT;
+    public static ref string MOVEOUT => ref _S.MOVEOUT;
+    public static ref string GETOUTMONEY => ref _S.GETOUTMONEY;
+    public static ref string GETINMONEY => ref _S.GETINMONEY;
+    public static ref string SENDMONEY => ref _S.SENDMONEY;
+    public static ref string GETIN => ref _S.GETIN;
+    public static ref string SALE => ref _S.SALE;
+    public static ref string SALES => ref _S.SALES;
+    public static ref string SALEALL => ref _S.SALEALL;
+    public static ref string PRICE => ref _S.PRICE;
+    public static ref string BUY => ref _S.BUY;
+    public static ref string BUYS => ref _S.BUYS;
+    public static ref string NO => ref _S.NO;
+    public static ref string EXIT => ref _S.EXIT;
+    public static ref string CHAT => ref _S.CHAT;
+    public static ref string OK => ref _S.OK;
+    public static ref string USERNAME => ref _S.USERNAME;
+    public static ref string PASSWORD => ref _S.PASSWORD;
+    public static ref string REPASS => ref _S.REPASS;
+    public static ref string USER => ref _S.USER;
+    public static ref string PASS => ref _S.PASS;
+    public static ref string RE => ref _S.RE;
+    public static ref string SAVE_INFO => ref _S.SAVE_INFO;
+    public static ref string RESTART => ref _S.RESTART;
+    public static ref string RESTART2 => ref _S.RESTART2;
+    public static ref string REPASSWORD => ref _S.REPASSWORD;
+    public static ref string LOGIN1 => ref _S.LOGIN1;
+    public static ref string LOGIN2 => ref _S.LOGIN2;
+    public static ref string REMEMBER => ref _S.REMEMBER;
+    public static ref string UNCHECK => ref _S.UNCHECK;
+    public static ref string REGISTER => ref _S.REGISTER;
+    public static ref string FORGETPASS => ref _S.FORGETPASS;
+    public static ref string NEWREGISTER => ref _S.NEWREGISTER;
+    public static ref string FORUM => ref _S.FORUM;
+    public static ref string HIGH_GRAPHIC => ref _S.HIGH_GRAPHIC;
+    public static ref string LOW_GRAPHIC => ref _S.LOW_GRAPHIC;
+    public static ref string NETWORK_SPEED => ref _S.NETWORK_SPEED;
+    public static ref string NOT_INPUT_USERNAME => ref _S.NOT_INPUT_USERNAME;
+    public static ref string NOT_SPEC_CHARACTER => ref _S.NOT_SPEC_CHARACTER;
+    public static ref string NOT_INPUT_PASS1 => ref _S.NOT_INPUT_PASS1;
+    public static ref string NOT_INPUT_PASS2 => ref _S.NOT_INPUT_PASS2;
+    public static ref string USERNAME_LENGHT => ref _S.USERNAME_LENGHT;
+    public static ref string WRONG_PASSWORD => ref _S.WRONG_PASSWORD;
+    public static ref string[] REGISTER_TEXT => ref _S.REGISTER_TEXT;
+    public static ref string ASK_NETWORK => ref _S.ASK_NETWORK;
+    public static ref string ASK_REG_NUM => ref _S.ASK_REG_NUM;
+    public static ref string private_message => ref _S.private_message;
+    public static ref string[] CLANPT_MESSAGE => ref _S.CLANPT_MESSAGE;
+    public static ref string PROTECT => ref _S.PROTECT;
+    public static ref string UPPOINT => ref _S.UPPOINT;
+    public static ref string UPPOINTS => ref _S.UPPOINTS;
+    public static ref string POTENIAL => ref _S.POTENIAL;
+    public static ref string SKILL_PT => ref _S.SKILL_PT;
+    public static ref string ACCEPT => ref _S.ACCEPT;
+    public static ref string CANCEL => ref _S.CANCEL;
+    public static ref string LIST => ref _S.LIST;
+    public static ref string TIME => ref _S.TIME;
+    public static ref string ACHIEVEMENT => ref _S.ACHIEVEMENT;
+    public static ref string MAX => ref _S.MAX;
+    public static ref string PROPERTY => ref _S.PROPERTY;
+    public static ref string CONNECTING => ref _S.CONNECTING;
+    public static ref string REGISTERING => ref _S.REGISTERING;
+    public static ref string LOGGING => ref _S.LOGGING;
+    public static ref string NOT_FINISH => ref _S.NOT_FINISH;
+    public static ref string TIME_FINISH => ref _S.TIME_FINISH;
+    public static ref string TEAMWORK => ref _S.TEAMWORK;
+    public static ref string SELECT => ref _S.SELECT;
+    public static ref string UNSELECT => ref _S.UNSELECT;
+    public static ref string CHOOSE_ITEM => ref _S.CHOOSE_ITEM;
+    public static ref string SHORCUT => ref _S.SHORCUT;
+    public static ref string RESULT => ref _S.RESULT;
+    public static ref string REVIEW => ref _S.REVIEW;
+    public static ref string Level => ref _S.Level;
+    public static ref string level => ref _S.level;
+    public static ref string DOYOUWANTEXIT2 => ref _S.DOYOUWANTEXIT2;
+    public static ref string NAME_CHANGE => ref _S.NAME_CHANGE;
+    public static ref string SERVER_MAINTENANCE => ref _S.SERVER_MAINTENANCE;
+    public static ref string NEWCHAR => ref _S.NEWCHAR;
+    public static ref string CHARNAME => ref _S.CHARNAME;
+    public static ref string BE_FRIEND_WITH => ref _S.BE_FRIEND_WITH;
+    public static ref string BE_FRIEND => ref _S.BE_FRIEND;
+    public static ref string LOADING => ref _S.LOADING;
+    public static ref string BACK => ref _S.BACK;
+    public static ref string REWARD => ref _S.REWARD;
+    public static ref string LUCKY_GIFT => ref _S.LUCKY_GIFT;
+    public static ref string BAG_EXPANDED => ref _S.BAG_EXPANDED;
+    public static ref string PROTECT_FAR => ref _S.PROTECT_FAR;
+    public static ref string PROTECT_INJURE => ref _S.PROTECT_INJURE;
+    public static ref string FOREVER => ref _S.FOREVER;
+    public static ref string NOUPGRADE => ref _S.NOUPGRADE;
+    public static ref string NOTUPGRADE => ref _S.NOTUPGRADE;
+    public static ref string SPECUPGRADE => ref _S.SPECUPGRADE;
+    public static ref string UPGRADE => ref _S.UPGRADE;
+    public static ref string UPGRADE_SUCCESS => ref _S.UPGRADE_SUCCESS;
+    public static ref string[] UPGRADE_CONDITION => ref _S.UPGRADE_CONDITION;
+    public static ref string UPGRADE_FAIL => ref _S.UPGRADE_FAIL;
+    public static ref string SENDINGMSG => ref _S.SENDINGMSG;
+    public static ref string SENTMSG => ref _S.SENTMSG;
+    public static ref string NOSENDMSG => ref _S.NOSENDMSG;
+    public static ref string XUINBAG => ref _S.XUINBAG;
+    public static ref string BEGIN => ref _S.BEGIN;
+    public static ref string SELECTPEARL => ref _S.SELECTPEARL;
+    public static ref string SELECT_ITEM_AND_PEARL => ref _S.SELECT_ITEM_AND_PEARL;
+    public static ref string PERCENT_SMALL => ref _S.PERCENT_SMALL;
+    public static ref string SELECT_ITEM => ref _S.SELECT_ITEM;
+    public static ref string SELECTTRADE => ref _S.SELECTTRADE;
+    public static ref string TRADEHELP => ref _S.TRADEHELP;
+    public static ref string CHANGE => ref _S.CHANGE;
+    public static ref string CELL => ref _S.CELL;
+    public static ref string CELLS => ref _S.CELLS;
+    public static ref string[] KEY_QWERTY => ref _S.KEY_QWERTY;
+    public static ref string[] KEY_T9 => ref _S.KEY_T9;
+    public static ref string[][] HAIR_STYLE => ref _S.HAIR_STYLE;
+    public static ref string[] MENUME => ref _S.MENUME;
+    public static ref string[] TITLECLOTHE => ref _S.TITLECLOTHE;
+    public static ref string[] TITLENON => ref _S.TITLENON;
+    public static ref string[] TITLEAO => ref _S.TITLEAO;
+    public static ref string[] TITLEGANGTAY => ref _S.TITLEGANGTAY;
+    public static ref string[] TITLEQUAN => ref _S.TITLEQUAN;
+    public static ref string[] TITLEGIAY => ref _S.TITLEGIAY;
+    public static ref string[] TITLEDAYCHUYEN => ref _S.TITLEDAYCHUYEN;
+    public static ref string[] TITLENHAN => ref _S.TITLENHAN;
+    public static ref string[] TITLENGOCBOI => ref _S.TITLENGOCBOI;
+    public static ref string[] TITLEPHU => ref _S.TITLEPHU;
+    public static ref string[] TITLEWEAPON => ref _S.TITLEWEAPON;
+    public static ref string[] TITLESTACK => ref _S.TITLESTACK;
+    public static ref string[] TITLESTACKLOCK => ref _S.TITLESTACKLOCK;
+    public static ref string[] TITLEGROCERY => ref _S.TITLEGROCERY;
+    public static ref string[] TITLEGROCERYLOCK => ref _S.TITLEGROCERYLOCK;
+    public static ref string[] TITLEUPGRADE => ref _S.TITLEUPGRADE;
+    public static ref string[] TITLESTAND => ref _S.TITLESTAND;
+    public static ref string[] TITLECONVERT => ref _S.TITLECONVERT;
+    public static ref string[] TITLEUPPEARL => ref _S.TITLEUPPEARL;
+    public static ref string[] TITLEBOX => ref _S.TITLEBOX;
+    public static ref string[] TITLEDELL => ref _S.TITLEDELL;
+    public static ref string[] TITLESTORE => ref _S.TITLESTORE;
+    public static ref string[] TITLEELITESHOP => ref _S.TITLEELITESHOP;
+    public static ref string[] TITLECLANSTORE => ref _S.TITLECLANSTORE;
+    public static ref string[] TITLESPLIT => ref _S.TITLESPLIT;
+    public static ref string[] TITLETRADE => ref _S.TITLETRADE;
+    public static ref string[] TITLELUYENTHACH => ref _S.TITLELUYENTHACH;
+    public static ref string[] TITLELUYENTHU => ref _S.TITLELUYENTHU;
+    public static ref string[] TITLELUYENAO => ref _S.TITLELUYENAO;
+    public static ref string[] TITLEKHAMNGOC => ref _S.TITLEKHAMNGOC;
+    public static ref string[] TITLELUYENNGOC => ref _S.TITLELUYENNGOC;
+    public static ref string[] TITLEGIAODO => ref _S.TITLEGIAODO;
+    public static ref string[] TITLEGOTNGOC => ref _S.TITLEGOTNGOC;
+    public static ref string[] TITLETHAONGOC => ref _S.TITLETHAONGOC;
+    public static ref string[] HELPCRYSTAL => ref _S.HELPCRYSTAL;
+    public static ref string[] HELPUPGRADE => ref _S.HELPUPGRADE;
+    public static ref string[] HELPSPLIT => ref _S.HELPSPLIT;
+    public static ref string[] HELPKHAMNGOC => ref _S.HELPKHAMNGOC;
+    public static ref string LOCK1 => ref _S.LOCK1;
+    public static ref string CRYSTALOUT => ref _S.CRYSTALOUT;
+    public static ref string COINLOCKNEED => ref _S.COINLOCKNEED;
+    public static ref string GOLDNEED => ref _S.GOLDNEED;
+    public static ref string COINNEED => ref _S.COINNEED;
+    public static ref string PERCENT => ref _S.PERCENT;
+    public static ref string PERCENT1 => ref _S.PERCENT1;
+    public static ref string REMOVEVP => ref _S.REMOVEVP;
+    public static ref string ADDKEY => ref _S.ADDKEY;
+    public static ref string ADD => ref _S.ADD;
+    public static ref string EXP => ref _S.EXP;
+    public static ref string CREATE => ref _S.CREATE;
+    public static ref string LOCKED => ref _S.LOCKED;
+    public static ref string KILL => ref _S.KILL;
+    public static ref string KILLBOSS => ref _S.KILLBOSS;
+    public static ref string KILLBOSS1 => ref _S.KILLBOSS1;
+    public static ref string KILLBOSS2 => ref _S.KILLBOSS2;
+    public static ref string KILLBOSS3 => ref _S.KILLBOSS3;
+    public static ref string NOLOCK => ref _S.NOLOCK;
+    public static ref string EXPIRES => ref _S.EXPIRES;
+    public static ref string COIN_LOCK_SALE => ref _S.COIN_LOCK_SALE;
+    public static ref string COIN_BUY => ref _S.COIN_BUY;
+    public static ref string COIN_BUY_CLAN => ref _S.COIN_BUY_CLAN;
+    public static ref string COIN_LOCK_BUY => ref _S.COIN_LOCK_BUY;
+    public static ref string GOLD_BUY => ref _S.GOLD_BUY;
+    public static ref string GOLD_LOCK_BUY => ref _S.GOLD_LOCK_BUY;
+    public static ref string GOLD => ref _S.GOLD;
+    public static ref string NO_CLAN => ref _S.NO_CLAN;
+    public static ref string CANNOTUP => ref _S.CANNOTUP;
+    public static ref string LEVELNEXT => ref _S.LEVELNEXT;
+    public static ref string LEVELNOW => ref _S.LEVELNOW;
+    public static ref string LEVELMAX => ref _S.LEVELMAX;
+    public static ref string LEVELEDMAX => ref _S.LEVELEDMAX;
+    public static ref string LEVELNEED => ref _S.LEVELNEED;
+    public static ref string CLASSNEED => ref _S.CLASSNEED;
+    public static ref string[] TASK => ref _S.TASK;
+    public static ref string ME_TASK => ref _S.ME_TASK;
+    public static ref string TASK_RECEIVE => ref _S.TASK_RECEIVE;
+    public static ref string WHITE_PARTY => ref _S.WHITE_PARTY;
+    public static ref string BLACK_PARTY => ref _S.BLACK_PARTY;
+    public static ref string PHE3_PARTY => ref _S.PHE3_PARTY;
+    public static ref string NEUTRAL => ref _S.NEUTRAL;
+    public static ref string TEAM => ref _S.TEAM;
+    public static ref string FINDTEAM => ref _S.FINDTEAM;
+    public static ref string PK_NOW => ref _S.PK_NOW;
+    public static ref string[] FRIENDS => ref _S.FRIENDS;
+    public static ref string NO_FRIEND => ref _S.NO_FRIEND;
+    public static ref string CONFIRM_FRIEND => ref _S.CONFIRM_FRIEND;
+    public static ref string FRIEND_ADDED => ref _S.FRIEND_ADDED;
+    public static ref string YOU_ADD => ref _S.YOU_ADD;
+    public static ref string TO_LIST => ref _S.TO_LIST;
+    public static ref string YOU_AND => ref _S.YOU_AND;
+    public static ref string[] MENUGAMESCR => ref _S.MENUGAMESCR;
+    public static ref string[] SKILLTYPE => ref _S.SKILLTYPE;
+    public static ref string[] NOPOINT => ref _S.NOPOINT;
+    public static ref string[] inforMe => ref _S.inforMe;
+    public static ref string NUMBER => ref _S.NUMBER;
+    public static ref string[] TITLE_CT => ref _S.TITLE_CT;
+    public static ref string[] inforMePoint => ref _S.inforMePoint;
+    public static ref string ERRONUMBER => ref _S.ERRONUMBER;
+    public static ref string[] MENUNEWCHAR => ref _S.MENUNEWCHAR;
+    public static ref string[] MENUGENDER => ref _S.MENUGENDER;
+    public static ref string NAMEEXIST => ref _S.NAMEEXIST;
+    public static ref string NAMEFALSE => ref _S.NAMEFALSE;
+    public static ref string[] NAMEPOTENTIAL => ref _S.NAMEPOTENTIAL;
+    public static ref string[] NAMEPOTENTIAL2 => ref _S.NAMEPOTENTIAL2;
+    public static ref string YOU_KILLED => ref _S.YOU_KILLED;
+    public static ref string YOU_WIN => ref _S.YOU_WIN;
+    public static ref string YOU_LOST => ref _S.YOU_LOST;
+    public static ref string TEST_END => ref _S.TEST_END;
+    public static ref string[] BOSS => ref _S.BOSS;
+    public static ref string CUU_SAT => ref _S.CUU_SAT;
+    public static ref string POTENTIAL_POINT => ref _S.POTENTIAL_POINT;
+    public static ref string SKILL_POINT => ref _S.SKILL_POINT;
+    public static ref string NOT_ENOUGH_MP => ref _S.NOT_ENOUGH_MP;
+    public static ref string ONLY_NO_LOCK => ref _S.ONLY_NO_LOCK;
+    public static ref string ONLY_NO_EXPIRE => ref _S.ONLY_NO_EXPIRE;
+    public static ref string ONLY_CRYSTAL => ref _S.ONLY_CRYSTAL;
+    public static ref string ONLY_UPGRADE => ref _S.ONLY_UPGRADE;
+    public static ref string ONLY_CONVERT => ref _S.ONLY_CONVERT;
+    public static ref string BODY_NOTUPGRADE => ref _S.BODY_NOTUPGRADE;
+    public static ref string BODY_MAXUPGRADE => ref _S.BODY_MAXUPGRADE;
+    public static ref string ONLY_BODY => ref _S.ONLY_BODY;
+    public static ref string TRADE_FULL => ref _S.TRADE_FULL;
+    public static ref string CRYSTAL_FULL => ref _S.CRYSTAL_FULL;
+    public static ref string NOT_ENOUGH_POINT => ref _S.NOT_ENOUGH_POINT;
+    public static ref string NOT_INPUT_POINT => ref _S.NOT_INPUT_POINT;
+    public static ref string NOT_INPUT_CARDINFO => ref _S.NOT_INPUT_CARDINFO;
+    public static ref string NOT_INPUT_CARDMONEY => ref _S.NOT_INPUT_CARDMONEY;
+    public static ref string NOT_INPUT_CARDSERI => ref _S.NOT_INPUT_CARDSERI;
+    public static ref string NOT_INPUT_CARDTIME => ref _S.NOT_INPUT_CARDTIME;
+    public static ref string NOT_INPUT_NAME => ref _S.NOT_INPUT_NAME;
+    public static ref string INPUT_POINT => ref _S.INPUT_POINT;
+    public static ref string INPUT_COIN => ref _S.INPUT_COIN;
+    public static ref string INPUT_QUANTITY => ref _S.INPUT_QUANTITY;
+    public static ref string INPUT_NICK => ref _S.INPUT_NICK;
+    public static ref string XU => ref _S.XU;
+    public static ref string YEN => ref _S.YEN;
+    public static ref string LUONG => ref _S.LUONG;
+    public static ref string MOVETOBAG => ref _S.MOVETOBAG;
+    public static ref string CLEAR_CLAN_TYPE => ref _S.CLEAR_CLAN_TYPE;
+    public static ref string MOVE_OUT_CLAN => ref _S.MOVE_OUT_CLAN;
+    public static ref string MOVE_OUT_CLAN1 => ref _S.MOVE_OUT_CLAN1;
+    public static ref string LOCKITEM => ref _S.LOCKITEM;
+    public static ref string CONFIRMSALEITEM => ref _S.CONFIRMSALEITEM;
+    public static ref string[][] ITEMNAME => ref _S.ITEMNAME;
+    public static ref string[] SYS => ref _S.SYS;
+    public static ref string[] SYSITEM => ref _S.SYSITEM;
+    public static ref string NOT_INPUT_COIN => ref _S.NOT_INPUT_COIN;
+    public static ref string RECEIVE => ref _S.RECEIVE;
+    public static ref string NOT_INPUT_QUANTITY => ref _S.NOT_INPUT_QUANTITY;
+    public static ref string NOT_SALE_UPGRADE => ref _S.NOT_SALE_UPGRADE;
+    public static ref string NOT_ENOUGH_COIN_IN1 => ref _S.NOT_ENOUGH_COIN_IN1;
+    public static ref string NOT_ENOUGH_COIN_IN => ref _S.NOT_ENOUGH_COIN_IN;
+    public static ref string NOT_ENOUGH_COIN_OUT => ref _S.NOT_ENOUGH_COIN_OUT;
+    public static ref string NOT_ENOUGH_QUANTITY => ref _S.NOT_ENOUGH_QUANTITY;
+    public static ref string[] TYPEUPPEARL => ref _S.TYPEUPPEARL;
+    public static ref string[] TYPEUPGRADE => ref _S.TYPEUPGRADE;
+    public static ref string[] TYPEKHAMNGOC => ref _S.TYPEKHAMNGOC;
+    public static ref string MONTH => ref _S.MONTH;
+    public static ref string WEEK => ref _S.WEEK;
+    public static ref string DAY => ref _S.DAY;
+    public static ref string HOUR => ref _S.HOUR;
+    public static ref string SECOND => ref _S.SECOND;
+    public static ref string MINUTE => ref _S.MINUTE;
+    public static ref string MAX_FIGHT => ref _S.MAX_FIGHT;
+    public static ref string RANGE_ATTACK => ref _S.RANGE_ATTACK;
+    public static ref string MANA_USE => ref _S.MANA_USE;
+    public static ref string TIME_LOOP => ref _S.TIME_LOOP;
+    public static ref string NOT_ENOUGH_UPPEARL => ref _S.NOT_ENOUGH_UPPEARL;
+    public static ref string BODY_ERROR => ref _S.BODY_ERROR;
+    public static ref string NO_ONE => ref _S.NO_ONE;
+    public static ref string LEVEL_ENOUGH => ref _S.LEVEL_ENOUGH;
+    public static ref string UP_MAX => ref _S.UP_MAX;
+    public static ref string CONFIRMUPPEARL => ref _S.CONFIRMUPPEARL;
+    public static ref string NOT_ENOUGH_COIN_UPPEARL => ref _S.NOT_ENOUGH_COIN_UPPEARL;
+    public static ref string NOT_ENOUGH_GOLD_UPGRADE => ref _S.NOT_ENOUGH_GOLD_UPGRADE;
+    public static ref string NOT_ENOUGH_COIN_UPGRADE => ref _S.NOT_ENOUGH_COIN_UPGRADE;
+    public static ref string PERCENT_BIG => ref _S.PERCENT_BIG;
+    public static ref string CONFIRMUPGRADE => ref _S.CONFIRMUPGRADE;
+    public static ref string NOT_UPGRADE => ref _S.NOT_UPGRADE;
+    public static ref string BAG_FULL => ref _S.BAG_FULL;
+    public static ref string CONFIRMSPLIT => ref _S.CONFIRMSPLIT;
+    public static ref string CONFIRMCONVERT => ref _S.CONFIRMCONVERT;
+    public static ref string INVITETRADE => ref _S.INVITETRADE;
+    public static ref string INVITECLAN => ref _S.INVITECLAN;
+    public static ref string PLEASECLAN => ref _S.PLEASECLAN;
+    public static ref string INVITETEST => ref _S.INVITETEST;
+    public static ref string INVITETESTDUN => ref _S.INVITETESTDUN;
+    public static ref string INVITEFRIEND => ref _S.INVITEFRIEND;
+    public static ref string INVITEPARTY => ref _S.INVITEPARTY;
+    public static ref string PLEASE_PARTY => ref _S.PLEASE_PARTY;
+    public static ref string CONVERT_OK => ref _S.CONVERT_OK;
+    public static ref string[] GENDER => ref _S.GENDER;
+    public static ref string ZONE => ref _S.ZONE;
+    public static ref string POPULATION => ref _S.POPULATION;
+    public static ref string PARTY => ref _S.PARTY;
+    public static ref string NOT_IN_PARTY => ref _S.NOT_IN_PARTY;
+    public static ref string COUNT => ref _S.COUNT;
+    public static ref string[] CLAN => ref _S.CLAN;
+    public static ref string[] CLANINFO => ref _S.CLANINFO;
+    public static ref string[] CLAN_ACTIVITY => ref _S.CLAN_ACTIVITY;
+    public static ref string NOT_IN_CLAN => ref _S.NOT_IN_CLAN;
+    public static ref string CLAN_BOX => ref _S.CLAN_BOX;
+    public static ref string[][] TELEPORT => ref _S.TELEPORT;
+    public static ref string[] BODY => ref _S.BODY;
+    public static ref string[] LINE => ref _S.LINE;
+    public static ref string[] KICKSYS => ref _S.KICKSYS;
+    public static ref string[] CHARINGFO => ref _S.CHARINGFO;
+    public static ref string[] LOGINLABELS => ref _S.LOGINLABELS;
+    public static ref string SKILL_FAIL => ref _S.SKILL_FAIL;
+    public static ref string WEAPON_EMPTY => ref _S.WEAPON_EMPTY;
+    public static ref string ITEM_LOCK => ref _S.ITEM_LOCK;
+    public static ref string ITEM_SELL => ref _S.ITEM_SELL;
+    public static ref string MONEY_SELL => ref _S.MONEY_SELL;
+    public static ref string MONEY_SELL2 => ref _S.MONEY_SELL2;
+    public static ref string EFF_REMOVE => ref _S.EFF_REMOVE;
+    public static ref string NOT_ENOUGH_LEVEL => ref _S.NOT_ENOUGH_LEVEL;
+    public static ref string MP_EMPTY => ref _S.MP_EMPTY;
+    public static ref string HP_EMPTY => ref _S.HP_EMPTY;
+    public static ref string[] CHAR_ORDER => ref _S.CHAR_ORDER;
+    public static ref string ZONE_HERE => ref _S.ZONE_HERE;
+    public static ref string[] DES_TASK => ref _S.DES_TASK;
+    public static ref string[] DIES => ref _S.DIES;
+    public static ref string TASK_INPUT_CLASS => ref _S.TASK_INPUT_CLASS;
+    public static ref string CREATE_TEAM => ref _S.CREATE_TEAM;
+    public static ref string OUT_TEAM => ref _S.OUT_TEAM;
+    public static ref string TEAMLEADER => ref _S.TEAMLEADER;
+    public static ref string LOCK_TEAM => ref _S.LOCK_TEAM;
+    public static ref string UNLOCK_TEAM => ref _S.UNLOCK_TEAM;
+    public static ref string INPUT_TEAM => ref _S.INPUT_TEAM;
+    public static ref string REFRESH => ref _S.REFRESH;
+    public static ref string NOT_TEAM => ref _S.NOT_TEAM;
+    public static ref string EMPTY_INFO => ref _S.EMPTY_INFO;
+    public static ref string NOT_TEAM_MAP => ref _S.NOT_TEAM_MAP;
+    public static ref string[] PKS => ref _S.PKS;
+    public static ref string[] ACTIONS => ref _S.ACTIONS;
+    public static ref string[] SYNTHESIS => ref _S.SYNTHESIS;
+    public static ref string[] CLANS => ref _S.CLANS;
+    public static ref string[] CLANS_STANDFOR => ref _S.CLANS_STANDFOR;
+    public static ref string[] CLAN_MENU => ref _S.CLAN_MENU;
+    public static ref string CLAN_SORTTYPE => ref _S.CLAN_SORTTYPE;
+    public static ref string[] TEAMLEADER_SELECT => ref _S.TEAMLEADER_SELECT;
+    public static ref string[] CLANLEADER_SELECT => ref _S.CLANLEADER_SELECT;
+    public static ref string TEAMLEADER_CHANGE => ref _S.TEAMLEADER_CHANGE;
+    public static ref string MOVEOUT_ME => ref _S.MOVEOUT_ME;
+    public static ref string PT => ref _S.PT;
+    public static ref string ADDNEW => ref _S.ADDNEW;
+    public static ref string WEAPON_FAIL => ref _S.WEAPON_FAIL;
+    public static ref string CONFIRM_REMOVE_FRIEND => ref _S.CONFIRM_REMOVE_FRIEND;
+    public static ref string[] HELPPOTENTIAL1 => ref _S.HELPPOTENTIAL1;
+    public static ref string[] HELPPOTENTIAL2 => ref _S.HELPPOTENTIAL2;
+    public static ref string[] HELPPOTENTIAL3 => ref _S.HELPPOTENTIAL3;
+    public static ref string[] HELPPOTENTIAL4 => ref _S.HELPPOTENTIAL4;
+    public static ref string CLOSE_CURTAB => ref _S.CLOSE_CURTAB;
+    public static ref string[] PUBLICCHAT => ref _S.PUBLICCHAT;
+    public static ref string[] PARTYCHAT => ref _S.PARTYCHAT;
+    public static ref string[] GLOBALCHAT => ref _S.GLOBALCHAT;
+    public static ref string[] CLANCHAT => ref _S.CLANCHAT;
+    public static ref string BLOCK_GLOBAL_CHAT => ref _S.BLOCK_GLOBAL_CHAT;
+    public static ref string BLOCK_PRIVATE_CHAT => ref _S.BLOCK_PRIVATE_CHAT;
+    public static ref string SET_TYPE_CLAN => ref _S.SET_TYPE_CLAN;
+    public static ref string CLEAR_TYPE_CLAN => ref _S.CLEAR_TYPE_CLAN;
+    public static ref string FIRED_CLAN => ref _S.FIRED_CLAN;
+    public static ref string ALERT_PRIVATE_PASS_1 => ref _S.ALERT_PRIVATE_PASS_1;
+    public static ref string ALERT_PRIVATE_PASS_2 => ref _S.ALERT_PRIVATE_PASS_2;
+    public static ref string ALERT_PRIVATE_PASS_3 => ref _S.ALERT_PRIVATE_PASS_3;
+    public static ref string ALERT_PRIVATE_PASS_4 => ref _S.ALERT_PRIVATE_PASS_4;
+    public static ref string ALERT_MOVETO => ref _S.ALERT_MOVETO;
+    public static ref string ACTIVE_PROTECT_ACC => ref _S.ACTIVE_PROTECT_ACC;
+    public static ref string INPUT_PRIVATE_PASS => ref _S.INPUT_PRIVATE_PASS;
+    public static ref string INPUT_PRIVATE_REPASS => ref _S.INPUT_PRIVATE_REPASS;
+    public static ref string INPUT_REG_NUMPHONE => ref _S.INPUT_REG_NUMPHONE;
+    public static ref string NOT_INPUT_NUMPHONE => ref _S.NOT_INPUT_NUMPHONE;
+    public static ref string GETPASS_BY_NUMPHONE => ref _S.GETPASS_BY_NUMPHONE;
+    public static ref string CHANGE_PRIVATE_PASS => ref _S.CHANGE_PRIVATE_PASS;
+    public static ref string CANCEL_PRIVATE_PROTECT => ref _S.CANCEL_PRIVATE_PROTECT;
+    public static ref string OLD_PASS => ref _S.OLD_PASS;
+    public static ref string NEW_PASS => ref _S.NEW_PASS;
+    public static ref string LIST_FRIEND => ref _S.LIST_FRIEND;
+    public static ref string LEARN_SKILL => ref _S.LEARN_SKILL;
+    public static ref string INPUT_CLAN_TEXT => ref _S.INPUT_CLAN_TEXT;
+    public static ref string INPUT_CLAN_MONEY => ref _S.INPUT_CLAN_MONEY;
+    public static ref string INPUT_CLAN_CONTRIBUTE => ref _S.INPUT_CLAN_CONTRIBUTE;
+    public static ref string INPUT_CARDTYPE_MONEY => ref _S.INPUT_CARDTYPE_MONEY;
+    public static ref string INPUT_CARDSERI_TIME => ref _S.INPUT_CARDSERI_TIME;
+    public static ref string INPUT_NUMSPLIT => ref _S.INPUT_NUMSPLIT;
+    public static ref string CARD_MONEY => ref _S.CARD_MONEY;
+    public static ref string CARD_TYPE => ref _S.CARD_TYPE;
+    public static ref string CARD_SERI => ref _S.CARD_SERI;
+    public static ref string CARD_TIME => ref _S.CARD_TIME;
+    public static ref string BLOCK_MESSAGE => ref _S.BLOCK_MESSAGE;
+    public static ref string CHAT_ADMIN => ref _S.CHAT_ADMIN;
+    public static ref string[] ASSIGN_KEY => ref _S.ASSIGN_KEY;
+    public static ref string SENT_SUCCESS1 => ref _S.SENT_SUCCESS1;
+    public static ref string SENT_SUCCESS2 => ref _S.SENT_SUCCESS2;
+    public static ref string NOT_SENT_SUCCESS => ref _S.NOT_SENT_SUCCESS;
+    public static ref string SENT_UNSUCCESS => ref _S.SENT_UNSUCCESS;
+    public static ref string NOT_ENOUGH_XU => ref _S.NOT_ENOUGH_XU;
+    public static ref string INVALID_NUMSPLIT => ref _S.INVALID_NUMSPLIT;
+    public static ref string INVALID_NUM => ref _S.INVALID_NUM;
+    public static ref string CANCEL_PROTECT => ref _S.CANCEL_PROTECT;
+    public static ref string SORT_BY_PRICE => ref _S.SORT_BY_PRICE;
+    public static ref string SORT_BY_LEVEL => ref _S.SORT_BY_LEVEL;
+    public static ref string SORT_BY_NAME => ref _S.SORT_BY_NAME;
+    public static ref string SALE_INFO => ref _S.SALE_INFO;
+    public static ref string SALENEED => ref _S.SALENEED;
+    public static ref string SALETAX => ref _S.SALETAX;
+    public static ref string SALE_ASK => ref _S.SALE_ASK;
+    public static ref string BUY_ASK => ref _S.BUY_ASK;
+    public static ref string SELLER => ref _S.SELLER;
+    public static ref string REMAIN => ref _S.REMAIN;
+    public static ref string NEAR => ref _S.NEAR;
+    public static ref string DEADLINE => ref _S.DEADLINE;
+    public static ref string[] MENUSTANDS => ref _S.MENUSTANDS;
+    public static ref string SERVER_ALERT => ref _S.SERVER_ALERT;
+    public static ref string GIOITHIEU => ref _S.GIOITHIEU;
+    public static ref string LATQUA => ref _S.LATQUA;
+    public static ref string LUOTLATQUA => ref _S.LUOTLATQUA;
+    public static ref string INVITETESTGT => ref _S.INVITETESTGT;
+    public static ref string MAX_OPTIONS => ref _S.MAX_OPTIONS;
+    public static ref string INVITE_THIS_PERSON => ref _S.INVITE_THIS_PERSON;
+    public static ref string INVITE_ALL => ref _S.INVITE_ALL;
+    public static ref string INVITE_TO_CBT => ref _S.INVITE_TO_CBT;
+    public static ref string INPUT_MEM_NAME => ref _S.INPUT_MEM_NAME;
+    public static ref string[][] CLAN_ITEM => ref _S.CLAN_ITEM;
+    public static ref string[][] CLAN_ITEM2 => ref _S.CLAN_ITEM2;
+    public static ref string[] AUTO_TEXT => ref _S.AUTO_TEXT;
+    public static ref string AUTO_TIP1 => ref _S.AUTO_TIP1;
+    public static ref string AUTO_TIP2 => ref _S.AUTO_TIP2;
+    public static ref string LIVE_TEXT => ref _S.LIVE_TEXT;
+    public static ref string AHP_TEXT => ref _S.AHP_TEXT;
+    public static ref string AMP_TEXT => ref _S.AMP_TEXT;
+    public static ref string[] ALEVEL => ref _S.ALEVEL;
+    public static ref string ASKILL => ref _S.ASKILL;
+    public static ref string AOPENACC => ref _S.AOPENACC;
+    public static ref string VITALITY => ref _S.VITALITY;
+    public static ref string MON_NAME => ref _S.MON_NAME;
+    public static ref string[] LUYEN_THACH => ref _S.LUYEN_THACH;
+    public static ref string ONLY_LUYENTHACH1 => ref _S.ONLY_LUYENTHACH1;
+    public static ref string ONLY_LUYENTHACH2 => ref _S.ONLY_LUYENTHACH2;
+    public static ref string ONLY_LUYENTHACH3 => ref _S.ONLY_LUYENTHACH3;
+    public static ref string ONLY_LUYENTHACH4 => ref _S.ONLY_LUYENTHACH4;
+    public static ref string ONLY_LUYENTHACH5 => ref _S.ONLY_LUYENTHACH5;
+    public static ref string ONLY_LUYENTHACH6 => ref _S.ONLY_LUYENTHACH6;
+    public static ref string NOT_ENOUGH_LUYENTHACH1 => ref _S.NOT_ENOUGH_LUYENTHACH1;
+    public static ref string MAX_LUYENTHACH1 => ref _S.MAX_LUYENTHACH1;
+    public static ref string CAN_NOT_TINHLUYEN => ref _S.CAN_NOT_TINHLUYEN;
+    public static ref string NOT_ENOUGH_DICHCHUYEN => ref _S.NOT_ENOUGH_DICHCHUYEN;
+    public static ref string CAN_NOT_DICHCHUYEN => ref _S.CAN_NOT_DICHCHUYEN;
+    public static ref string CAT_KEO => ref _S.CAT_KEO;
+    public static ref string LEVEL_TINHLUYEN => ref _S.LEVEL_TINHLUYEN;
+    public static ref string MACHINE => ref _S.MACHINE;
+    public static ref string POWER => ref _S.POWER;
+    public static ref string CHO_KEO => ref _S.CHO_KEO;
+    public static ref string MAX_TINHLUYEN => ref _S.MAX_TINHLUYEN;
+    public static ref string[] TUTINH => ref _S.TUTINH;
+    public static ref string NEWPASS => ref _S.NEWPASS;
+    public static ref string INFO_SEND_SMS_RE => ref _S.INFO_SEND_SMS_RE;
+    public static ref string INFO_SEND_SMS_FOGETPASS => ref _S.INFO_SEND_SMS_FOGETPASS;
+    public static ref string NOT_INPUT_PASS => ref _S.NOT_INPUT_PASS;
+    public static ref string control1 => ref _S.control1;
+    public static ref string control2 => ref _S.control2;
+    public static ref string SEND_TO => ref _S.SEND_TO;
+    public static ref string NEW_ACC_ARLET => ref _S.NEW_ACC_ARLET;
+    public static ref string NEW_PLAY => ref _S.NEW_PLAY;
+    public static ref string COUNTINUE_PLAY => ref _S.COUNTINUE_PLAY;
+    public static ref string CHANGE_ACC => ref _S.CHANGE_ACC;
+    public static ref string SERVER => ref _S.SERVER;
+    public static ref string COUNTINUE => ref _S.COUNTINUE;
+    public static ref string kiemduyet => ref _S.kiemduyet;
+    public static ref string kiemduyet_fulltime => ref _S.kiemduyet_fulltime;
+    public static ref string UPDATE_LINKSV => ref _S.UPDATE_LINKSV;
+    public static ref string tbi1 => ref _S.tbi1;
+    public static ref string tbi2 => ref _S.tbi2;
 
 	public static void loadLanguage(int languageID)
 	{

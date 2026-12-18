@@ -1,5 +1,34 @@
 public class mScreen
 {
+
+    public sealed class __TabState
+    {
+        public int ITEM_HEIGHT;
+        public int cmdW;
+        public int cmdH;
+        public int keyTouch;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.keyTouch = -1;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_mScreen;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_mScreen = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public Command left;
 
 	public Command center;
@@ -7,14 +36,10 @@ public class mScreen
 	public Command right;
 
 	public Command cmdClose;
-
-	public static int ITEM_HEIGHT;
-
-	public static int cmdW;
-
-	public static int cmdH;
-
-	public static int keyTouch = -1;
+    public static ref int ITEM_HEIGHT => ref _S.ITEM_HEIGHT;
+    public static ref int cmdW => ref _S.cmdW;
+    public static ref int cmdH => ref _S.cmdH;
+    public static ref int keyTouch => ref _S.keyTouch;
 
 	public static int height;
 

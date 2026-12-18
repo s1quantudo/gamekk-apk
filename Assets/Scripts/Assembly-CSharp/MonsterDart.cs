@@ -1,5 +1,34 @@
 public class MonsterDart : Effect2
 {
+
+    public sealed class __TabState
+    {
+        public int level;
+        public MyVector vDomsang;
+        public int regMirro;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.vDomsang = new MyVector();
+        s.regMirro = 0;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_MonsterDart;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_MonsterDart = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public int angle;
 
 	public int vx;
@@ -35,14 +64,11 @@ public class MonsterDart : Effect2
 	public short levelBoss;
 
 	private int countangle = 1;
-
-	public static int level;
-
-	public static MyVector vDomsang = new MyVector();
+    public static ref int level => ref _S.level;
+    public static ref MyVector vDomsang => ref _S.vDomsang;
 
 	public bool isEnd;
-
-	public static int regMirro = 0;
+    public static ref int regMirro => ref _S.regMirro;
 
 	private int frame;
 

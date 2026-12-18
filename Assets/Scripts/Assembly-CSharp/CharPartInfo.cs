@@ -2,23 +2,56 @@ using System;
 
 public class CharPartInfo
 {
-	public static mHashtable head_jump = new mHashtable();
 
-	public static mHashtable head_normal = new mHashtable();
+    public sealed class __TabState
+    {
+        public mHashtable head_jump;
+        public mHashtable head_normal;
+        public mHashtable head_boc_dau;
+        public mHashtable body_jump;
+        public mHashtable body_normal;
+        public mHashtable body_boc_dau;
+        public mHashtable leg;
+        public mHashtable newMount;
+    }
 
-	public static mHashtable head_boc_dau = new mHashtable();
+    private static void _InitTabState(__TabState s)
+    {
+        s.head_jump = new mHashtable();
+        s.head_normal = new mHashtable();
+        s.head_boc_dau = new mHashtable();
+        s.body_jump = new mHashtable();
+        s.body_normal = new mHashtable();
+        s.body_boc_dau = new mHashtable();
+        s.leg = new mHashtable();
+        s.newMount = new mHashtable();
+    }
 
-	public static mHashtable body_jump = new mHashtable();
-
-	public static mHashtable body_normal = new mHashtable();
-
-	public static mHashtable body_boc_dau = new mHashtable();
-
-	public static mHashtable leg = new mHashtable();
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_CharPartInfo;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_CharPartInfo = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref mHashtable head_jump => ref _S.head_jump;
+    public static ref mHashtable head_normal => ref _S.head_normal;
+    public static ref mHashtable head_boc_dau => ref _S.head_boc_dau;
+    public static ref mHashtable body_jump => ref _S.body_jump;
+    public static ref mHashtable body_normal => ref _S.body_normal;
+    public static ref mHashtable body_boc_dau => ref _S.body_boc_dau;
+    public static ref mHashtable leg => ref _S.leg;
 
 	public mHashtable item = new mHashtable();
-
-	public static mHashtable newMount = new mHashtable();
+    public static ref mHashtable newMount => ref _S.newMount;
 
 	public int dx;
 

@@ -2,13 +2,45 @@ using Functions;
 using Functions.Auto;
 public class InfoMe
 {
+
+    public sealed class __TabState
+    {
+        public int hI;
+        public int rowGap;
+        public int limLeft;
+        public MyVector rows;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.hI = 12;
+        s.rowGap = 4;
+        s.limLeft = 2;
+        s.rows = new MyVector();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_InfoMe;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_InfoMe = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
     public static int SLIDE_IN_FRAMES  = 15;
     public static int MAIN_FRAMES      = 50;
     public static int SLIDE_OUT_FRAMES = 8;
     public static int MAX_ROWS         = 4;
-    public static int hI               = 12;
-    public static int rowGap           = 4;
-    public static int limLeft          = 2;
+    public static ref int hI => ref _S.hI;
+    public static ref int rowGap => ref _S.rowGap;
+    public static ref int limLeft => ref _S.limLeft;
 
     private class ActiveRow
     {
@@ -35,8 +67,7 @@ public class InfoMe
             textWidth  = f.getWidth(s);
         }
     }
-
-    private static MyVector rows = new MyVector();
+    private static ref MyVector rows => ref _S.rows;
 
     private static float easeOut(float t)
     {

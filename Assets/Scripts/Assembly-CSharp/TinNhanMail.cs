@@ -2,7 +2,33 @@ using System;
 
 public static class TinNhanMail
 {
-    private static readonly MyVector _mails = new MyVector();
+
+    public sealed class __TabState
+    {
+        public MyVector _mails;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s._mails = new MyVector();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_TinNhanMail;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_TinNhanMail = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    private static MyVector _mails => _S._mails;
 
     public class MailData
     {

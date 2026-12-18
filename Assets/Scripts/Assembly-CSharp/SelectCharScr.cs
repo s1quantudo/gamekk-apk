@@ -1,7 +1,29 @@
 using Functions.Auto;
 public class SelectCharScr : mScreen, IActionListener
 {
-	public static SelectCharScr instance;
+
+    public sealed class __TabState
+    {
+        public SelectCharScr instance;
+        public bool isPlayMusic;
+        public string nameSelect;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_SelectCharScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_SelectCharScr = s;
+            }
+            return s;
+        }
+    }
+    public static ref SelectCharScr instance => ref _S.instance;
 
 	public int w1char;
 
@@ -30,8 +52,7 @@ public class SelectCharScr : mScreen, IActionListener
 	public string[] phai;
 
 	public sbyte[] gender;
-
-	public static bool isPlayMusic;
+    public static ref bool isPlayMusic => ref _S.isPlayMusic;
 
 	private Command cmdSelect;
 
@@ -44,8 +65,7 @@ public class SelectCharScr : mScreen, IActionListener
 	private int moveDow = GameCanvas.h / 2 + 2;
 
 	private bool isstarOpen;
-
-	 public static string nameSelect;
+    public static ref string nameSelect => ref _S.nameSelect;
 
 	public SelectCharScr()
 	{

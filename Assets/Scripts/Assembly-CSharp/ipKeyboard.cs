@@ -1,17 +1,35 @@
 public class ipKeyboard
 
 {
-	 
 
-	private static UnityEngine.TouchScreenKeyboard tk;
+    public sealed class __TabState
+    {
+        public UnityEngine.TouchScreenKeyboard tk;
+        public int TEXT;
+        public Command act;
+    }
 
-	public static int TEXT;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_ipKeyboard;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_ipKeyboard = s;
+            }
+            return s;
+        }
+    }
+    private static ref UnityEngine.TouchScreenKeyboard tk => ref _S.tk;
+    public static ref int TEXT => ref _S.TEXT;
 
 	public static int NUMBERIC = 1;
 
 	public static int PASS = 2;
-
-	private static Command act;
+    private static ref Command act => ref _S.act;
 
 	public static void openKeyBoard(string caption, int type, string text, Command action)
 	{

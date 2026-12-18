@@ -4,55 +4,43 @@ using Functions.Auto;
 
 public class MapScr : mScreen, IActionListener
 {
-	private static MapScr instance;
 
-	private bool modeCurrentMap;
+    public sealed class __TabState
+    {
+        public MapScr instance;
+        public Image imgMap;
+        public Image imgX;
+        public Image imgPointer;
+        public int mapW;
+        public int mapH;
+        public int mfx;
+        public int mfy;
+        public int mpoint;
+        public int tick3;
+        public int mcmtoX;
+        public int mcmtoY;
+        public int mcmvx;
+        public int mcmvy;
+        public int mcmdx;
+        public int mcmdy;
+        public int mcmx;
+        public int mcmy;
+        public int mcmxLim;
+        public int mcmyLim;
+        public int taskmapId;
+        public int dx;
+        public int dy;
+        public int[] x;
+        public int[] y;
+        public int lastpoint;
+    }
 
-	public static Image imgMap = null;
-
-	public static Image imgX;
-
-	public static Image imgPointer;
-
-	public static int mapW;
-
-	public static int mapH;
-
-	public static int mfx;
-
-	public static int mfy;
-
-	public static int mpoint;
-
-	public static int tick3;
-
-	public static int mcmtoX;
-
-	public static int mcmtoY;
-
-	public static int mcmvx;
-
-	public static int mcmvy;
-
-	public static int mcmdx;
-
-	public static int mcmdy;
-
-	public static int mcmx;
-
-	public static int mcmy;
-
-	public static int mcmxLim;
-
-	public static int mcmyLim;
-
-	public static int taskmapId;
-
-	private static int dx = 0;
-
-	private static int dy = 0;
-
-	public static int[] x = new int[193]
+    private static void _InitTabState(__TabState s)
+    {
+        s.imgMap = null;
+        s.dx = 0;
+        s.dy = 0;
+        s.x = new int[193]
 	{
 		1, 156, 140, 174, 196, 195, 125, 148, 156, 173,
 		199, 203, 222, 264, 283, 277, 298, 307, 311, 315,
@@ -75,8 +63,7 @@ public class MapScr : mScreen, IActionListener
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1
 	};
-
-	public static int[] y = new int[193]
+        s.y = new int[193]
 	{
 		1, 68, 75, 88, 80, 107, 87, 114, 136, 160,
 		168, 196, 216, 219, 248, 265, 276, 260, 232, 204,
@@ -99,6 +86,50 @@ public class MapScr : mScreen, IActionListener
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1
 	};
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_MapScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_MapScr = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    private static ref MapScr instance => ref _S.instance;
+
+	private bool modeCurrentMap;
+    public static ref Image imgMap => ref _S.imgMap;
+    public static ref Image imgX => ref _S.imgX;
+    public static ref Image imgPointer => ref _S.imgPointer;
+    public static ref int mapW => ref _S.mapW;
+    public static ref int mapH => ref _S.mapH;
+    public static ref int mfx => ref _S.mfx;
+    public static ref int mfy => ref _S.mfy;
+    public static ref int mpoint => ref _S.mpoint;
+    public static ref int tick3 => ref _S.tick3;
+    public static ref int mcmtoX => ref _S.mcmtoX;
+    public static ref int mcmtoY => ref _S.mcmtoY;
+    public static ref int mcmvx => ref _S.mcmvx;
+    public static ref int mcmvy => ref _S.mcmvy;
+    public static ref int mcmdx => ref _S.mcmdx;
+    public static ref int mcmdy => ref _S.mcmdy;
+    public static ref int mcmx => ref _S.mcmx;
+    public static ref int mcmy => ref _S.mcmy;
+    public static ref int mcmxLim => ref _S.mcmxLim;
+    public static ref int mcmyLim => ref _S.mcmyLim;
+    public static ref int taskmapId => ref _S.taskmapId;
+    private static ref int dx => ref _S.dx;
+    private static ref int dy => ref _S.dy;
+    public static ref int[] x => ref _S.x;
+    public static ref int[] y => ref _S.y;
 
 	private int maxPX;
 
@@ -119,8 +150,7 @@ public class MapScr : mScreen, IActionListener
 	private int lastX;
 
 	private int lastY;
-
-	public static int lastpoint;
+    public static ref int lastpoint => ref _S.lastpoint;
 
 	public MapScr()
 	{
@@ -593,14 +623,7 @@ public class MapScr : mScreen, IActionListener
 		{
 			return;
 		}
-		if (typeof(MapScr).Namespace == null)
-		{
-			Handle.GoMap(targetMap);
-		}
-		else
-		{
-			StartGoMap(targetMap);
-		}
+		Handle.GoMap(targetMap);
 	}
 
 	private static void StartGoMap(int targetMap)
@@ -610,7 +633,7 @@ public class MapScr : mScreen, IActionListener
 			return;
 		}
 		GameScr.gI().switchToMe();
-		new Thread((ThreadStart)delegate
+		global::GameContext.StartThread((ThreadStart)delegate
 		{
 			try
 			{
@@ -626,7 +649,7 @@ public class MapScr : mScreen, IActionListener
 				GameScr.gI().switchToMe();
 			}
 			GameCanvas.isLoading = false;
-		}).Start();
+		}, isBackground: true);
 	}
 
 	private static void findMapNearestPoint(bool allowTravel = true)

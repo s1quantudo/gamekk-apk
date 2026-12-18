@@ -3,49 +3,205 @@ using UnityEngine;
 
 public partial class GameCanvas : IActionListener
 {
-	public static Image testCapcha = null;
 
-	public static bool lowGraphic = false;
+    public sealed class __TabState
+    {
+        public Image testCapcha;
+        public bool lowGraphic;
+        public bool isMoveNumberPad;
+        public bool isLoading;
+        public bool isChangMapKey;
+        public bool isGPRS;
+        public bool isBallEffect;
+        public bool isTouchControl;
+        public GameCanvas instance;
+        public Readmsg readMessenge;
+        public bool bRun;
+        public bool[] keyPressedz;
+        public bool[] keyReleasedz;
+        public bool[] keyHold;
+        public bool isPointerDown;
+        public bool isPointerClick;
+        public bool isPointerJustRelease;
+        public int px;
+        public int py;
+        public int pxFirst;
+        public int pyFirst;
+        public int pxLast;
+        public int pyLast;
+        public Position[] arrPos;
+        public int gameTick;
+        public int taskTick;
+        public bool isEff1;
+        public bool isEff2;
+        public long timeTickEff1;
+        public long timeTickEff2;
+        public mScreen currentScreen;
+        public Menu menu;
+        public SelectServerScr selectsvScr;
+        public LoginScr loginScr;
+        public Dialog currentDialog;
+        public MsgDlg msgdlg;
+        public InputDlg inputDlg;
+        public Input2Dlg input2Dlg;
+        public MyVector currentPopup;
+        public int requestLoseCount;
+        public MyVector listPoint;
+        public Paint paintz;
+        public Position pos;
+        public Image[] imgBG;
+        public int skyColor;
+        public int curPos;
+        public int timeBallEffect;
+        public int borderConnerW;
+        public int borderConnerH;
+        public int borderLineW;
+        public int borderLineH;
+        public int[] imgBGWidth;
+        public bool isConnectFail;
+        public Image efArr;
+        public Image[] imghealth;
+        public RegisterScr regScr;
+        public int himgShuriken;
+        public MyVector debugUpdate;
+        public MyVector debugPaint;
+        public MyVector debugSession;
+        public bool paintBG;
+        public int gsskyHeight;
+        public int gsgreenField1Y;
+        public int gsgreenField2Y;
+        public int gshouseY;
+        public int gsmountainY;
+        public int bgLayer0y;
+        public int bgLayer1y;
+        public Image imgCloud1;
+        public Image imgCloud2;
+        public Image imgfog;
+        public Image imgfog1;
+        public Image imgfog2;
+        public Image imgCloud;
+        public Image imgSun;
+        public Image imgClear;
+        public Image[] imgBorder;
+        public int[] cloudX;
+        public int[] cloudY;
+        public int sunX;
+        public int sunY;
+        public int hImgimgBorder;
+        public int wImgimgBorder;
+        public int wImBd4;
+        public int hImgBd4;
+        public int typeBg;
+        public int saveIDBg;
+        public long lastTimePress;
+        public int keyAsciiPress;
+        public int timePutKeyPc;
+        public Image imgSignal;
+        public MyVector flyTexts;
+        public bool isPointerJustDown;
+        public int[] bgSpeed;
+        public int cmdBarX;
+        public int cmdBarY;
+        public int cmdBarW;
+        public int cmdBarH;
+        public int cmdBarLeftW;
+        public int cmdBarRightW;
+        public int cmdBarCenterW;
+        public int hpBarX;
+        public int hpBarY;
+        public int hpBarW;
+        public int expBarW;
+        public int lvPosX;
+        public int moneyPosX;
+        public int hpBarH;
+        public int girlHPBarY;
+        public int[] wsX;
+        public int[] wsY;
+        public int[] wsState;
+        public int[] wsF;
+        public Image[] imgWS;
+        public Image imgShuriken;
+        public Image[][] imgDust;
+        public bool isKiemduyet;
+        public bool isKiemduyet_info;
+        public Image imgPlus12;
+        public Image backitem;
+        public int secondRemain;
+        public int xKd;
+        public int yKd;
+        public int wStr;
+        public long currT;
+        public long lastT;
+    }
 
-	public static bool isMoveNumberPad = true;
+    private static void _InitTabState(__TabState s)
+    {
+        s.testCapcha = null;
+        s.lowGraphic = false;
+        s.isMoveNumberPad = true;
+        s.isGPRS = true;
+        s.isBallEffect = false;
+        s.keyPressedz = new bool[33];
+        s.keyReleasedz = new bool[33];
+        s.keyHold = new bool[33];
+        s.arrPos = new Position[4];
+        s.menu = new Menu();
+        s.currentPopup = new MyVector();
+        s.listPoint = new MyVector();
+        s.curPos = 0;
+        s.himgShuriken = 0;
+        s.imgBorder = new Image[5];
+        s.typeBg = -1;
+        s.saveIDBg = -10;
+        s.lastTimePress = 0L;
+        s.flyTexts = new MyVector();
+        s.isPointerJustDown = false;
+        s.isKiemduyet = false;
+        s.isKiemduyet_info = false;
+        s.xKd = w;
+        s.yKd = 0;
+    }
 
-	public static bool isLoading;
-
-	public static bool isChangMapKey;
-
-	public static bool isGPRS = true;
-
-	public static bool isBallEffect = false;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_GameCanvas;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_GameCanvas = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref Image testCapcha => ref _S.testCapcha;
+    public static ref bool lowGraphic => ref _S.lowGraphic;
+    public static ref bool isMoveNumberPad => ref _S.isMoveNumberPad;
+    public static ref bool isLoading => ref _S.isLoading;
+    public static ref bool isChangMapKey => ref _S.isChangMapKey;
+    public static ref bool isGPRS => ref _S.isGPRS;
+    public static ref bool isBallEffect => ref _S.isBallEffect;
 
 	public static bool isTouch = true;
-
-	public static bool isTouchControl;
+    public static ref bool isTouchControl => ref _S.isTouchControl;
 
 	public static bool isTouchControlSmallScreen;
 
 	public static bool isTouchControlLargeScreen;
-
-	public static GameCanvas instance;
-
-	public static Readmsg readMessenge;
-
-	public static bool bRun;
-
-	public static bool[] keyPressedz = new bool[33];
-
-	public static bool[] keyReleasedz = new bool[33];
-
-	public static bool[] keyHold = new bool[33];
-
-	public static bool isPointerDown;
-
-	public static bool isPointerClick;
-
-	public static bool isPointerJustRelease;
-
-	public static int px;
-
-	public static int py;
+    public static ref GameCanvas instance => ref _S.instance;
+    public static ref Readmsg readMessenge => ref _S.readMessenge;
+    public static ref bool bRun => ref _S.bRun;
+    public static ref bool[] keyPressedz => ref _S.keyPressedz;
+    public static ref bool[] keyReleasedz => ref _S.keyReleasedz;
+    public static ref bool[] keyHold => ref _S.keyHold;
+    public static ref bool isPointerDown => ref _S.isPointerDown;
+    public static ref bool isPointerClick => ref _S.isPointerClick;
+    public static ref bool isPointerJustRelease => ref _S.isPointerJustRelease;
+    public static ref int px => ref _S.px;
+    public static ref int py => ref _S.py;
 
 	public static bool isPoint(int x, int y, int w, int h)
 	{
@@ -55,28 +211,17 @@ public partial class GameCanvas : IActionListener
 		}
 		return false;
 	}
-
-	public static int pxFirst;
-
-	public static int pyFirst;
-
-	public static int pxLast;
-
-	public static int pyLast;
-
-	public static Position[] arrPos = new Position[4];
-
-	public static int gameTick;
-
-	public static int taskTick;
-
-	public static bool isEff1;
-
-	public static bool isEff2;
-
-	public static long timeTickEff1;
-
-	public static long timeTickEff2;
+    public static ref int pxFirst => ref _S.pxFirst;
+    public static ref int pyFirst => ref _S.pyFirst;
+    public static ref int pxLast => ref _S.pxLast;
+    public static ref int pyLast => ref _S.pyLast;
+    public static ref Position[] arrPos => ref _S.arrPos;
+    public static ref int gameTick => ref _S.gameTick;
+    public static ref int taskTick => ref _S.taskTick;
+    public static ref bool isEff1 => ref _S.isEff1;
+    public static ref bool isEff2 => ref _S.isEff2;
+    public static ref long timeTickEff1 => ref _S.timeTickEff1;
+    public static ref long timeTickEff2 => ref _S.timeTickEff2;
 
 	public static int w;
 
@@ -177,128 +322,68 @@ public partial class GameCanvas : IActionListener
 	public static int wd6;
 
 	public static int hd6;
-
-	public static mScreen currentScreen;
-
-	public static Menu menu = new Menu();
-
-	public static SelectServerScr selectsvScr;
-
-	public static LoginScr loginScr;
-
-	public static Dialog currentDialog;
-
-	public static MsgDlg msgdlg;
-
-	public static InputDlg inputDlg;
-
-	public static Input2Dlg input2Dlg;
-
-	public static MyVector currentPopup = new MyVector();
-
-	public static int requestLoseCount;
-
-	public static MyVector listPoint = new MyVector();
-
-	public static Paint paintz;
-
-	public static Position pos;
-
-	public static Image[] imgBG;
-
-	public static int skyColor;
-
-	public static int curPos = 0;
-
-	public static int timeBallEffect;
-
-	public static int borderConnerW;
-
-	public static int borderConnerH;
-
-	public static int borderLineW;
-
-	public static int borderLineH;
-
-	public static int[] imgBGWidth;
+    public static ref mScreen currentScreen => ref _S.currentScreen;
+    public static ref Menu menu => ref _S.menu;
+    public static ref SelectServerScr selectsvScr => ref _S.selectsvScr;
+    public static ref LoginScr loginScr => ref _S.loginScr;
+    public static ref Dialog currentDialog => ref _S.currentDialog;
+    public static ref MsgDlg msgdlg => ref _S.msgdlg;
+    public static ref InputDlg inputDlg => ref _S.inputDlg;
+    public static ref Input2Dlg input2Dlg => ref _S.input2Dlg;
+    public static ref MyVector currentPopup => ref _S.currentPopup;
+    public static ref int requestLoseCount => ref _S.requestLoseCount;
+    public static ref MyVector listPoint => ref _S.listPoint;
+    public static ref Paint paintz => ref _S.paintz;
+    public static ref Position pos => ref _S.pos;
+    public static ref Image[] imgBG => ref _S.imgBG;
+    public static ref int skyColor => ref _S.skyColor;
+    public static ref int curPos => ref _S.curPos;
+    public static ref int timeBallEffect => ref _S.timeBallEffect;
+    public static ref int borderConnerW => ref _S.borderConnerW;
+    public static ref int borderConnerH => ref _S.borderConnerH;
+    public static ref int borderLineW => ref _S.borderLineW;
+    public static ref int borderLineH => ref _S.borderLineH;
+    public static ref int[] imgBGWidth => ref _S.imgBGWidth;
 
 	private mGraphics g = new mGraphics();
-
-	public static bool isConnectFail;
-
-	public static Image efArr;
-
-	public static Image[] imghealth;
-
-	public static RegisterScr regScr;
-
-	public static int himgShuriken = 0;
-
-	public static MyVector debugUpdate;
-
-	public static MyVector debugPaint;
-
-	public static MyVector debugSession;
-
-	public static bool paintBG;
-
-	public static int gsskyHeight;
-
-	public static int gsgreenField1Y;
-
-	public static int gsgreenField2Y;
-
-	public static int gshouseY;
-
-	public static int gsmountainY;
-
-	public static int bgLayer0y;
-
-	public static int bgLayer1y;
-
-	public static Image imgCloud1;
-
-	public static Image imgCloud2;
-
-	public static Image imgfog;
-
-	public static Image imgfog1;
-
-	public static Image imgfog2;
-
-	public static Image imgCloud;
-
-	public static Image imgSun;
-
-	public static Image imgClear;
-
-	public static Image[] imgBorder = new Image[5];
-
-	public static int[] cloudX;
-
-	public static int[] cloudY;
-
-	public static int sunX;
-
-	public static int sunY;
-
-	public static int hImgimgBorder;
-
-	public static int wImgimgBorder;
-
-	public static int wImBd4;
-
-	public static int hImgBd4;
-
-	public static int typeBg = -1;
-
-	public static int saveIDBg = -10;
-
-	private static long lastTimePress = 0L;
-
-	public static int keyAsciiPress;
-
-	public static int timePutKeyPc;
+    public static ref bool isConnectFail => ref _S.isConnectFail;
+    public static ref Image efArr => ref _S.efArr;
+    public static ref Image[] imghealth => ref _S.imghealth;
+    public static ref RegisterScr regScr => ref _S.regScr;
+    public static ref int himgShuriken => ref _S.himgShuriken;
+    public static ref MyVector debugUpdate => ref _S.debugUpdate;
+    public static ref MyVector debugPaint => ref _S.debugPaint;
+    public static ref MyVector debugSession => ref _S.debugSession;
+    public static ref bool paintBG => ref _S.paintBG;
+    public static ref int gsskyHeight => ref _S.gsskyHeight;
+    public static ref int gsgreenField1Y => ref _S.gsgreenField1Y;
+    public static ref int gsgreenField2Y => ref _S.gsgreenField2Y;
+    public static ref int gshouseY => ref _S.gshouseY;
+    public static ref int gsmountainY => ref _S.gsmountainY;
+    public static ref int bgLayer0y => ref _S.bgLayer0y;
+    public static ref int bgLayer1y => ref _S.bgLayer1y;
+    public static ref Image imgCloud1 => ref _S.imgCloud1;
+    public static ref Image imgCloud2 => ref _S.imgCloud2;
+    public static ref Image imgfog => ref _S.imgfog;
+    public static ref Image imgfog1 => ref _S.imgfog1;
+    public static ref Image imgfog2 => ref _S.imgfog2;
+    public static ref Image imgCloud => ref _S.imgCloud;
+    public static ref Image imgSun => ref _S.imgSun;
+    public static ref Image imgClear => ref _S.imgClear;
+    public static ref Image[] imgBorder => ref _S.imgBorder;
+    public static ref int[] cloudX => ref _S.cloudX;
+    public static ref int[] cloudY => ref _S.cloudY;
+    public static ref int sunX => ref _S.sunX;
+    public static ref int sunY => ref _S.sunY;
+    public static ref int hImgimgBorder => ref _S.hImgimgBorder;
+    public static ref int wImgimgBorder => ref _S.wImgimgBorder;
+    public static ref int wImBd4 => ref _S.wImBd4;
+    public static ref int hImgBd4 => ref _S.hImgBd4;
+    public static ref int typeBg => ref _S.typeBg;
+    public static ref int saveIDBg => ref _S.saveIDBg;
+    private static ref long lastTimePress => ref _S.lastTimePress;
+    public static ref int keyAsciiPress => ref _S.keyAsciiPress;
+    public static ref int timePutKeyPc => ref _S.timePutKeyPc;
 
 	public int UP = -1;
 
@@ -307,44 +392,25 @@ public partial class GameCanvas : IActionListener
 	public int LEFT = -3;
 
 	public int RIGHT = -4;
-
-	private static Image imgSignal;
-
-	public static MyVector flyTexts = new MyVector();
-
-	public static bool isPointerJustDown = false;
-
-	public static int[] bgSpeed;
-
-	public static int cmdBarX;
-
-	public static int cmdBarY;
-
-	public static int cmdBarW;
-
-	public static int cmdBarH;
-
-	public static int cmdBarLeftW;
-
-	public static int cmdBarRightW;
-
-	public static int cmdBarCenterW;
-
-	public static int hpBarX;
-
-	public static int hpBarY;
-
-	public static int hpBarW;
-
-	public static int expBarW;
-
-	public static int lvPosX;
-
-	public static int moneyPosX;
-
-	public static int hpBarH;
-
-	public static int girlHPBarY;
+    private static ref Image imgSignal => ref _S.imgSignal;
+    public static ref MyVector flyTexts => ref _S.flyTexts;
+    public static ref bool isPointerJustDown => ref _S.isPointerJustDown;
+    public static ref int[] bgSpeed => ref _S.bgSpeed;
+    public static ref int cmdBarX => ref _S.cmdBarX;
+    public static ref int cmdBarY => ref _S.cmdBarY;
+    public static ref int cmdBarW => ref _S.cmdBarW;
+    public static ref int cmdBarH => ref _S.cmdBarH;
+    public static ref int cmdBarLeftW => ref _S.cmdBarLeftW;
+    public static ref int cmdBarRightW => ref _S.cmdBarRightW;
+    public static ref int cmdBarCenterW => ref _S.cmdBarCenterW;
+    public static ref int hpBarX => ref _S.hpBarX;
+    public static ref int hpBarY => ref _S.hpBarY;
+    public static ref int hpBarW => ref _S.hpBarW;
+    public static ref int expBarW => ref _S.expBarW;
+    public static ref int lvPosX => ref _S.lvPosX;
+    public static ref int moneyPosX => ref _S.moneyPosX;
+    public static ref int hpBarH => ref _S.hpBarH;
+    public static ref int girlHPBarY => ref _S.girlHPBarY;
 
 	public int timeOut;
 
@@ -353,42 +419,25 @@ public partial class GameCanvas : IActionListener
 	public int[] dustY;
 
 	public int[] dustState;
-
-	public static int[] wsX;
-
-	public static int[] wsY;
-
-	public static int[] wsState;
-
-	public static int[] wsF;
-
-	public static Image[] imgWS;
-
-	public static Image imgShuriken;
-
-	public static Image[][] imgDust;
+    public static ref int[] wsX => ref _S.wsX;
+    public static ref int[] wsY => ref _S.wsY;
+    public static ref int[] wsState => ref _S.wsState;
+    public static ref int[] wsF => ref _S.wsF;
+    public static ref Image[] imgWS => ref _S.imgWS;
+    public static ref Image imgShuriken => ref _S.imgShuriken;
+    public static ref Image[][] imgDust => ref _S.imgDust;
 
 	private bool resetToLoginScrz;
-
-	public static bool isKiemduyet = false;
-
-	public static bool isKiemduyet_info = false;
-
-	public static Image imgPlus12;
-
-	public static Image backitem;
-
-	public static int secondRemain;
-
-	public static int xKd = w;
-
-	public static int yKd = 0;
-
-	public static int wStr;
-
-	public static long currT;
-
-	public static long lastT;
+    public static ref bool isKiemduyet => ref _S.isKiemduyet;
+    public static ref bool isKiemduyet_info => ref _S.isKiemduyet_info;
+    public static ref Image imgPlus12 => ref _S.imgPlus12;
+    public static ref Image backitem => ref _S.backitem;
+    public static ref int secondRemain => ref _S.secondRemain;
+    public static ref int xKd => ref _S.xKd;
+    public static ref int yKd => ref _S.yKd;
+    public static ref int wStr => ref _S.wStr;
+    public static ref long currT => ref _S.currT;
+    public static ref long lastT => ref _S.lastT;
 
 	public GameCanvas()
 	{

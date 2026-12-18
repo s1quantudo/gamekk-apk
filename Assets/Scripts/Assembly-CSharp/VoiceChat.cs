@@ -3,11 +3,63 @@ using UnityEngine;
 
 public static class VoiceChat
 {
-    public static Image imgVoice, imgVoicef, imgKeyBoard, imgKeyBoardf;
-    public static Image[] imgVoiceLevels = new Image[7];
-    public static Image[] imgSpeakerFrames = new Image[4];
 
-    public static bool isMode;
+    public sealed class __TabState
+    {
+        public Image imgVoice;
+        public Image imgVoicef;
+        public Image imgKeyBoard;
+        public Image imgKeyBoardf;
+        public Image[] imgVoiceLevels;
+        public Image[] imgSpeakerFrames;
+        public bool isMode;
+        public long _voiceSendCooldownUntil;
+        public AudioClip _voiceRecordClip;
+        public string _voiceDeviceName;
+        public long _voiceRecordStartMs;
+        public bool _isVoiceRecording;
+        public bool _voicePressActive;
+        public bool _voiceAwaitRelease;
+        public bool _voicePendingStart;
+        public long _voicePressStartMs;
+        public int _voiceLevelFrame;
+        public long _voiceMeterLastSmoothMs;
+        public float[] _voiceLevelSamples;
+        public VoiceChatData _playingVoice;
+        public AudioSource _voiceAudioSource;
+        public MyVector _autoPlayQueue;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.imgVoiceLevels = new Image[7];
+        s.imgSpeakerFrames = new Image[4];
+        s._voiceLevelSamples = new float[128];
+        s._autoPlayQueue = new MyVector();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_VoiceChat;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_VoiceChat = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref Image imgVoice => ref _S.imgVoice;
+    public static ref Image imgVoicef => ref _S.imgVoicef;
+    public static ref Image imgKeyBoard => ref _S.imgKeyBoard;
+    public static ref Image imgKeyBoardf => ref _S.imgKeyBoardf;
+    public static ref Image[] imgVoiceLevels => ref _S.imgVoiceLevels;
+    public static ref Image[] imgSpeakerFrames => ref _S.imgSpeakerFrames;
+    public static ref bool isMode => ref _S.isMode;
 
     private const int VOICE_SEND_COOLDOWN_MS = 5000;
     public const int VOICE_RECORD_MAX_MS = 15000;
@@ -20,22 +72,21 @@ public static class VoiceChat
     public const int SPEAKER_VISUAL_W = 9;
     public const int SPEAKER_GAP = 2;
     public const int BUBBLE_MIN_CONTENT_W = 24;
-
-    private static long _voiceSendCooldownUntil;
-    private static AudioClip _voiceRecordClip;
-    private static string _voiceDeviceName;
-    private static long _voiceRecordStartMs;
-    private static bool _isVoiceRecording;
-    private static bool _voicePressActive;
-    private static bool _voiceAwaitRelease;
-    private static bool _voicePendingStart;
-    private static long _voicePressStartMs;
-    private static int _voiceLevelFrame;
-    private static long _voiceMeterLastSmoothMs;
-    private static readonly float[] _voiceLevelSamples = new float[128];
-    private static VoiceChatData _playingVoice;
-    private static AudioSource _voiceAudioSource;
-    private static MyVector _autoPlayQueue = new MyVector();
+    private static ref long _voiceSendCooldownUntil => ref _S._voiceSendCooldownUntil;
+    private static ref AudioClip _voiceRecordClip => ref _S._voiceRecordClip;
+    private static ref string _voiceDeviceName => ref _S._voiceDeviceName;
+    private static ref long _voiceRecordStartMs => ref _S._voiceRecordStartMs;
+    private static ref bool _isVoiceRecording => ref _S._isVoiceRecording;
+    private static ref bool _voicePressActive => ref _S._voicePressActive;
+    private static ref bool _voiceAwaitRelease => ref _S._voiceAwaitRelease;
+    private static ref bool _voicePendingStart => ref _S._voicePendingStart;
+    private static ref long _voicePressStartMs => ref _S._voicePressStartMs;
+    private static ref int _voiceLevelFrame => ref _S._voiceLevelFrame;
+    private static ref long _voiceMeterLastSmoothMs => ref _S._voiceMeterLastSmoothMs;
+    private static float[] _voiceLevelSamples => _S._voiceLevelSamples;
+    private static ref VoiceChatData _playingVoice => ref _S._playingVoice;
+    private static ref AudioSource _voiceAudioSource => ref _S._voiceAudioSource;
+    private static ref MyVector _autoPlayQueue => ref _S._autoPlayQueue;
 
     private class AutoPlayEntry
     {

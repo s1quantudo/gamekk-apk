@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Functions
@@ -6,6 +6,36 @@ namespace Functions
 	// Token: 0x020000CE RID: 206
 	public class ListCharFunctions
 	{
+
+    public sealed class __TabState
+    {
+        public List<global::Char> chars;
+        public bool ShowChar;
+        public ListCharFunctions instance;
+        public int X;
+        public int Y;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.chars = new List<global::Char>();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_ListCharFunctions;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_ListCharFunctions = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 		// Token: 0x06000AC1 RID: 2753 RVA: 0x000AD524 File Offset: 0x000AB724
 		public static ListCharFunctions gI()
 		{
@@ -154,20 +184,10 @@ namespace Functions
 				}
 			}
 		}
-
-		// Token: 0x040013B1 RID: 5041
-		public static List<global::Char> chars = new List<global::Char>();
-
-		// Token: 0x040013B2 RID: 5042
-		public static bool ShowChar;
-
-		// Token: 0x040013B3 RID: 5043
-		public static ListCharFunctions instance;
-
-		// Token: 0x040013B4 RID: 5044
-		public static int X;
-
-		// Token: 0x040013B5 RID: 5045
-		public static int Y;
+    public static ref List<global::Char> chars => ref _S.chars;
+    public static ref bool ShowChar => ref _S.ShowChar;
+    public static ref ListCharFunctions instance => ref _S.instance;
+    public static ref int X => ref _S.X;
+    public static ref int Y => ref _S.Y;
 	}
 }

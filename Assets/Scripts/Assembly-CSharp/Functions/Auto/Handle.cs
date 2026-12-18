@@ -10,68 +10,130 @@ namespace Functions.Auto
 {
     public class Handle
     {
-        public static int dem;
 
-        public static int count;
+    public sealed class __TabState
+    {
+        public int dem;
+        public int count;
+        public Thread GetThread;
+        public ThreadStart GetthreadStart;
+        public Auto T;
+        public bool DkChay;
+        public TanSat tanSat;
+        public long timeAutouse;
+        public long w;
+        public MyVector s;
+        public long timeChangeZone;
+        public int demTask;
+        public AutoNVHN autoNVHN;
+        public AutoTimBoss autoTimBoss;
+        public AutoPKBoss autoPKBoss;
+        public int ccc;
+        public int CharIDSave;
+        public bool isHackGiay;
+        public int HackGiay;
+        public MyVector vCharInMap;
+        public MyVector vItemMap;
+        public bool FirstZone;
+        public bool bagshort;
+        public int test;
+        public MyVector Item;
+        public long timeDo;
+        public bool acUse;
+        public bool isAutoSellItem;
+        public long lastimeAutoDel;
+        public int SpNextMap;
+        public short[] arrItemDell;
+        public long statYenStart;
+        public long statYenTime;
+        public long statExpStart;
+        public long statExpTime;
+        public System.Collections.Generic.Dictionary<short, int[]> origSkillRanges;
+        public System.Collections.Generic.Queue<string> pendingPaintQueue;
+        public int runToken;
+        public long lastTimeSelfDie;
+    }
 
-        public static Thread GetThread;
+    private static void _InitTabState(__TabState __ts)
+    {
+        __ts.isHackGiay = true;
+        __ts.HackGiay = 8;
+        __ts.isAutoSellItem = false;
+        __ts.lastimeAutoDel = 0;
+        __ts.arrItemDell = new short[120];
+        __ts.statYenStart = -1L;
+        __ts.statYenTime = 0L;
+        __ts.statExpStart = -1L;
+        __ts.statExpTime = 0L;
+        __ts.origSkillRanges = new System.Collections.Generic.Dictionary<short, int[]>();
+        __ts.pendingPaintQueue = new System.Collections.Generic.Queue<string>();
+        __ts.runToken = 0;
+            Item = new MyVector();
+            SpNextMap = 200;
+            test = 23123213;
+            autoNVHN = new AutoNVHN();
+            autoTimBoss = new AutoTimBoss();
+            autoPKBoss = new AutoPKBoss();
+            tanSat = new TanSat();
+            __ts.s = new MyVector();
+            for (int i = 0; i < arrItemDell.Length; ++i)
+            {
+                arrItemDell[i] = -1;
+            }
 
-        public static ThreadStart GetthreadStart;
+    }
 
-        public static Auto T;
-
-        public static bool DkChay;
-
-        public static TanSat tanSat;
-        public static long timeAutouse;
-        public static long w;
-
-        public static MyVector s;
-
-        public static long timeChangeZone;
-
-        public static int demTask;
-
-        public static AutoNVHN autoNVHN;
-
-        public static AutoTimBoss autoTimBoss;
-
-        public static AutoPKBoss autoPKBoss;
-
-        public static int ccc;
-
-        public static int CharIDSave;
-
-        public static bool isHackGiay = true;
-
-        public static int HackGiay = 8;
-
-        public static MyVector vCharInMap;
-
-        public static MyVector vItemMap;
-
-        public static bool FirstZone;
-
-        public static bool bagshort;
-
-        public static int test;
-
-        public static MyVector Item;
-
-        public static long timeDo;
-
-        public static bool acUse;
-        public static bool isAutoSellItem = false;
-        public static long lastimeAutoDel = 0;
-
-        public static int SpNextMap;
-        public static short[] arrItemDell = new short[120];
-
-        private static long statYenStart = -1L;
-        private static long statYenTime = 0L;
-        private static long statExpStart = -1L;
-        private static long statExpTime = 0L;
-        private static System.Collections.Generic.Dictionary<short, int[]> origSkillRanges = new System.Collections.Generic.Dictionary<short, int[]>();
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_Handle;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_Handle = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref int dem => ref _S.dem;
+    public static ref int count => ref _S.count;
+    public static ref Thread GetThread => ref _S.GetThread;
+    public static ref ThreadStart GetthreadStart => ref _S.GetthreadStart;
+    public static ref Auto T => ref _S.T;
+    public static ref bool DkChay => ref _S.DkChay;
+    public static ref TanSat tanSat => ref _S.tanSat;
+    public static ref long timeAutouse => ref _S.timeAutouse;
+    public static ref long w => ref _S.w;
+    public static ref MyVector s => ref _S.s;
+    public static ref long timeChangeZone => ref _S.timeChangeZone;
+    public static ref int demTask => ref _S.demTask;
+    public static ref AutoNVHN autoNVHN => ref _S.autoNVHN;
+    public static ref AutoTimBoss autoTimBoss => ref _S.autoTimBoss;
+    public static ref AutoPKBoss autoPKBoss => ref _S.autoPKBoss;
+    public static ref int ccc => ref _S.ccc;
+    public static ref int CharIDSave => ref _S.CharIDSave;
+    public static ref bool isHackGiay => ref _S.isHackGiay;
+    public static ref int HackGiay => ref _S.HackGiay;
+    public static ref MyVector vCharInMap => ref _S.vCharInMap;
+    public static ref MyVector vItemMap => ref _S.vItemMap;
+    public static ref bool FirstZone => ref _S.FirstZone;
+    public static ref bool bagshort => ref _S.bagshort;
+    public static ref int test => ref _S.test;
+    public static ref MyVector Item => ref _S.Item;
+    public static ref long timeDo => ref _S.timeDo;
+    public static ref bool acUse => ref _S.acUse;
+    public static ref bool isAutoSellItem => ref _S.isAutoSellItem;
+    public static ref long lastimeAutoDel => ref _S.lastimeAutoDel;
+    public static ref int SpNextMap => ref _S.SpNextMap;
+    public static ref short[] arrItemDell => ref _S.arrItemDell;
+    private static ref long statYenStart => ref _S.statYenStart;
+    private static ref long statYenTime => ref _S.statYenTime;
+    private static ref long statExpStart => ref _S.statExpStart;
+    private static ref long statExpTime => ref _S.statExpTime;
+    private static ref System.Collections.Generic.Dictionary<short, int[]> origSkillRanges => ref _S.origSkillRanges;
 
         public static int NextMinMaxInt => new System.Random().Next(int.MinValue, int.MaxValue);
 
@@ -260,7 +322,7 @@ namespace Functions.Auto
             }
             if (text.Equals("g"))
             {
-                new Thread((ThreadStart)delegate
+                global::GameContext.StartThread((ThreadStart)delegate
                 {
                     Char myChar = Char.getMyChar();
                     if (myChar.charFocus != null)
@@ -283,7 +345,7 @@ namespace Functions.Auto
                         Paint("MoveTo " + myChar.itemFocus.template.name);
                         Char.Move(myChar.itemFocus.x, myChar.itemFocus.y);
                     }
-                }).Start();
+                }, isBackground: true);
                 return true;
             }
             if (text.Equals("npc"))
@@ -1131,9 +1193,8 @@ namespace Functions.Auto
 
             return false;
         }
-
-        private static readonly System.Collections.Generic.Queue<string> pendingPaintQueue = new System.Collections.Generic.Queue<string>();
-        private static int runToken = 0;
+    private static System.Collections.Generic.Queue<string> pendingPaintQueue => _S.pendingPaintQueue;
+    private static ref int runToken => ref _S.runToken;
 
         public static void Paint(string text)
         {
@@ -1258,7 +1319,7 @@ namespace Functions.Auto
         }
         public static void GoMap(int mapID)
         {
-            new Thread((ThreadStart)delegate
+            global::GameContext.StartThread((ThreadStart)delegate
             {
                 try
                 {
@@ -1274,7 +1335,7 @@ namespace Functions.Auto
                     GameScr.gI().switchToMe();
                 }
                 GameCanvas.isLoading = false;
-            }).Start();
+            }, isBackground: true);
         }
 
     
@@ -1289,26 +1350,9 @@ namespace Functions.Auto
             }
         }
 
-        
-        static Handle()
-        {
-            Item = new MyVector();
-            SpNextMap = 200;
-            test = 23123213;
-            autoNVHN = new AutoNVHN();
-            autoTimBoss = new AutoTimBoss();
-            autoPKBoss = new AutoPKBoss();
-            tanSat = new TanSat();
-            s = new MyVector();
-            for (int i = 0; i < arrItemDell.Length; ++i)
-            {
-                arrItemDell[i] = -1;
-            }
-        }
-
         public static void NextMap(int way)
         {
-            new Thread((ThreadStart)delegate
+            global::GameContext.StartThread((ThreadStart)delegate
             {
                 GameCanvas.startWaitDlgWithoutCancel();
                 try
@@ -1326,7 +1370,7 @@ namespace Functions.Auto
                 }
                 GameCanvas.endDlg();
                 GameCanvas.isLoading = false;
-            }).Start();
+            }, isBackground: true);
         }
         public static bool delItem(Item var0)
         {
@@ -1551,8 +1595,7 @@ namespace Functions.Auto
                 System.Threading.Interlocked.Increment(ref runToken);
                 DkChay = true;
                 GetthreadStart = Run;
-                GetThread = new Thread(GetthreadStart);
-                GetThread.IsBackground = true;
+                GetThread = global::GameContext.CreateThread(GetthreadStart, isBackground: true);
                 GetThread.Start();
             }
             CharIDSave = Char.getMyChar().charID;
@@ -1574,8 +1617,7 @@ namespace Functions.Auto
             {
                 System.Threading.Interlocked.Increment(ref runToken);
                 GetthreadStart = Run;
-                GetThread = new Thread(GetthreadStart);
-                GetThread.IsBackground = true;
+                GetThread = global::GameContext.CreateThread(GetthreadStart, isBackground: true);
                 GetThread.Start();
             }
         }
@@ -1618,8 +1660,7 @@ namespace Functions.Auto
             }
             return false;
         }
-
-        private static long lastTimeSelfDie;
+    private static ref long lastTimeSelfDie => ref _S.lastTimeSelfDie;
 
         public static void Die()
         {

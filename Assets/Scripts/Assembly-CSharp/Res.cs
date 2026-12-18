@@ -1,5 +1,31 @@
 public class Res
 {
+
+    public sealed class __TabState
+    {
+        public MyRandom r;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.r = new MyRandom();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Res;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Res = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	private static short[] SIN = new short[91]
 	{
 		0, 18, 36, 54, 71, 89, 107, 125, 143, 160,
@@ -17,8 +43,7 @@ public class Res
 	private static short[] COS;
 
 	private static int[] TAN;
-
-	public static MyRandom r = new MyRandom();
+    public static ref MyRandom r => ref _S.r;
 
 	public static int e(int var0)
     {

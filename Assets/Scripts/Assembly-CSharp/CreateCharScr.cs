@@ -2,27 +2,61 @@ using System;
 
 public class CreateCharScr : mScreen, IActionListener
 {
-	public static CreateCharScr instance;
 
-	public static TField tAddName;
+    public sealed class __TabState
+    {
+        public CreateCharScr instance;
+        public TField tAddName;
+        public int indexGender;
+        public int indexHair;
+        public int selected;
+        public int popupW;
+        public int popupH;
+        public int popupX;
+        public int popupY;
+        public int[][] hairID;
+        public int[] defaultLeg;
+        public int[] defaultBody;
+    }
 
-	public static int indexGender;
-
-	public static int indexHair;
-
-	public static int selected;
-	
-	public static int popupW, popupH, popupX, popupY;
-
-	private static int[][] hairID = new int[2][]
+    private static void _InitTabState(__TabState s)
+    {
+        s.hairID = new int[2][]
 	{
 		new int[4] { 11, 26, 27, 28 },
 		new int[4] { 2, 23, 24, 25 }
 	};
+        s.defaultLeg = new int[2] { 9, 0 };
+        s.defaultBody = new int[2] { 10, 1 };
+    }
 
-	private static int[] defaultLeg = new int[2] { 9, 0 };
-
-	private static int[] defaultBody = new int[2] { 10, 1 };
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_CreateCharScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_CreateCharScr = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref CreateCharScr instance => ref _S.instance;
+    public static ref TField tAddName => ref _S.tAddName;
+    public static ref int indexGender => ref _S.indexGender;
+    public static ref int indexHair => ref _S.indexHair;
+    public static ref int selected => ref _S.selected;
+    public static ref int popupW => ref _S.popupW;
+    public static ref int popupH => ref _S.popupH;
+    public static ref int popupX => ref _S.popupX;
+    public static ref int popupY => ref _S.popupY;
+    private static ref int[][] hairID => ref _S.hairID;
+    private static ref int[] defaultLeg => ref _S.defaultLeg;
+    private static ref int[] defaultBody => ref _S.defaultBody;
 
 	private Command cmdGender;
 

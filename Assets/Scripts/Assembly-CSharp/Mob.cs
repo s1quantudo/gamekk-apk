@@ -2,185 +2,26 @@ using System;
 
 public class Mob : MainObject
 {
-	public const sbyte TYPE_DUNG = 0;
 
-	public const sbyte TYPE_DI = 1;
-
-	public const sbyte TYPE_NHAY = 2;
-
-	public const sbyte TYPE_LET = 3;
-
-	public const sbyte TYPE_BAY = 4;
-
-	public const sbyte TYPE_BAY_DAU = 5;
-
-	public const sbyte TYPE_HIDE = 6;
-
-	public static MobTemplate[] arrMobTemplate;
-
-	public const sbyte MA_INHELL = 0;
-
-	public const sbyte MA_DEADFLY = 1;
-
-	public const sbyte MA_STANDWAIT = 2;
-
-	public const sbyte MA_ATTACK = 3;
-
-	public const sbyte MA_STANDFLY = 4;
-
-	public const sbyte MA_WALK = 5;
-
-	public const sbyte MA_FALL = 6;
-
-	public const sbyte MA_INJURE = 7;
-
-	public const sbyte MA_NOTACTIVE = 8;
-
-	public const sbyte MA_DISSAPPEAR = 9;
-
-	public const sbyte MA_REVIVAL = 10;
-
-	public string flyString;
-
-	public int flyx;
-
-	public int flyy;
-
-	public int flyIndex;
-
-	public long hp;
-
-	public long maxHp;
-
-	public int x;
-
-	public int y;
-
-	public int frame;
-
-	public int dir = 1;
-
-	public int dirV = 1;
-
-	public int status;
-
-	public int p1;
-
-	public int p2;
-
-	public int p3;
-
-	public int xFirst;
-
-	public int yFirst;
-
-	public int vy;
-
-	public int exp;
-
-	public int w;
-
-	public int h;
-
-	public int hpInjure;
-
-	public int charIndex;
-
-	public int timeStatus;
-
-	public short mobId;
-
-	public bool isx;
-
-	public bool isy;
-
-	public bool isDisable;
-
-	public bool isDontMove;
-
-	public bool isFire;
-
-	public bool isIce;
-
-	public bool isWind;
-
-	public MyVector vMobMove = new MyVector();
-
-	public bool isGo;
-
-	public string mobName;
-
-	public int templateId;
-
-	public short pointx;
-
-	public short pointy;
-
-	public Char cFocus;
-
-	public BuNhin bFocus;
-
-	public int dame;
-
-	public int dameMp;
-
-	public int sys;
-
-	public int typeAtt;
-
-	public short levelBoss;
-
-	public short level;
-
-	public bool isBoss;
-
-	private long timeStartDie;
-
-	private int frameIndex;
-
-	public static Char interestChar;
-
-	public static Char CharAtt;
-
-	public static MyVector vEggMonter = new MyVector();
-
-	public static EggMonters egg;
-
-	public static bool isdetrung = false;
-
-	public static long timewait;
-
-	private bool removeWhenDie;
-
-	public bool isBusyAttackSomeOne = true;
-
-	public long timeCurrent;
-
-	public Char owner;
-
-	private bool isright;
-
-	private bool isleft;
-
-	private sbyte[] cou = new sbyte[2] { -1, 1 };
-
-	public Char injureBy;
-
-	public bool injureThenDie;
-
-	public Mob mobToAttack;
-
-	public Char charToAttack;
-
-	public short idSkill_atk;
-
-	public sbyte typeAtk;
-
-	public sbyte typeTool;
-
-	private sbyte indexlongden = -1;
-
-	public static sbyte[][] idframe = new sbyte[123][]
+    public sealed class __TabState
+    {
+        public MobTemplate[] arrMobTemplate;
+        public Char interestChar;
+        public Char CharAtt;
+        public MyVector vEggMonter;
+        public EggMonters egg;
+        public bool isdetrung;
+        public long timewait;
+        public sbyte[][] idframe;
+        public sbyte[][] idframeAppear;
+        public sbyte[][] idframeDisappear;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.vEggMonter = new MyVector();
+        s.isdetrung = false;
+        s.idframe = new sbyte[123][]
 	{
 		new sbyte[4] { 3, 4, 5, 6 },
 		new sbyte[1],
@@ -306,8 +147,7 @@ public class Mob : MainObject
 		new sbyte[1],
 		new sbyte[1]
 	};
-
-	public static sbyte[][] idframeAppear = new sbyte[123][]
+        s.idframeAppear = new sbyte[123][]
 	{
 		new sbyte[8] { 0, 0, 1, 1, 2, 2, 3, 3 },
 		new sbyte[8] { 0, 0, 1, 1, 2, 2, 3, 3 },
@@ -433,8 +273,7 @@ public class Mob : MainObject
 		new sbyte[1],
 		new sbyte[1]
 	};
-
-	public static sbyte[][] idframeDisappear = new sbyte[127][]
+        s.idframeDisappear = new sbyte[127][]
 	{
 		new sbyte[5] { 5, 4, 3, 2, 1 },
 		new sbyte[0],
@@ -564,6 +403,196 @@ public class Mob : MainObject
 		new sbyte[1],
 		new sbyte[1]
 	};
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Mob;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Mob = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+	public const sbyte TYPE_DUNG = 0;
+
+	public const sbyte TYPE_DI = 1;
+
+	public const sbyte TYPE_NHAY = 2;
+
+	public const sbyte TYPE_LET = 3;
+
+	public const sbyte TYPE_BAY = 4;
+
+	public const sbyte TYPE_BAY_DAU = 5;
+
+	public const sbyte TYPE_HIDE = 6;
+    public static ref MobTemplate[] arrMobTemplate => ref _S.arrMobTemplate;
+
+	public const sbyte MA_INHELL = 0;
+
+	public const sbyte MA_DEADFLY = 1;
+
+	public const sbyte MA_STANDWAIT = 2;
+
+	public const sbyte MA_ATTACK = 3;
+
+	public const sbyte MA_STANDFLY = 4;
+
+	public const sbyte MA_WALK = 5;
+
+	public const sbyte MA_FALL = 6;
+
+	public const sbyte MA_INJURE = 7;
+
+	public const sbyte MA_NOTACTIVE = 8;
+
+	public const sbyte MA_DISSAPPEAR = 9;
+
+	public const sbyte MA_REVIVAL = 10;
+
+	public string flyString;
+
+	public int flyx;
+
+	public int flyy;
+
+	public int flyIndex;
+
+	public long hp;
+
+	public long maxHp;
+
+	public int x;
+
+	public int y;
+
+	public int frame;
+
+	public int dir = 1;
+
+	public int dirV = 1;
+
+	public int status;
+
+	public int p1;
+
+	public int p2;
+
+	public int p3;
+
+	public int xFirst;
+
+	public int yFirst;
+
+	public int vy;
+
+	public int exp;
+
+	public int w;
+
+	public int h;
+
+	public int hpInjure;
+
+	public int charIndex;
+
+	public int timeStatus;
+
+	public short mobId;
+
+	public bool isx;
+
+	public bool isy;
+
+	public bool isDisable;
+
+	public bool isDontMove;
+
+	public bool isFire;
+
+	public bool isIce;
+
+	public bool isWind;
+
+	public MyVector vMobMove = new MyVector();
+
+	public bool isGo;
+
+	public string mobName;
+
+	public int templateId;
+
+	public short pointx;
+
+	public short pointy;
+
+	public Char cFocus;
+
+	public BuNhin bFocus;
+
+	public int dame;
+
+	public int dameMp;
+
+	public int sys;
+
+	public int typeAtt;
+
+	public short levelBoss;
+
+	public short level;
+
+	public bool isBoss;
+
+	private long timeStartDie;
+
+	private int frameIndex;
+    public static ref Char interestChar => ref _S.interestChar;
+    public static ref Char CharAtt => ref _S.CharAtt;
+    public static ref MyVector vEggMonter => ref _S.vEggMonter;
+    public static ref EggMonters egg => ref _S.egg;
+    public static ref bool isdetrung => ref _S.isdetrung;
+    public static ref long timewait => ref _S.timewait;
+
+	private bool removeWhenDie;
+
+	public bool isBusyAttackSomeOne = true;
+
+	public long timeCurrent;
+
+	public Char owner;
+
+	private bool isright;
+
+	private bool isleft;
+
+	private sbyte[] cou = new sbyte[2] { -1, 1 };
+
+	public Char injureBy;
+
+	public bool injureThenDie;
+
+	public Mob mobToAttack;
+
+	public Char charToAttack;
+
+	public short idSkill_atk;
+
+	public sbyte typeAtk;
+
+	public sbyte typeTool;
+
+	private sbyte indexlongden = -1;
+    public static ref sbyte[][] idframe => ref _S.idframe;
+    public static ref sbyte[][] idframeAppear => ref _S.idframeAppear;
+    public static ref sbyte[][] idframeDisappear => ref _S.idframeDisappear;
 
 	public bool isNotRangeMove;
 

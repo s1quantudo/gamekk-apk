@@ -1,5 +1,25 @@
 public class EggMonters
 {
+
+    public sealed class __TabState
+    {
+        public Mob ownerEgg;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_EggMonters;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_EggMonters = s;
+            }
+            return s;
+        }
+    }
 	public int x;
 
 	public int y;
@@ -15,8 +35,7 @@ public class EggMonters
 	public const sbyte EGG_BREAK = 1;
 
 	public int vy;
-
-	public static Mob ownerEgg;
+    public static ref Mob ownerEgg => ref _S.ownerEgg;
 
 	public EggMonters(int x, int y)
 	{

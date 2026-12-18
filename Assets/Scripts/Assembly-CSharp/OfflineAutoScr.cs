@@ -3,13 +3,126 @@ using System.Text;
 
 public class OfflineAutoScr : IActionListener
 {
+
+    public sealed class __TabState
+    {
+        public bool serverSupportsV2;
+        public OfflineAutoScr _listener;
+        public string pendingLoginNotice;
+        public bool _loadedFromServer;
+        public bool _activated;
+        public long _linhKhiRemainSec;
+        public int _freeRemainSec;
+        public long _paidRemainSec;
+        public bool _canStartHere;
+        public string _mapErrorMsg;
+        public MobEntry[] _mobsInMap;
+        public SkillEntry[] _skillsInBar;
+        public bool _rmsLoaded;
+        public bool cfgAutoReviveLuong;
+        public bool cfgStopOnMaxDeaths;
+        public int cfgMaxDeaths;
+        public bool cfgAutoHpMp;
+        public int cfgHpPercent;
+        public int cfgMpPercent;
+        public bool cfgAutoFood;
+        public int cfgFoodLevel;
+        public bool cfgAutoBuffSkills;
+        public bool cfgUseClone;
+        public bool cfgSuicideOnNoMp;
+        public int cfgAttackSkillId;
+        public bool cfgAutoUseItems;
+        public string cfgAutoUseItemIds;
+        public bool cfgUseMobIdFilter;
+        public string cfgMobIds;
+        public bool cfgHitNormal;
+        public bool cfgHitElite;
+        public bool cfgHitChief;
+        public bool cfgHitTaThu;
+        public bool cfgHitBoss;
+        public bool cfgLootNothing;
+        public bool cfgLootGood;
+        public bool cfgLootAll;
+        public bool cfgLootById;
+        public string cfgLootItemIds;
+        public int _pendingBuyHours;
+        public long _repDurationSec;
+        public string _repStopReason;
+        public long _repExpGained;
+        public int _repLevelsGained;
+        public long _repMobsKilled;
+        public int _repDeaths;
+        public long _repYenGained;
+        public long _repCoinGkkGained;
+        public int _repValidFields;
+        public long _repXuGained;
+        public long _repLuongGained;
+        public long _repNormalKills;
+        public long _repEliteKills;
+        public long _repChiefKills;
+        public ReportItem[] _repItems;
+        public Scroll _repScroll;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s._listener = new OfflineAutoScr();
+        s._activated = true;
+        s._mapErrorMsg = string.Empty;
+        s._mobsInMap = new MobEntry[0];
+        s._skillsInBar = new SkillEntry[0];
+        s.cfgAutoReviveLuong = true;
+        s.cfgStopOnMaxDeaths = false;
+        s.cfgMaxDeaths = 15;
+        s.cfgAutoHpMp = true;
+        s.cfgHpPercent = 60;
+        s.cfgMpPercent = 40;
+        s.cfgAutoFood = false;
+        s.cfgFoodLevel = 70;
+        s.cfgAutoBuffSkills = true;
+        s.cfgUseClone = false;
+        s.cfgSuicideOnNoMp = false;
+        s.cfgAttackSkillId = 0;
+        s.cfgAutoUseItems = false;
+        s.cfgAutoUseItemIds = string.Empty;
+        s.cfgUseMobIdFilter = false;
+        s.cfgMobIds = string.Empty;
+        s.cfgHitNormal = true;
+        s.cfgHitElite = true;
+        s.cfgHitChief = true;
+        s.cfgHitTaThu = true;
+        s.cfgHitBoss = false;
+        s.cfgLootNothing = false;
+        s.cfgLootGood = true;
+        s.cfgLootAll = false;
+        s.cfgLootById = false;
+        s.cfgLootItemIds = string.Empty;
+        s._repStopReason = string.Empty;
+        s._repItems = new ReportItem[0];
+        s._repScroll = new Scroll();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_OfflineAutoScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_OfflineAutoScr = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public const sbyte ACT_OPEN = 1;
 	public const sbyte ACT_BUY_HOURS = 2;
 	public const sbyte ACT_START = 3;
 	public const sbyte ACT_REPORT = 4;
 	public const sbyte ACT_CAPS = 5;
-
-	public static bool serverSupportsV2;
+    public static ref bool serverSupportsV2 => ref _S.serverSupportsV2;
 
 	public static void ResetServerCaps()
 	{
@@ -29,29 +142,24 @@ public class OfflineAutoScr : IActionListener
 	private const int CMD_INPUT_AUTO_ITEM_OK = 98409;
 	private const int CMD_INPUT_MOB_IDS_OK = 98410;
 	private const int CMD_INPUT_LOOT_IDS_OK = 98411;
-
-	private static readonly OfflineAutoScr _listener = new OfflineAutoScr();
+    private static OfflineAutoScr _listener => _S._listener;
 	private static readonly int[] FOOD_LEVELS = new int[] { 1, 10, 20, 30, 40, 50, 60, 70 };
+    public static ref string pendingLoginNotice => ref _S.pendingLoginNotice;
+    private static ref bool _loadedFromServer => ref _S._loadedFromServer;
+    private static ref bool _activated => ref _S._activated;
+    private static ref long _linhKhiRemainSec => ref _S._linhKhiRemainSec;
+    private static ref int _freeRemainSec => ref _S._freeRemainSec;
+    private static ref long _paidRemainSec => ref _S._paidRemainSec;
+    private static ref bool _canStartHere => ref _S._canStartHere;
+    private static ref string _mapErrorMsg => ref _S._mapErrorMsg;
 
-	// Pending notice shown after resetToLoginScr() finishes clearing dialogs
-	public static string pendingLoginNotice;
-
-	// Server status snapshot (from ACT_OPEN / ACT_BUY_HOURS)
-	private static bool _loadedFromServer;
-	private static bool _activated = true;
-	private static long _linhKhiRemainSec;
-	private static int _freeRemainSec;
-	private static long _paidRemainSec;
-	private static bool _canStartHere;
-	private static string _mapErrorMsg = string.Empty;
-
-	private struct MobEntry
+	public struct MobEntry
 	{
 		public short id;
 		public string name;
 	}
 
-	private struct SkillEntry
+	public struct SkillEntry
 	{
 		public short id;
 		public string name;
@@ -59,67 +167,59 @@ public class OfflineAutoScr : IActionListener
 		public int maxPoint;
 	}
 
-	private struct ReportItem
+	public struct ReportItem
 	{
 		public short itemId;
 		public short iconId;
 		public string name;
 		public long qty;
 	}
-
-	private static MobEntry[] _mobsInMap = new MobEntry[0];
-	private static SkillEntry[] _skillsInBar = new SkillEntry[0];
-
-	// Config state (saved per X6 tab via RMS)
-	private static bool _rmsLoaded;
-	public static bool cfgAutoReviveLuong = true;
-	public static bool cfgStopOnMaxDeaths = false; // Locked disabled on UI for Batch 10
-	public static int cfgMaxDeaths = 15;
-	public static bool cfgAutoHpMp = true;
-	public static int cfgHpPercent = 60;
-	public static int cfgMpPercent = 40;
-	public static bool cfgAutoFood = false;
-	public static int cfgFoodLevel = 70;
-	public static bool cfgAutoBuffSkills = true;
-	public static bool cfgUseClone = false;
-	public static bool cfgSuicideOnNoMp = false;
-	public static int cfgAttackSkillId = 0; // <= 0 => Auto pick highest maxed on 5 slots
-	public static bool cfgAutoUseItems = false;
-	public static string cfgAutoUseItemIds = string.Empty;
-
-	public static bool cfgUseMobIdFilter = false;
-	public static string cfgMobIds = string.Empty;
-	public static bool cfgHitNormal = true;
-	public static bool cfgHitElite = true;
-	public static bool cfgHitChief = true;
-	public static bool cfgHitTaThu = true;
-	public static bool cfgHitBoss = false;
-
-	public static bool cfgLootNothing = false;
-	public static bool cfgLootGood = true;
-	public static bool cfgLootAll = false;
-	public static bool cfgLootById = false;
-	public static string cfgLootItemIds = string.Empty;
-
-	private static int _pendingBuyHours;
-
-	// Harvest report state (from ACT_REPORT)
-	private static long _repDurationSec;
-	private static string _repStopReason = string.Empty;
-	private static long _repExpGained;
-	private static int _repLevelsGained;
-	private static long _repMobsKilled;
-	private static int _repDeaths;
-	private static long _repYenGained;
-	private static long _repCoinGkkGained;
-	private static int _repValidFields;
-	private static long _repXuGained;
-	private static long _repLuongGained;
-	private static long _repNormalKills;
-	private static long _repEliteKills;
-	private static long _repChiefKills;
-	private static ReportItem[] _repItems = new ReportItem[0];
-	private static Scroll _repScroll = new Scroll();
+    private static ref MobEntry[] _mobsInMap => ref _S._mobsInMap;
+    private static ref SkillEntry[] _skillsInBar => ref _S._skillsInBar;
+    private static ref bool _rmsLoaded => ref _S._rmsLoaded;
+    public static ref bool cfgAutoReviveLuong => ref _S.cfgAutoReviveLuong;
+    public static ref bool cfgStopOnMaxDeaths => ref _S.cfgStopOnMaxDeaths;
+    public static ref int cfgMaxDeaths => ref _S.cfgMaxDeaths;
+    public static ref bool cfgAutoHpMp => ref _S.cfgAutoHpMp;
+    public static ref int cfgHpPercent => ref _S.cfgHpPercent;
+    public static ref int cfgMpPercent => ref _S.cfgMpPercent;
+    public static ref bool cfgAutoFood => ref _S.cfgAutoFood;
+    public static ref int cfgFoodLevel => ref _S.cfgFoodLevel;
+    public static ref bool cfgAutoBuffSkills => ref _S.cfgAutoBuffSkills;
+    public static ref bool cfgUseClone => ref _S.cfgUseClone;
+    public static ref bool cfgSuicideOnNoMp => ref _S.cfgSuicideOnNoMp;
+    public static ref int cfgAttackSkillId => ref _S.cfgAttackSkillId;
+    public static ref bool cfgAutoUseItems => ref _S.cfgAutoUseItems;
+    public static ref string cfgAutoUseItemIds => ref _S.cfgAutoUseItemIds;
+    public static ref bool cfgUseMobIdFilter => ref _S.cfgUseMobIdFilter;
+    public static ref string cfgMobIds => ref _S.cfgMobIds;
+    public static ref bool cfgHitNormal => ref _S.cfgHitNormal;
+    public static ref bool cfgHitElite => ref _S.cfgHitElite;
+    public static ref bool cfgHitChief => ref _S.cfgHitChief;
+    public static ref bool cfgHitTaThu => ref _S.cfgHitTaThu;
+    public static ref bool cfgHitBoss => ref _S.cfgHitBoss;
+    public static ref bool cfgLootNothing => ref _S.cfgLootNothing;
+    public static ref bool cfgLootGood => ref _S.cfgLootGood;
+    public static ref bool cfgLootAll => ref _S.cfgLootAll;
+    public static ref bool cfgLootById => ref _S.cfgLootById;
+    public static ref string cfgLootItemIds => ref _S.cfgLootItemIds;
+    private static ref int _pendingBuyHours => ref _S._pendingBuyHours;
+    private static ref long _repDurationSec => ref _S._repDurationSec;
+    private static ref string _repStopReason => ref _S._repStopReason;
+    private static ref long _repExpGained => ref _S._repExpGained;
+    private static ref int _repLevelsGained => ref _S._repLevelsGained;
+    private static ref long _repMobsKilled => ref _S._repMobsKilled;
+    private static ref int _repDeaths => ref _S._repDeaths;
+    private static ref long _repYenGained => ref _S._repYenGained;
+    private static ref long _repCoinGkkGained => ref _S._repCoinGkkGained;
+    private static ref int _repValidFields => ref _S._repValidFields;
+    private static ref long _repXuGained => ref _S._repXuGained;
+    private static ref long _repLuongGained => ref _S._repLuongGained;
+    private static ref long _repNormalKills => ref _S._repNormalKills;
+    private static ref long _repEliteKills => ref _S._repEliteKills;
+    private static ref long _repChiefKills => ref _S._repChiefKills;
+    private static ref ReportItem[] _repItems => ref _S._repItems;
+    private static ref Scroll _repScroll => ref _S._repScroll;
 
 	public static void clear()
 	{

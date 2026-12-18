@@ -28,29 +28,54 @@ public class ChatSummaryLine
 
 public class ChatManager
 {
+
+    public sealed class __TabState
+    {
+        public ChatManager instance;
+        public bool blockGlobalChat;
+        public bool blockPrivateChat;
+        public bool isMessageClan;
+        public bool isMessagePt;
+        public Hashtable widthCache;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.widthCache = new Hashtable();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_ChatManager;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_ChatManager = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public MyVector chatTabs;
 
 	public int isNewMessage;
-
-	private static ChatManager instance;
+    private static ref ChatManager instance => ref _S.instance;
 
 	public int currentTabIndex;
-
-	public static bool blockGlobalChat;
-
-	public static bool blockPrivateChat;
-
-	public static bool isMessageClan;
-
-	public static bool isMessagePt;
+    public static ref bool blockGlobalChat => ref _S.blockGlobalChat;
+    public static ref bool blockPrivateChat => ref _S.blockPrivateChat;
+    public static ref bool isMessageClan => ref _S.isMessageClan;
+    public static ref bool isMessagePt => ref _S.isMessagePt;
 
 	public MyVector waitList = new MyVector();
 
 	public MyVector recentChats = new MyVector();
 
 	private Hashtable tabMap = new Hashtable();
-
-	private static Hashtable widthCache = new Hashtable();
+    private static ref Hashtable widthCache => ref _S.widthCache;
 
 	public ChatManager()
 	{

@@ -1,6 +1,26 @@
 public class ChatTextField : IActionListener
 {
-	private static ChatTextField instance;
+
+    public sealed class __TabState
+    {
+        public ChatTextField instance;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_ChatTextField;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_ChatTextField = s;
+            }
+            return s;
+        }
+    }
+    private static ref ChatTextField instance => ref _S.instance;
 
 	public TField tfChat;
 

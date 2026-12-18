@@ -1,6 +1,26 @@
 public class RegisterScr : mScreen, IActionListener
 {
-	public static RegisterScr instance;
+
+    public sealed class __TabState
+    {
+        public RegisterScr instance;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_RegisterScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_RegisterScr = s;
+            }
+            return s;
+        }
+    }
+    public static ref RegisterScr instance => ref _S.instance;
 
 	private int xPanel;
 

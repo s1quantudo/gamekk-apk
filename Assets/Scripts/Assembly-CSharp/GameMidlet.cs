@@ -6,53 +6,73 @@ using UnityEngine;
 
 public class GameMidlet
 {
-	public static sbyte CLIENT_TYPE;
 
-	public static sbyte indexClient;
+    public sealed class __TabState
+    {
+        public sbyte CLIENT_TYPE;
+        public sbyte indexClient;
+        public string IP;
+        public int PORT;
+        public sbyte userProvider;
+        public string clientAgent;
+        public bool isWorldver;
+        public sbyte serverLogin;
+        public GameMidlet instance;
+        public int muzic;
+        public bool isPlaySound;
+        public string inFoSMS;
+        public string latitude;
+        public string longitude;
+        public string linkDefault;
+        public string java;
+        public string smartPhone;
+        public string[] nameServer;
+        public string[] ipList;
+        public short[] portList;
+        public sbyte[] serverLoginList;
+        public sbyte[] language;
+        public sbyte[] serverST;
+    }
 
-	public static string IP;
-
-	public static int PORT;
-
-	public static sbyte userProvider;
-
-	public static string clientAgent;
-
-	public static bool isWorldver;
-
-	public static sbyte serverLogin;
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_GameMidlet;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_GameMidlet = s;
+            }
+            return s;
+        }
+    }
+    public static ref sbyte CLIENT_TYPE => ref _S.CLIENT_TYPE;
+    public static ref sbyte indexClient => ref _S.indexClient;
+    public static ref string IP => ref _S.IP;
+    public static ref int PORT => ref _S.PORT;
+    public static ref sbyte userProvider => ref _S.userProvider;
+    public static ref string clientAgent => ref _S.clientAgent;
+    public static ref bool isWorldver => ref _S.isWorldver;
+    public static ref sbyte serverLogin => ref _S.serverLogin;
 
 	public const string VERSION = "2.5.1";
-
-	public static GameMidlet instance;
-
-	public static int muzic;
-
-	public static bool isPlaySound;
-
-	public static string inFoSMS;
-
-	public static string latitude;
-
-	public static string longitude;
-
-	public static string linkDefault;
-
-	public static string java;
-
-	public static string smartPhone;
-
-	public static string[] nameServer;
-
-	public static string[] ipList;
-
-	public static short[] portList;
-
-	public static sbyte[] serverLoginList;
-
-	public static sbyte[] language;
-
-	public static sbyte[] serverST;
+    public static ref GameMidlet instance => ref _S.instance;
+    public static ref int muzic => ref _S.muzic;
+    public static ref bool isPlaySound => ref _S.isPlaySound;
+    public static ref string inFoSMS => ref _S.inFoSMS;
+    public static ref string latitude => ref _S.latitude;
+    public static ref string longitude => ref _S.longitude;
+    public static ref string linkDefault => ref _S.linkDefault;
+    public static ref string java => ref _S.java;
+    public static ref string smartPhone => ref _S.smartPhone;
+    public static ref string[] nameServer => ref _S.nameServer;
+    public static ref string[] ipList => ref _S.ipList;
+    public static ref short[] portList => ref _S.portList;
+    public static ref sbyte[] serverLoginList => ref _S.serverLoginList;
+    public static ref sbyte[] language => ref _S.language;
+    public static ref sbyte[] serverST => ref _S.serverST;
 
 	public GameMidlet()
 	{

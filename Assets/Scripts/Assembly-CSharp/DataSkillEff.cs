@@ -3,9 +3,34 @@ using System.Collections;
 
 public class DataSkillEff
 {
-	public long timeRemove;
 
-	public static mHashtable ALL_DATA_SKILL_EFF = new mHashtable();
+    public sealed class __TabState
+    {
+        public mHashtable ALL_DATA_SKILL_EFF;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.ALL_DATA_SKILL_EFF = new mHashtable();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_DataSkillEff;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_DataSkillEff = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+	public long timeRemove;
+    public static ref mHashtable ALL_DATA_SKILL_EFF => ref _S.ALL_DATA_SKILL_EFF;
 
 	public MyVector listFrame = new MyVector();
 

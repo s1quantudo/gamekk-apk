@@ -6,17 +6,32 @@ using UnityEngine;
 public class RMS
 {
 
-    // X6_RMS_PREFIX_PATCH: W1..W5 clones get separate local storage.
+    public sealed class __TabState
+    {
+        public int status;
+        public sbyte[] data;
+        public string filename;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_RMS;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_RMS = s;
+            }
+            return s;
+        }
+    }
+
+    // X6_RMS_PREFIX_PATCH: Each GameContext tab gets separate local storage (Tab 0 keeps legacy keys).
     private static string X6GetPrefix()
     {
-        string ns = typeof(RMS).Namespace;
-        if (string.IsNullOrEmpty(ns)) return string.Empty; // Tab 1 keeps old RMS keys.
-        if (ns == "W1") return "x6_t2_";
-        if (ns == "W2") return "x6_t3_";
-        if (ns == "W3") return "x6_t4_";
-        if (ns == "W4") return "x6_t5_";
-        if (ns == "W5") return "x6_t6_";
-        return ns + "_";
+        return global::GameContext.Current.RmsPrefix;
     }
 
     private static bool X6IsSharedGlobalKey(string name)
@@ -36,11 +51,9 @@ public class RMS
         if (name.StartsWith(p)) return name;
         return p + name;
     }
-	public static int status;
-
-	public static sbyte[] data;
-
-	public static string filename;
+    public static ref int status => ref _S.status;
+    public static ref sbyte[] data => ref _S.data;
+    public static ref string filename => ref _S.filename;
 
 	private const int INTERVAL = 5;
 

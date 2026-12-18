@@ -2,15 +2,41 @@ using System;
 
 public class GameData
 {
+
+    public sealed class __TabState
+    {
+        public GameData me;
+        public FrameImage imgSkillIcon;
+        public mHashtable listImgIcon;
+        public mHashtable listbyteData;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.listImgIcon = new mHashtable();
+        s.listbyteData = new mHashtable();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_GameData;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_GameData = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public static int ID_START_SKILL = 0;
-
-	private static GameData me;
-
-	public static FrameImage imgSkillIcon;
-
-	public static mHashtable listImgIcon = new mHashtable();
-
-	public static mHashtable listbyteData = new mHashtable();
+    private static ref GameData me => ref _S.me;
+    public static ref FrameImage imgSkillIcon => ref _S.imgSkillIcon;
+    public static ref mHashtable listImgIcon => ref _S.listImgIcon;
+    public static ref mHashtable listbyteData => ref _S.listbyteData;
 
 	private bool loadData;
 

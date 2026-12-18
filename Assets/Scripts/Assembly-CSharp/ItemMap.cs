@@ -2,6 +2,35 @@ using System.Threading;
 
 public class ItemMap
 {
+
+    public sealed class __TabState
+    {
+        public int Da;
+        public object b;
+        public bool isb;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+		b = new object();
+
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_ItemMap;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_ItemMap = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
 	public int x;
 
 	public int y;
@@ -29,14 +58,11 @@ public class ItemMap
 	public MyImage imgCaptcha;
 
 	private int frame;
-
-	public static int Da;
+    public static ref int Da => ref _S.Da;
 
 	public long TimeStart;
-
-	public static object b;
-
-	public static bool isb;
+    public static ref object b => ref _S.b;
+    public static ref bool isb => ref _S.isb;
 
 	public bool isWait;
 
@@ -195,10 +221,5 @@ public class ItemMap
 			}
 			isb = false;
 		}
-	}
-
-	static ItemMap()
-	{
-		b = new object();
 	}
 }

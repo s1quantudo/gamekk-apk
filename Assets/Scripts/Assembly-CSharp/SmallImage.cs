@@ -4,13 +4,39 @@ using UnityEngine;
 
 public class SmallImage
 {
-	public static int[][] smallImg;
 
-	public static SmallImage instance;
+    public sealed class __TabState
+    {
+        public int[][] smallImg;
+        public SmallImage instance;
+        public mHashtable imgNew;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.imgNew = new mHashtable();
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_SmallImage;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_SmallImage = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
+    public static ref int[][] smallImg => ref _S.smallImg;
+    public static ref SmallImage instance => ref _S.instance;
 
 	public static Image[] imgbig;
-
-	public static mHashtable imgNew = new mHashtable();
+    public static ref mHashtable imgNew => ref _S.imgNew;
 
 	public static Image imgEmpty = null;
 

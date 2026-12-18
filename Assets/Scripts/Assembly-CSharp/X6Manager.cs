@@ -5,7 +5,23 @@ using UnityEngine;
 public static partial class X6Manager
 {
     public const int MAX_TAB = 6;
-    public static int currentTab = 0; // 0 = tab gốc, 1..5 = W1..W5
+    public static int currentTab = 0; // 0 = Tab 1 (Root), 1..5 = Tab 2..6
+
+    private static readonly GameContext[] Tabs = new GameContext[MAX_TAB]
+    {
+        GameContext.Root,
+        new GameContext(1),
+        new GameContext(2),
+        new GameContext(3),
+        new GameContext(4),
+        new GameContext(5)
+    };
+
+    public static GameContext GetTabContext(int tab)
+    {
+        if (tab < 0 || tab >= MAX_TAB) return GameContext.Root;
+        return Tabs[tab];
+    }
 
     private static bool mainBooted;
     private static bool[] booted = new bool[MAX_TAB];
@@ -72,19 +88,7 @@ public static partial class X6Manager
     public static int GetActiveZoomLevel()
     {
         int z = mGraphics.zoomLevel;
-        if (currentTab >= 1 && currentTab < MAX_TAB && booted[currentTab])
-        {
-            switch (currentTab)
-            {
-                case 1: z = W1.mGraphics.zoomLevel; break;
-                case 2: z = W2.mGraphics.zoomLevel; break;
-                case 3: z = W3.mGraphics.zoomLevel; break;
-                case 4: z = W4.mGraphics.zoomLevel; break;
-                case 5: z = W5.mGraphics.zoomLevel; break;
-            }
-        }
-        if (z <= 0) z = (mGraphics.zoomLevel > 0) ? mGraphics.zoomLevel : 1;
-        return z;
+        return (z > 0) ? z : 1;
     }
 
     public static void ApplySharedZoom(int zoom)
@@ -143,55 +147,32 @@ public static partial class X6Manager
     public static void SyncScreenMetricsAllTabs()
     {
         if (!mainBooted || IsResetting) return;
-        try { if (booted[0] && Main.canvas != null) Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 1 error: " + e); }
-        try { if (booted[1] && W1.Main.canvas != null) W1.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 2 error: " + e); }
-        try { if (booted[2] && W2.Main.canvas != null) W2.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 3 error: " + e); }
-        try { if (booted[3] && W3.Main.canvas != null) W3.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 4 error: " + e); }
-        try { if (booted[4] && W4.Main.canvas != null) W4.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 5 error: " + e); }
-        try { if (booted[5] && W5.Main.canvas != null) W5.Main.canvas.OnScreenResized(); } catch (Exception e) { Debug.LogError("X6 resize tab 6 error: " + e); }
+        for (int i = 0; i < MAX_TAB; i++)
+        {
+            if (!booted[i]) continue;
+            try
+            {
+                using (GameContext.Enter(Tabs[i]))
+                {
+                    if (Main.canvas != null) Main.canvas.OnScreenResized();
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("X6 resize tab " + (i + 1) + " error: " + e);
+            }
+        }
     }
 
     private static void ClearTabPointerState(int tab)
     {
         if (tab < 0 || tab >= MAX_TAB || !booted[tab]) return;
-        switch (tab)
+        using (GameContext.Enter(Tabs[tab]))
         {
-            case 1:
-                W1.GameCanvas.isPointerDown = false;
-                W1.GameCanvas.isPointerJustDown = false;
-                W1.GameCanvas.isPointerJustRelease = false;
-                W1.GameCanvas.isPointerClick = false;
-                break;
-            case 2:
-                W2.GameCanvas.isPointerDown = false;
-                W2.GameCanvas.isPointerJustDown = false;
-                W2.GameCanvas.isPointerJustRelease = false;
-                W2.GameCanvas.isPointerClick = false;
-                break;
-            case 3:
-                W3.GameCanvas.isPointerDown = false;
-                W3.GameCanvas.isPointerJustDown = false;
-                W3.GameCanvas.isPointerJustRelease = false;
-                W3.GameCanvas.isPointerClick = false;
-                break;
-            case 4:
-                W4.GameCanvas.isPointerDown = false;
-                W4.GameCanvas.isPointerJustDown = false;
-                W4.GameCanvas.isPointerJustRelease = false;
-                W4.GameCanvas.isPointerClick = false;
-                break;
-            case 5:
-                W5.GameCanvas.isPointerDown = false;
-                W5.GameCanvas.isPointerJustDown = false;
-                W5.GameCanvas.isPointerJustRelease = false;
-                W5.GameCanvas.isPointerClick = false;
-                break;
-            default:
-                GameCanvas.isPointerDown = false;
-                GameCanvas.isPointerJustDown = false;
-                GameCanvas.isPointerJustRelease = false;
-                GameCanvas.isPointerClick = false;
-                break;
+            GameCanvas.isPointerDown = false;
+            GameCanvas.isPointerJustDown = false;
+            GameCanvas.isPointerJustRelease = false;
+            GameCanvas.isPointerClick = false;
         }
     }
 
@@ -225,13 +206,9 @@ public static partial class X6Manager
         if (!mainBooted || tab <= 0 || tab >= MAX_TAB || booted[tab]) return;
         try
         {
-            switch (tab)
+            using (GameContext.Enter(Tabs[tab]))
             {
-                case 1: BootW1(); break;
-                case 2: BootW2(); break;
-                case 3: BootW3(); break;
-                case 4: BootW4(); break;
-                case 5: BootW5(); break;
+                BootActiveTabContext();
             }
             booted[tab] = true;
         }
@@ -241,11 +218,18 @@ public static partial class X6Manager
         }
     }
 
-    private static void BootW1(){ W1.Main.mainThreadName=Main.mainThreadName; W1.Main.isPC=Main.isPC; W1.Main.isMayTinh=Main.isMayTinh; W1.Main.isCompactDevice=Main.isCompactDevice; W1.Main.IMEI=Main.IMEI; W1.Main.level=Main.level; W1.ScaleGUI.initScaleGUI(); W1.Main.g=new W1.mGraphics(); W1.Main.midlet=new W1.GameMidlet(); W1.Main.canvas=new W1.GameCanvas(); W1.TileMap.loadTileMapArr(); W1.SplashScr.gI().switchToMe(); W1.Sound.init(); W1.GameScr.LoadAutoSettings(); W1.Main.started=true; }
-    private static void BootW2(){ W2.Main.mainThreadName=Main.mainThreadName; W2.Main.isPC=Main.isPC; W2.Main.isMayTinh=Main.isMayTinh; W2.Main.isCompactDevice=Main.isCompactDevice; W2.Main.IMEI=Main.IMEI; W2.Main.level=Main.level; W2.ScaleGUI.initScaleGUI(); W2.Main.g=new W2.mGraphics(); W2.Main.midlet=new W2.GameMidlet(); W2.Main.canvas=new W2.GameCanvas(); W2.TileMap.loadTileMapArr(); W2.SplashScr.gI().switchToMe(); W2.Sound.init(); W2.GameScr.LoadAutoSettings(); W2.Main.started=true; }
-    private static void BootW3(){ W3.Main.mainThreadName=Main.mainThreadName; W3.Main.isPC=Main.isPC; W3.Main.isMayTinh=Main.isMayTinh; W3.Main.isCompactDevice=Main.isCompactDevice; W3.Main.IMEI=Main.IMEI; W3.Main.level=Main.level; W3.ScaleGUI.initScaleGUI(); W3.Main.g=new W3.mGraphics(); W3.Main.midlet=new W3.GameMidlet(); W3.Main.canvas=new W3.GameCanvas(); W3.TileMap.loadTileMapArr(); W3.SplashScr.gI().switchToMe(); W3.Sound.init(); W3.GameScr.LoadAutoSettings(); W3.Main.started=true; }
-    private static void BootW4(){ W4.Main.mainThreadName=Main.mainThreadName; W4.Main.isPC=Main.isPC; W4.Main.isMayTinh=Main.isMayTinh; W4.Main.isCompactDevice=Main.isCompactDevice; W4.Main.IMEI=Main.IMEI; W4.Main.level=Main.level; W4.ScaleGUI.initScaleGUI(); W4.Main.g=new W4.mGraphics(); W4.Main.midlet=new W4.GameMidlet(); W4.Main.canvas=new W4.GameCanvas(); W4.TileMap.loadTileMapArr(); W4.SplashScr.gI().switchToMe(); W4.Sound.init(); W4.GameScr.LoadAutoSettings(); W4.Main.started=true; }
-    private static void BootW5(){ W5.Main.mainThreadName=Main.mainThreadName; W5.Main.isPC=Main.isPC; W5.Main.isMayTinh=Main.isMayTinh; W5.Main.isCompactDevice=Main.isCompactDevice; W5.Main.IMEI=Main.IMEI; W5.Main.level=Main.level; W5.ScaleGUI.initScaleGUI(); W5.Main.g=new W5.mGraphics(); W5.Main.midlet=new W5.GameMidlet(); W5.Main.canvas=new W5.GameCanvas(); W5.TileMap.loadTileMapArr(); W5.SplashScr.gI().switchToMe(); W5.Sound.init(); W5.GameScr.LoadAutoSettings(); W5.Main.started=true; }
+    private static void BootActiveTabContext()
+    {
+        ScaleGUI.initScaleGUI();
+        Main.g = new mGraphics();
+        Main.midlet = new GameMidlet();
+        Main.canvas = new GameCanvas();
+        TileMap.loadTileMapArr();
+        SplashScr.gI().switchToMe();
+        Sound.init();
+        GameScr.LoadAutoSettings();
+        Main.started = true;
+    }
 
     private static int TAB_BTN_W { get { return Application.isMobilePlatform ? (60 * GetUiScale()) : 94; } }
     private static int TAB_BTN_H { get { return Application.isMobilePlatform ? (19 * GetUiScale()) : 26; } }

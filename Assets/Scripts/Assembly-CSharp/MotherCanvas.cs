@@ -1,24 +1,44 @@
 public class MotherCanvas
 {
-	public static MotherCanvas instance;
+
+    public sealed class __TabState
+    {
+        public MotherCanvas instance;
+        public int w;
+        public int h;
+        public int addR;
+        public int addL;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_MotherCanvas;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_MotherCanvas = s;
+            }
+            return s;
+        }
+    }
+    public static ref MotherCanvas instance => ref _S.instance;
 
 	public GameCanvas tCanvas;
 
 	public int zoomLevel = 1;
 
 	public Image imgCache;
-
-	public static int w;
-
-	public static int h;
+    public static ref int w => ref _S.w;
+    public static ref int h => ref _S.h;
 
 	private int newWidth;
 
 	private int newHeight;
-
-	public static int addR;
-
-	public static int addL;
+    public static ref int addR => ref _S.addR;
+    public static ref int addL => ref _S.addL;
 
 	public MotherCanvas()
 	{

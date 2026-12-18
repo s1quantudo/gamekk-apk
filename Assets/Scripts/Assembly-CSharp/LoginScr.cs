@@ -3,6 +3,31 @@ using UnityEngine;
 
 public partial class LoginScr : mScreen, IActionListener
 {
+
+    public sealed class __TabState
+    {
+        public LoginScr gI;
+        public int indexLocal;
+        public Image imgTitle;
+        public bool isAutoLogin;
+        public bool isPlayMusic;
+        public bool isLoggingIn;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_LoginScr;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_LoginScr = s;
+            }
+            return s;
+        }
+    }
 	public TField tfUser;
 
 	public TField tfPass;
@@ -10,8 +35,7 @@ public partial class LoginScr : mScreen, IActionListener
 	public TField tfRegPass;
 
 	public TField tfEmail;
-
-	public static LoginScr gI;
+    public static ref LoginScr gI => ref _S.gI;
 
 	private int focus;
 
@@ -48,14 +72,10 @@ public partial class LoginScr : mScreen, IActionListener
 	private string strUser;
 
 	private string strPass;
-
-	public static int indexLocal;
-
-	public static Image imgTitle;
-
-	public static bool isAutoLogin;
-
-	public static bool isPlayMusic;
+    public static ref int indexLocal => ref _S.indexLocal;
+    public static ref Image imgTitle => ref _S.imgTitle;
+    public static ref bool isAutoLogin => ref _S.isAutoLogin;
+    public static ref bool isPlayMusic => ref _S.isPlayMusic;
 
 	private int yt;
 
@@ -76,8 +96,7 @@ public partial class LoginScr : mScreen, IActionListener
 	private int ylogo = -40;
 
 	private int dir = 1;
-
-	public static bool isLoggingIn;
+    public static ref bool isLoggingIn => ref _S.isLoggingIn;
 
 	private string strNick = string.Empty;
 

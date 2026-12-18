@@ -4,14 +4,47 @@ namespace Functions.Auto
 {
     public static class BossScanHelper
     {
+
+    public sealed class __TabState
+    {
+        public volatile int cachedZoneMapId;
+        public volatile int cachedZoneCount;
+        public volatile int blockedZoneMapId;
+        public long blockedZoneAtMs;
+        public long lastZoneReqMs;
+    }
+
+    private static void _InitTabState(__TabState s)
+    {
+        s.cachedZoneMapId = -1;
+        s.cachedZoneCount = -1;
+        s.blockedZoneMapId = -1;
+        s.blockedZoneAtMs = 0L;
+        s.lastZoneReqMs = 0L;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Functions_Auto_BossScanHelper;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Functions_Auto_BossScanHelper = s;
+                _InitTabState(s);
+            }
+            return s;
+        }
+    }
         public const int MAX_START_ZONE = 29;
         public const long ZONE_COOLDOWN_MS = 580L;
-
-        private static volatile int cachedZoneMapId = -1;
-        private static volatile int cachedZoneCount = -1;
-        private static volatile int blockedZoneMapId = -1;
-        private static long blockedZoneAtMs = 0L;
-        private static long lastZoneReqMs = 0L;
+    private static int cachedZoneMapId { get => _S.cachedZoneMapId; set => _S.cachedZoneMapId = value; }
+    private static int cachedZoneCount { get => _S.cachedZoneCount; set => _S.cachedZoneCount = value; }
+    private static int blockedZoneMapId { get => _S.blockedZoneMapId; set => _S.blockedZoneMapId = value; }
+    private static ref long blockedZoneAtMs => ref _S.blockedZoneAtMs;
+    private static ref long lastZoneReqMs => ref _S.lastZoneReqMs;
 
         public static void OnZoneListReceived(int mapId, int[] zones)
         {

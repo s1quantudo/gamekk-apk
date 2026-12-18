@@ -4,35 +4,54 @@ using UnityEngine;
 
 public class Image
 {
+
+    public sealed class __TabState
+    {
+        public Image imgTemp;
+        public string filenametemp;
+        public byte[] datatemp;
+        public Image imgSrcTemp;
+        public int xtemp;
+        public int ytemp;
+        public int wtemp;
+        public int htemp;
+        public int transformtemp;
+        public int status;
+    }
+
+    private static __TabState _S
+    {
+        get
+        {
+            var ctx = global::GameContext.Current;
+            var s = ctx.__S_Image;
+            if (s == null)
+            {
+                s = new __TabState();
+                ctx.__S_Image = s;
+            }
+            return s;
+        }
+    }
 	private const int INTERVAL = 5;
 
 	private const int MAXTIME = 500;
 
 	public Texture2D texture = new Texture2D(1, 1);
-
-	public static Image imgTemp;
-
-	public static string filenametemp;
-
-	public static byte[] datatemp;
-
-	public static Image imgSrcTemp;
-
-	public static int xtemp;
-
-	public static int ytemp;
-
-	public static int wtemp;
-
-	public static int htemp;
-
-	public static int transformtemp;
+    public static ref Image imgTemp => ref _S.imgTemp;
+    public static ref string filenametemp => ref _S.filenametemp;
+    public static ref byte[] datatemp => ref _S.datatemp;
+    public static ref Image imgSrcTemp => ref _S.imgSrcTemp;
+    public static ref int xtemp => ref _S.xtemp;
+    public static ref int ytemp => ref _S.ytemp;
+    public static ref int wtemp => ref _S.wtemp;
+    public static ref int htemp => ref _S.htemp;
+    public static ref int transformtemp => ref _S.transformtemp;
 
 	public int w;
 
 	public int h;
-
-	public static int status;
+    public static ref int status => ref _S.status;
 
 	public static Image createEmptyImage()
 	{
