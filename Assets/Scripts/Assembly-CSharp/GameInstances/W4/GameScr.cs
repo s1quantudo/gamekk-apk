@@ -6677,12 +6677,17 @@ public class GameScr : mScreen, IChatable, IActionListener
 
     public static void TuDanhQuai()
     {
-        TryTuDanhQuai(out _);
+        TryTuDanhQuai();
     }
 
-    private static bool TryTuDanhQuai(out MyVector sentTargets)
+    private static bool TryTuDanhQuai()
     {
-        sentTargets = null;
+        return TryTuDanhQuai(out _);
+    }
+
+    private static bool TryTuDanhQuai(out MyVector queuedMobTargets)
+    {
+        queuedMobTargets = null;
         try
         {
             Char actor = Char.getMyChar();
@@ -6763,7 +6768,7 @@ public class GameScr : mScreen, IChatable, IActionListener
                 return false;
 
             if (!Service.gI().TrySendPlayerAttack(targets, new MyVector(), 1)) return false;
-            sentTargets = targets;
+            queuedMobTargets = targets;
             return true;
         }
         catch
@@ -6880,10 +6885,10 @@ public class GameScr : mScreen, IChatable, IActionListener
             {
                 RememberAkAttack(now, minimumDelay);
                 Mob localAkTarget = me.mobFocus;
-                bool attackQueued = TryTuDanhQuai(out MyVector localAkTargets);
+                bool attackQueued = TryTuDanhQuai(out MyVector queuedTargets);
                 if (!cfgHideSkill)
                 {
-                    if (attackQueued) myskill.PaintLocalAkMobs(localAkTargets);
+                    if (attackQueued) myskill.PaintLocalAkMobs(queuedTargets);
                     else myskill.PaintLocalAkMob(localAkTarget, false);
                 }
                 else

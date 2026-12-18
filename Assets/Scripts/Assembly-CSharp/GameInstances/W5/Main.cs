@@ -380,7 +380,7 @@ public class Main : MonoBehaviour
             X6Manager.PointerDragged(x, y);
             lastMousePos.Set(mp.x / mGraphics.zoomLevel, mp.y / mGraphics.zoomLevel);
         }
-        else if (Input.GetMouseButtonUp(0) && wasMouseDown)
+        if (Input.GetMouseButtonUp(0) && wasMouseDown)
         {
             Vector3 mp = Input.mousePosition;
             X6Manager.PointerReleased(

@@ -215,9 +215,9 @@ namespace W5.AutoX6
             {
                 return false;
             }
-            if (mob.levelBoss == 3 && !Actions.PriorityBoss)
+            if (mob.isBoss || mob.levelBoss == 3)
             {
-                return false;
+                return Actions.PriorityBoss;
             }
             if (Actions.SanBoss && mob.levelBoss <= 0)
             {
@@ -278,7 +278,7 @@ namespace W5.AutoX6
                         continue;
                     }
                     int dist = global::W5.Math.abs(myChar.cx - mob.xFirst) + global::W5.Math.abs(myChar.cy - mob.yFirst);
-                    int bossBonus = (mob.levelBoss > 0) ? (mob.levelBoss * 2000) : 0;
+                    int bossBonus = (mob.isBoss || mob.levelBoss == 3) ? 6000 : ((mob.levelBoss > 0) ? (mob.levelBoss * 2000) : 0);
                     int clusterBonus = 0;
                     if (maxFight > 1)
                     {

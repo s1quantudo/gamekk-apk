@@ -161,11 +161,14 @@ public class Skill
         actor.effPaints = null;
         int index = actor.skillPaint.effId - 1;
         if (localMobs == null || GameScr.efs == null || index < 0 || index >= GameScr.efs.Length) return;
-        int count = localMobs.size();
-        if (count == 0) return;
-        actor.effPaints = new EffectPaint[count];
-        for (int i = 0; i < count; i++)
-            actor.effPaints[i] = new EffectPaint { effCharPaint = GameScr.efs[index], eMob = localMobs.elementAt(i) as Mob };
+        var localEffects = new global::System.Collections.Generic.List<EffectPaint>(localMobs.size());
+        for (int i = 0; i < localMobs.size(); i++)
+        {
+            Mob mob = localMobs.elementAt(i) as Mob;
+            if (mob != null)
+                localEffects.Add(new EffectPaint { effCharPaint = GameScr.efs[index], eMob = mob });
+        }
+        if (localEffects.Count > 0) actor.effPaints = localEffects.ToArray();
     }
 
 	private void PaintCore(int type, bool alreadyQueuedAkAttack)

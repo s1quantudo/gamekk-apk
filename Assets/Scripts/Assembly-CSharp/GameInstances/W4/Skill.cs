@@ -150,8 +150,7 @@ public class Skill
         actor.effPaints = new[] { new EffectPaint { effCharPaint = GameScr.efs[index], eMob = localMob } };
     }
 
-    // Paint only the exact W4-local targets already queued by the direct AK send.
-    internal void PaintLocalAkMobs(MyVector sentTargets, int type = 0)
+    internal void PaintLocalAkMobs(MyVector localMobs, int type = 0)
     {
         Char actor = Char.getMyChar();
         lastTimeUseThisSkill = mSystem.currentTimeMillis();
@@ -161,18 +160,15 @@ public class Skill
         actor.setAutoSkillPaint(GameScr.sks[template.id], type, true);
         actor.effPaints = null;
         int index = actor.skillPaint.effId - 1;
-        int count = sentTargets == null ? 0 : sentTargets.size();
-        if (count <= 0 || GameScr.efs == null || index < 0 || index >= GameScr.efs.Length) return;
-        actor.effPaints = new EffectPaint[count];
-        for (int i = 0; i < count; i++)
+        if (localMobs == null || GameScr.efs == null || index < 0 || index >= GameScr.efs.Length) return;
+        var localEffects = new global::System.Collections.Generic.List<EffectPaint>(localMobs.size());
+        for (int i = 0; i < localMobs.size(); i++)
         {
-            actor.effPaints[i] = new EffectPaint
-            {
-                effCharPaint = GameScr.efs[index],
-                eMob = sentTargets.elementAt(i) as Mob
-            };
+            Mob mob = localMobs.elementAt(i) as Mob;
+            if (mob != null)
+                localEffects.Add(new EffectPaint { effCharPaint = GameScr.efs[index], eMob = mob });
         }
-
+        if (localEffects.Count > 0) actor.effPaints = localEffects.ToArray();
     }
 
 	private void PaintCore(int type, bool alreadyQueuedAkAttack)

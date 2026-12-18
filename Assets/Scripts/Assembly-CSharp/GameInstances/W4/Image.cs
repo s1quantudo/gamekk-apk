@@ -306,6 +306,10 @@ public class Image
 		Texture2D texture2D = Resources.Load(filename) as Texture2D;
 		if (texture2D == null)
 		{
+			texture2D = global::GkkAssetPackManager.LoadTexture(filename);
+		}
+		if (texture2D == null)
+		{
 			return null;
 		}
 		image.texture = texture2D;

@@ -147,13 +147,23 @@ public class Main : MonoBehaviour
             int sw, sh;
             LoadPcResolution(out sw, out sh);
             ApplyPcResolution(sw, sh);
-            BootGame();
+            StartCoroutine(BootWithAssetPackPc(sw, sh));
         }
         else
         {
             ApplyMobileOrientation();
             StartCoroutine(BootGameWhenMobileScreenReady());
         }
+    }
+
+    private IEnumerator BootWithAssetPackPc(int sw, int sh)
+    {
+        booting = true;
+        for (int i = 0; i < 15 && (Screen.width != sw || Screen.height != sh); i++)
+        {
+            yield return null;
+        }
+        yield return StartCoroutine(GkkAssetPackManager.EnsurePackReadyCoroutine(BootGame));
     }
 
     private IEnumerator BootGameWhenPcScreenReady(int sw, int sh)
@@ -177,7 +187,7 @@ public class Main : MonoBehaviour
             ApplyMobileOrientationDirect(mode);
             yield return null;
         }
-        BootGame();
+        yield return StartCoroutine(GkkAssetPackManager.EnsurePackReadyCoroutine(BootGame));
     }
 
     private void BootGame()
@@ -375,7 +385,14 @@ public class Main : MonoBehaviour
     // OnGUI: render + keyboard (Event.current chỉ hợp lệ ở đây)
     private void OnGUI()
     {
-        if (!started || canvas == null) return;
+        if (!started || canvas == null)
+        {
+            if (GkkAssetPackManager.IsDownloading)
+            {
+                GkkAssetPackManager.DrawDownloadOverlay();
+            }
+            return;
+        }
         EventType type = Event.current.type;
 
         // Render current x6 instance + Unity overlay.
@@ -597,6 +614,7 @@ public class Main : MonoBehaviour
         Debug.Log("APP QUIT");
         GameCanvas.bRun = false;
         X6Manager.CloseAll();
+        GkkAssetPackManager.DisposeAll();
         Application.Quit();
     }
 

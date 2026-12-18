@@ -207,10 +207,25 @@ jobs:
           Compress-Archive -Path "GameKK-PC" -DestinationPath "GameKK-PC.zip" -CompressionLevel Optimal
           Get-Item "GameKK-PC.zip" | Select-Object Name, Length
 
+      - name: Resolve Release Metadata
+        id: rel
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_name }}" -eq "main") {
+            "tag=pc-build-${{ github.run_number }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "name=GameKK PC build ${{ github.run_number }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "prerelease=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            "tag=test-pc-${{ github.run_number }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "name=GameKK TEST PC ${{ github.run_number }} (${{ github.ref_name }})" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "prerelease=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: pc-build-${{ github.run_number }}
-          name: GameKK PC build ${{ github.run_number }}
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: ${{ steps.rel.outputs.name }}
           files: GameKK-PC.zip
+          prerelease: ${{ steps.rel.outputs.prerelease == 'true' }}
           make_latest: false
