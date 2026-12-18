@@ -13,3 +13,6 @@ UserSettings/
 *.apk
 *.aab
 .vsconfig
+
+__pycache__/
+*.pyc
