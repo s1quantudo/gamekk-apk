@@ -142,8 +142,8 @@ public class mScreen
 		{
 			return cmd.input();
 		}
-		int btnW = (cmdW > 0) ? cmdW : 72;
-		int btnH = (cmdH > 0) ? cmdH : 22;
+		int btnW = GameCanvas.getCmdButtonW();
+		int btnH = GameCanvas.getCmdButtonH();
 		int cmdY = GameCanvas.getCmdBarY();
 		int leftX = GameCanvas.getSafeLeftPad();
 		int centerX = GameCanvas.getVisibleWidth() / 2 - btnW / 2;

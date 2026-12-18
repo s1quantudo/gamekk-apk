@@ -142,6 +142,7 @@ public static partial class X6Manager
             accountCache[i] = string.Empty;
         }
         btnPosLoaded = false;
+        btnPortPosLoaded = false;
         Main.exit();
     }
 
@@ -232,10 +233,10 @@ public static partial class X6Manager
         Main.started = true;
     }
 
-    private static int TAB_BTN_W { get { return Application.isMobilePlatform ? (60 * GetUiScale()) : 94; } }
-    private static int TAB_BTN_H { get { return Application.isMobilePlatform ? (19 * GetUiScale()) : 26; } }
-    private static int TAB_PANEL_W { get { return Application.isMobilePlatform ? (70 * GetUiScale()) : 104; } }
-    private static int TAB_ROW_H { get { return Application.isMobilePlatform ? (21 * GetUiScale()) : 28; } }
+    private static int TAB_BTN_W { get { return Application.isMobilePlatform ? ((J2meKeypadOverlay.IsActive ? 50 : 60) * GetUiScale()) : 94; } }
+    private static int TAB_BTN_H { get { return Application.isMobilePlatform ? ((J2meKeypadOverlay.IsActive ? 17 : 19) * GetUiScale()) : 26; } }
+    private static int TAB_PANEL_W { get { return Application.isMobilePlatform ? ((J2meKeypadOverlay.IsActive ? 66 : 70) * GetUiScale()) : 104; } }
+    private static int TAB_ROW_H { get { return Application.isMobilePlatform ? ((J2meKeypadOverlay.IsActive ? 19 : 21) * GetUiScale()) : 28; } }
 
     private static GUIStyle tabButtonStyle;
     private static GUIStyle tabRowStyle;
@@ -253,6 +254,8 @@ public static partial class X6Manager
     private static double lastToggleTime;
     private const string PREF_BTN_X = "x6_btn_x_v2";
     private const string PREF_BTN_Y = "x6_btn_y_v2";
+    private const string PREF_BTN_X_PORT = "x6_btn_x_port_v1";
+    private const string PREF_BTN_Y_PORT = "x6_btn_y_port_v1";
     private static bool dragCandidate;
     private static bool dragMoved;
     private static bool consumeTouchUntilRelease;

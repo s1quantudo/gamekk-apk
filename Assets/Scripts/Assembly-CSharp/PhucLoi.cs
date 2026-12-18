@@ -579,7 +579,7 @@ public class PhucLoi : IActionListener
 		py = GameScr.popupY;
 		pw = GameScr.popupW;
 		ph = GameScr.popupH;
-		tabW = 74;
+		tabW = (pw < 290) ? 58 : 74;
 		lx = px + 6;
 		ly = py + 14;
 		sepX = lx + tabW + 5;

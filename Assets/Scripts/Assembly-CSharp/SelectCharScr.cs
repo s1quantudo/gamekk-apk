@@ -98,8 +98,8 @@ public class SelectCharScr : mScreen, IActionListener
 		y = System.Math.Max(10, (cmdY - 6 - h1char) / 2);
 		if (GameCanvas.isTouch && visW > 200)
 		{
-			w1char = (visW >= 320) ? 84 : 72;
-			padchar = (visW < 320) ? 8 : 18;
+			w1char = (visW >= 320) ? 84 : System.Math.Min(72, (visW - 24) / 3);
+			padchar = (visW >= 320) ? 18 : ((visW < 260) ? 6 : 8);
 			h1char = 120;
 			x = (visW - (3 * w1char + 2 * padchar)) / 2;
 			y = System.Math.Max(12, (cmdY - h1char) / 2);

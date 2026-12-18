@@ -161,7 +161,7 @@ public static class J2meKeypadOverlay
         public float Scale;  // per-key scale multiplier [0.70..1.40]
     }
 
-    // Exact 16-key coordinates mapped from design-06-spec.json (keys inside y=0.14..1.00 -> normalized 0..1)
+    // 16-key coordinates normalized inside _keyCanvasRect [0..1] (tight under game viewport, clear gap above bottom gear icon)
     // Row 1: L, *, F, 0, R
     // Row 2: 1, 2, 3
     // Row 3: ←, 4, 5, 6, →
@@ -169,36 +169,36 @@ public static class J2meKeypadOverlay
     private static readonly KeyDef[] KeyDefs = new KeyDef[KEY_COUNT]
     {
         // Row 1 (0..4)
-        new KeyDef { Label = "L",  SubLabel = "F1",   DisplayName = "Trái",       KeyCode = -21, Group = KeyGroup.Soft,   DefNx = 0.1060f, DefNy = 0.1221f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "*",  SubLabel = "",     DisplayName = "Sao / HP",   KeyCode = 42,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.1221f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "F",  SubLabel = "ĐÁNH", DisplayName = "Đánh / OK",  KeyCode = -5,  Group = KeyGroup.Combat, DefNx = 0.5000f, DefNy = 0.1221f, DefNw = 0.184f, DefNh = 0.2023f },
-        new KeyDef { Label = "0",  SubLabel = "",     DisplayName = "Chat",       KeyCode = 48,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.1221f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "R",  SubLabel = "F2",   DisplayName = "Phải",       KeyCode = -22, Group = KeyGroup.Soft,   DefNx = 0.8940f, DefNy = 0.1221f, DefNw = 0.168f, DefNh = 0.1814f },
+        new KeyDef { Label = "L",  SubLabel = "F1",   DisplayName = "Trái",       KeyCode = -21, Group = KeyGroup.Soft,   DefNx = 0.1060f, DefNy = 0.1250f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "*",  SubLabel = "",     DisplayName = "Sao / HP",   KeyCode = 42,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.1250f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "F",  SubLabel = "ĐÁNH", DisplayName = "Đánh / OK",  KeyCode = -5,  Group = KeyGroup.Combat, DefNx = 0.5000f, DefNy = 0.1250f, DefNw = 0.188f, DefNh = 0.2240f },
+        new KeyDef { Label = "0",  SubLabel = "",     DisplayName = "Chat",       KeyCode = 48,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.1250f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "R",  SubLabel = "F2",   DisplayName = "Phải",       KeyCode = -22, Group = KeyGroup.Soft,   DefNx = 0.8940f, DefNy = 0.1250f, DefNw = 0.172f, DefNh = 0.2080f },
 
         // Row 2 (5..7)
-        new KeyDef { Label = "1",  SubLabel = "",     DisplayName = "Nhảy trái",  KeyCode = 49,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.3605f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "2",  SubLabel = "",     DisplayName = "Lên / Nhảy", KeyCode = 50,  Group = KeyGroup.Normal, DefNx = 0.5000f, DefNy = 0.3605f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "3",  SubLabel = "",     DisplayName = "Nhảy phải",  KeyCode = 51,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.3605f, DefNw = 0.168f, DefNh = 0.1814f },
+        new KeyDef { Label = "1",  SubLabel = "",     DisplayName = "Nhảy trái",  KeyCode = 49,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.3750f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "2",  SubLabel = "",     DisplayName = "Lên / Nhảy", KeyCode = 50,  Group = KeyGroup.Normal, DefNx = 0.5000f, DefNy = 0.3750f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "3",  SubLabel = "",     DisplayName = "Nhảy phải",  KeyCode = 51,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.3750f, DefNw = 0.172f, DefNh = 0.2080f },
 
         // Row 3 (8..12)
-        new KeyDef { Label = "←",  SubLabel = "",     DisplayName = "Qua trái",   KeyCode = -3,  Group = KeyGroup.Wings,  DefNx = 0.1060f, DefNy = 0.5930f, DefNw = 0.186f, DefNh = 0.2198f },
-        new KeyDef { Label = "4",  SubLabel = "",     DisplayName = "Trái",       KeyCode = 52,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.5930f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "5",  SubLabel = "",     DisplayName = "Giữa / OK",  KeyCode = 53,  Group = KeyGroup.Normal, DefNx = 0.5000f, DefNy = 0.5930f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "6",  SubLabel = "",     DisplayName = "Phải",       KeyCode = 54,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.5930f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "→",  SubLabel = "",     DisplayName = "Qua phải",   KeyCode = -4,  Group = KeyGroup.Wings,  DefNx = 0.8940f, DefNy = 0.5930f, DefNw = 0.186f, DefNh = 0.2198f },
+        new KeyDef { Label = "←",  SubLabel = "",     DisplayName = "Qua trái",   KeyCode = -3,  Group = KeyGroup.Wings,  DefNx = 0.1060f, DefNy = 0.6250f, DefNw = 0.188f, DefNh = 0.2440f },
+        new KeyDef { Label = "4",  SubLabel = "",     DisplayName = "Trái",       KeyCode = 52,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.6250f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "5",  SubLabel = "",     DisplayName = "Giữa / OK",  KeyCode = 53,  Group = KeyGroup.Normal, DefNx = 0.5000f, DefNy = 0.6250f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "6",  SubLabel = "",     DisplayName = "Phải",       KeyCode = 54,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.6250f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "→",  SubLabel = "",     DisplayName = "Qua phải",   KeyCode = -4,  Group = KeyGroup.Wings,  DefNx = 0.8940f, DefNy = 0.6250f, DefNw = 0.188f, DefNh = 0.2440f },
 
         // Row 4 (13..15)
-        new KeyDef { Label = "7",  SubLabel = "",     DisplayName = "Skill 1",    KeyCode = 55,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.8256f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "8",  SubLabel = "",     DisplayName = "Xuống / SK2",KeyCode = 56,  Group = KeyGroup.Normal, DefNx = 0.5000f, DefNy = 0.8256f, DefNw = 0.168f, DefNh = 0.1814f },
-        new KeyDef { Label = "9",  SubLabel = "",     DisplayName = "Skill 3",    KeyCode = 57,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.8256f, DefNw = 0.168f, DefNh = 0.1814f },
+        new KeyDef { Label = "7",  SubLabel = "",     DisplayName = "Skill 1",    KeyCode = 55,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.8750f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "8",  SubLabel = "",     DisplayName = "Xuống / SK2",KeyCode = 56,  Group = KeyGroup.Normal, DefNx = 0.5000f, DefNy = 0.8750f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "9",  SubLabel = "",     DisplayName = "Skill 3",    KeyCode = 57,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.8750f, DefNw = 0.172f, DefNh = 0.2080f },
     };
 
-    private const string PREF_LAYOUT_KEY = "j2me_pad_layout_ember06_v1";
+    private const string PREF_LAYOUT_KEY = "j2me_pad_layout_ember06_v2";
     private const float MIN_KEY_SCALE = 0.70f;
     private const float MAX_KEY_SCALE = 1.40f;
     private const float MIN_OPACITY = 0.25f;
     private const float MAX_OPACITY = 1.00f;
-    private const float VIEWPORT_USABLE_RATIO = 0.58f;
+    private const float VIEWPORT_USABLE_RATIO = 0.62f;
     private const float GRID_STEP = 0.04f; // 4% grid matching design-06-spec.json
     private const int MAX_FINGERS = 10;
 
@@ -254,6 +254,7 @@ public static class J2meKeypadOverlay
     private static Texture2D _deckBackdropTex;
     private static Texture2D _seamGlowTex;
     private static Texture2D _flameEmblemTex;
+    private static Texture2D _gearIconTex;
     private static Texture2D _heatVentTex;
     private static Texture2D _keyShadowTex;
     private static Texture2D _keyPressedGlowTex;
@@ -407,13 +408,13 @@ public static class J2meKeypadOverlay
         int usableH = Mathf.Max(200, sh - topInset - bottomInset);
 
         int rawVpH = Mathf.RoundToInt(usableH * VIEWPORT_USABLE_RATIO);
-        int minVpH = Mathf.RoundToInt(usableH * 0.48f);
-        int maxVpH = Mathf.RoundToInt(usableH * 0.64f);
+        int minVpH = Mathf.RoundToInt(usableH * 0.54f);
+        int maxVpH = Mathf.RoundToInt(usableH * 0.66f);
         int vpH = Mathf.Clamp(rawVpH, minVpH, maxVpH);
         vpH = Mathf.Max(zoom * 160, (vpH / zoom) * zoom);
-        if (topInset + vpH > sh - bottomInset - 180)
+        if (topInset + vpH > sh - bottomInset - 190)
         {
-            vpH = Mathf.Max(zoom * 120, ((sh - bottomInset - 180 - topInset) / zoom) * zoom);
+            vpH = Mathf.Max(zoom * 120, ((sh - bottomInset - 190 - topInset) / zoom) * zoom);
         }
 
         GameViewportTopPx = topInset;
@@ -423,18 +424,20 @@ public static class J2meKeypadOverlay
         KeypadHeightPx = Mathf.Max(0, sh - KeypadTopPx);
         KeypadSafeBottomPx = bottomInset;
 
-        float usableDeckH = Mathf.Max(160f, sh - bottomInset - KeypadTopPx);
-        float headerH = Mathf.Clamp(Mathf.Round(usableDeckH * 0.135f), 42f, 96f);
-        _headerRect = new Rect(0f, KeypadTopPx, sw, headerH);
+        float usableDeckH = Mathf.Max(180f, sh - bottomInset - KeypadTopPx);
+        _headerRect = Rect.zero;
 
-        float btnW = Mathf.Clamp(Mathf.Round(sw * 0.24f), 118f, 260f);
-        float btnH = Mathf.Clamp(headerH * 0.68f, 30f, 64f);
-        _editToggleBtnRect = new Rect(sw - btnW - Mathf.Clamp(sw * 0.025f, 10f, 26f),
-            KeypadTopPx + (headerH - btnH) * 0.5f, btnW, btnH);
+        // Nút bánh răng ⚙ đặt ở dưới đít chính giữa ngay dưới phím 8, cách rõ một khoảng không dính vào phím 8
+        float padTop = Mathf.Clamp(usableDeckH * 0.018f, 5f, 12f);
+        float padBot = Mathf.Clamp(usableDeckH * 0.018f, 6f, 16f);
+        float gearH = Mathf.Clamp(Mathf.Round(usableDeckH * 0.095f), 34f, 54f);
+        float gearW = Mathf.Clamp(Mathf.Round(gearH * 1.25f), 44f, 70f);
+        float gearGap = Mathf.Clamp(Mathf.Round(usableDeckH * 0.032f), 11f, 24f);
+        float gearTop = (sh - bottomInset - padBot) - gearH;
+        _editToggleBtnRect = new Rect((sw - gearW) * 0.5f, gearTop, gearW, gearH);
 
-        float padBot = Mathf.Clamp(usableDeckH * 0.025f, 6f, 24f);
-        float canvasTop = KeypadTopPx + headerH;
-        float canvasH = Mathf.Max(120f, (sh - bottomInset - padBot) - canvasTop);
+        float canvasTop = KeypadTopPx + padTop;
+        float canvasH = Mathf.Max(120f, (gearTop - gearGap) - canvasTop);
         _keyCanvasRect = new Rect(0f, canvasTop, sw, canvasH);
 
         RecomputeKeyRects();
@@ -505,7 +508,8 @@ public static class J2meKeypadOverlay
 
     private static int HitTestKey(float guiX, float guiY)
     {
-        if (guiY < _keyCanvasRect.y - 6f) return -1;
+        if (guiY < _keyCanvasRect.y - 6f || guiY >= _editToggleBtnRect.y - 3f) return -1;
+        if (_editToggleBtnRect.Contains(new Vector2(guiX, guiY))) return -1;
         int bestIdx = -1;
         float bestDistSq = float.MaxValue;
         for (int i = 0; i < KEY_COUNT; i++)
@@ -854,15 +858,19 @@ public static class J2meKeypadOverlay
 
         Vector2 mp = e.mousePosition;
 
-        if (e.type == EventType.MouseDown && e.button == 0 && _editToggleBtnRect.Contains(mp))
+        if (e.type == EventType.MouseDown && e.button == 0)
         {
-            if (Time.realtimeSinceStartupAsDouble - _lastToggleTime >= 0.18d)
+            Rect gearHit = new Rect(_editToggleBtnRect.x - 10f, _editToggleBtnRect.y - 6f, _editToggleBtnRect.width + 20f, _editToggleBtnRect.height + 12f);
+            if (gearHit.Contains(mp))
             {
-                _lastToggleTime = Time.realtimeSinceStartupAsDouble;
-                if (IsEditing) ExitEditMode();
-                else EnterEditMode();
+                if (Time.realtimeSinceStartupAsDouble - _lastToggleTime >= 0.18d)
+                {
+                    _lastToggleTime = Time.realtimeSinceStartupAsDouble;
+                    if (IsEditing) ExitEditMode();
+                    else EnterEditMode();
+                }
+                return true;
             }
-            return true;
         }
 
         if (!IsEditing)
@@ -1236,6 +1244,42 @@ public static class J2meKeypadOverlay
         return tex;
     }
 
+    private static Texture2D BakeGearIconTexture(Color col)
+    {
+        const int sz = 64;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        Color[] cols = new Color[sz * sz];
+        float c = (sz - 1) * 0.5f;
+        const int teeth = 8;
+        const float outerR = 25.5f;
+        const float bodyR = 19.2f;
+        const float holeR = 8.4f;
+
+        for (int ty = 0; ty < sz; ty++)
+        {
+            float dy = (ty + 0.5f) - c;
+            for (int tx = 0; tx < sz; tx++)
+            {
+                float dx = (tx + 0.5f) - c;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float ang = Mathf.Atan2(dy, dx);
+                float wave = Mathf.Cos(ang * teeth);
+                // Crisp trapezoidal gear tooth profile
+                float toothMask = Mathf.Clamp01((wave - 0.15f) / 0.35f);
+                float targetR = Mathf.Lerp(bodyR, outerR, toothMask);
+                float outerAlpha = Mathf.Clamp01((targetR - r + 0.9f) / 1.8f);
+                float holeAlpha = Mathf.Clamp01((r - holeR + 0.9f) / 1.8f);
+                float a = outerAlpha * holeAlpha;
+                cols[ty * sz + tx] = new Color(col.r, col.g, col.b, col.a * a);
+            }
+        }
+        tex.SetPixels(cols);
+        tex.Apply(false, true);
+        return tex;
+    }
+
     private static Texture2D BakeHeatVentTexture(Color col)
     {
         const int w = 64;
@@ -1265,6 +1309,7 @@ public static class J2meKeypadOverlay
         if (_deckBackdropTex == null) _deckBackdropTex = BakeBasaltEmberBackdrop(th);
         if (_seamGlowTex == null) _seamGlowTex = BakeHorizontalEdgeGlow(th.SeamGlowColor);
         if (_flameEmblemTex == null) _flameEmblemTex = BakeFlameEmblemTexture(th.EmblemColor);
+        if (_gearIconTex == null) _gearIconTex = BakeGearIconTexture(th.HeaderTitleColor);
         if (_heatVentTex == null) _heatVentTex = BakeHeatVentTexture(th.SeamGlowColor);
 
         if (_keyNormalTex == null)   _keyNormalTex   = BakeChamferedKeyTexture(th.NormalTop,  th.NormalBottom,  th.NormalRim,  165f, 2.2f, true);
@@ -1347,6 +1392,7 @@ public static class J2meKeypadOverlay
         DestroyTex(ref _deckBackdropTex);
         DestroyTex(ref _seamGlowTex);
         DestroyTex(ref _flameEmblemTex);
+        DestroyTex(ref _gearIconTex);
         DestroyTex(ref _heatVentTex);
         DestroyTex(ref _keyShadowTex);
         DestroyTex(ref _keyPressedGlowTex);
@@ -1410,48 +1456,36 @@ public static class J2meKeypadOverlay
         GUI.DrawTexture(new Rect(0f, Screen.height - KeypadSafeBottomPx - Mathf.Max(3f, 4.5f * uiScale), sw, Mathf.Max(3f, 4.5f * uiScale)),
             _seamGlowTex, ScaleMode.StretchToFill, true);
 
-        // 2. Crimson Ember Brandbar
-        DrawRectFill(_headerRect, th.HeaderBgLeft);
-        DrawRectFill(new Rect(0f, _headerRect.yMax - 1.5f, sw, 1.5f), th.HeaderBorderColor);
-
-        float emblemSz = Mathf.Clamp(_headerRect.height * 0.60f, 24f, 52f);
-        float leftPad = Mathf.Clamp(sw * 0.026f, 10f, 28f);
-        Rect emblemR = new Rect(leftPad, _headerRect.y + (_headerRect.height - emblemSz) * 0.5f, emblemSz, emblemSz);
-        GUI.DrawTexture(emblemR, _flameEmblemTex, ScaleMode.StretchToFill, true);
-
-        float textX = emblemR.xMax + Mathf.Clamp(10f * uiScale, 6f, 14f);
-        float textW = Mathf.Max(80f, _editToggleBtnRect.x - textX - 10f);
-        _headerSubStyle.normal.textColor = th.HeaderSubColor;
-        _headerTitleStyle.normal.textColor = th.HeaderTitleColor;
-        GUI.Label(new Rect(textX, _headerRect.y + _headerRect.height * 0.12f, textW, _headerRect.height * 0.40f),
-            IsEditing ? "EDIT / 06" : th.BrandSubtitle, _headerSubStyle);
-        GUI.Label(new Rect(textX, _headerRect.y + _headerRect.height * 0.44f, textW, _headerRect.height * 0.48f),
-            IsEditing ? "Căn chỉnh phím J2ME" : th.Name, _headerTitleStyle);
-
-        // Katon matrix tag to the left of Edit button
-        if (sw >= 640)
-        {
-            _matrixStyle.normal.textColor = new Color(0.7294f, 0.5765f, 0.5412f, 0.90f); // #BA938A
-            GUI.Label(new Rect(_editToggleBtnRect.x - 160f * uiScale, _headerRect.y, 146f * uiScale, _headerRect.height),
-                th.BrandMatrixTag, _matrixStyle);
-        }
-
-        // Edit Mode Toggle Button (sharp 4px design-06 radius)
-        float btnRad = Mathf.Clamp(6f * uiScale, 4f, 10f);
+        // 2. Bottom Gear Button ⚙ centered directly under Key '8' (with clean vertical gap) + subtle corner accents
+        float btnRad = Mathf.Clamp(8f * uiScale, 5f, 12f);
         Color pillBg = IsEditing ? th.ToolbarActiveBg : th.ToolbarBtnBg;
         Color pillBd = IsEditing ? th.ToolbarActiveBorder : th.ToolbarBtnBorder;
+        DrawRectFill(new Rect(_editToggleBtnRect.x, _editToggleBtnRect.y + 2f, _editToggleBtnRect.width, _editToggleBtnRect.height),
+            new Color(0f, 0f, 0f, 0.45f), btnRad);
         DrawRectFill(_editToggleBtnRect, pillBg, btnRad);
         DrawRectBorder(_editToggleBtnRect, pillBd, Mathf.Max(1.4f, 1.8f * uiScale), btnRad);
-        _btnStyle.normal.textColor = th.HeaderTitleColor;
-        GUI.Label(_editToggleBtnRect, IsEditing ? "✓ Xong" : "Căn chỉnh", _btnStyle);
+        if (IsEditing)
+        {
+            _btnStyle.normal.textColor = th.HeaderTitleColor;
+            GUI.Label(_editToggleBtnRect, "✓", _btnStyle);
+        }
+        else
+        {
+            float iconSz = Mathf.Min(_editToggleBtnRect.width, _editToggleBtnRect.height) * 0.66f;
+            Rect gearIconR = new Rect(
+                _editToggleBtnRect.x + (_editToggleBtnRect.width - iconSz) * 0.5f,
+                _editToggleBtnRect.y + (_editToggleBtnRect.height - iconSz) * 0.5f,
+                iconSz, iconSz);
+            GUI.DrawTexture(gearIconR, _gearIconTex, ScaleMode.StretchToFill, true);
+        }
 
-        // Subtle heat vent stripes & series stamp in lower corners (design-06)
-        float ventW = sw * 0.10f;
-        float ventH = Mathf.Clamp(14f * uiScale, 8f, 18f);
-        float cornerY = Screen.height - KeypadSafeBottomPx - ventH - Mathf.Clamp(12f * uiScale, 6f, 18f);
+        // Subtle heat vent stripes & series stamp flanking the bottom gear button
+        float ventW = sw * 0.11f;
+        float ventH = Mathf.Clamp(12f * uiScale, 7f, 16f);
+        float cornerY = _editToggleBtnRect.y + (_editToggleBtnRect.height - ventH) * 0.5f;
         GUI.DrawTexture(new Rect(sw * 0.04f, cornerY, ventW, ventH), _heatVentTex, ScaleMode.StretchToFill, true);
-        _stampStyle.normal.textColor = new Color(0.8745f, 0.6353f, 0.5451f, 0.55f);
-        GUI.Label(new Rect(sw * 0.55f, cornerY - 4f, sw * 0.41f, ventH + 6f), "EMBER SERIES / 06", _stampStyle);
+        _stampStyle.normal.textColor = new Color(0.8745f, 0.6353f, 0.5451f, 0.52f);
+        GUI.Label(new Rect(_editToggleBtnRect.xMax + 8f, cornerY - 4f, sw - _editToggleBtnRect.xMax - sw * 0.04f - 8f, ventH + 6f), "KATON / 06", _stampStyle);
 
         // Optional 4% Grid overlay in Edit Mode
         if (IsEditing && _gridSnapEnabled)

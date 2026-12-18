@@ -1265,6 +1265,11 @@ public class TileMap
 
 	public static void paintMiniMap(mGraphics g)
 	{
+		if (GameCanvas.isPortraitUI() && GameScr.instance != null
+			&& (GameScr.instance.isPaintPopup() || GameCanvas.menu.showMenu || GameCanvas.currentDialog != null || ChatTextField.gI().isShow || FeaturePanel.isShow))
+		{
+			return;
+		}
 		Res.resetTrans(g);
 		g.translate(posMiniMapX + 1, posMiniMapY + 2);
 		int num = Char.getMyChar().cx / 12;
@@ -1323,7 +1328,15 @@ public class TileMap
 			}
 		}
 		Res.resetTrans(g);
-		if (GameCanvas.isTouch)
+		if (GameCanvas.isPortraitUI())
+		{
+			g.setColor(Paint.OBSIDIAN_GOLD_BORDER);
+			g.drawRoundRect(posMiniMapX - 1, posMiniMapY, wMiniMap + 2, hMiniMap, 6, 6);
+			int clockX = posMiniMapX + wMiniMap / 2;
+			int clockY = posMiniMapY - 12;
+			mFont.tahoma_7_yellow.drawString2(g, System.DateTime.Now.ToString("HH:mm:ss"), clockX, clockY, mFont.CENTER, mFont.tahoma_7_grey, 5.8f);
+		}
+		else if (GameCanvas.isTouch)
 		{
 			g.drawImage(GameScr.imgMapBorder, posMiniMapX - 1, posMiniMapY, 0);
 			int borderH = (GameScr.imgMapBorder != null) ? mGraphics.getImageHeight(GameScr.imgMapBorder) : 0;

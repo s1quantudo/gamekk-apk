@@ -212,7 +212,13 @@ public partial class GameScr
 		}
 		ChatTextField.gI().parentScreen = instance;
 		ChatTextField.gI().tfChat.y = GameCanvas.h - 35 - ChatTextField.gI().tfChat.height;
-		if (!GameCanvas.isTouch || (GameCanvas.isTouch && !GameCanvas.isTouchControl))
+		if (GameCanvas.isPortraitUI())
+		{
+			int bx, by, bw, bh, mx, my, mw, mh;
+			getPortraitHudBarRect(out bx, out by, out bw, out bh, out mx, out my, out mw, out mh);
+			TileMap.setPosMiniMap(mx, my, mw, mh);
+		}
+		else if (!GameCanvas.isTouch || (GameCanvas.isTouch && !GameCanvas.isTouchControl))
 		{
 			TileMap.setPosMiniMap(GameCanvas.w - 51, cmdBarY - 4, 50, 40);
 		}

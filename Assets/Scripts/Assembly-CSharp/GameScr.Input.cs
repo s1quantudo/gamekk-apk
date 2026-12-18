@@ -1218,8 +1218,327 @@ public partial class GameScr
 		return false;
 	}
 
+	private void updateKeyPortraitTouchControl()
+	{
+		bool flag = false;
+		mScreen.keyTouch = -1;
+		if (GameCanvas.currentDialog != null || ChatPopup.currentMultilineChatPopup != null
+			|| GameCanvas.menu.showMenu || isPaintPopup() || ChatTextField.gI().isShow || FeaturePanel.isShow)
+		{
+			return;
+		}
+
+		// 1. MiniMap (bottom-right)
+		if (GameCanvas.isPointerHoldIn(TileMap.posMiniMapX - 2, TileMap.posMiniMapY - 2, TileMap.wMiniMap + 4, TileMap.hMiniMap + 4))
+		{
+			flag = true;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				doShowMap();
+				GameCanvas.isPointerClick = false;
+				GameCanvas.isPointerJustRelease = false;
+			}
+		}
+
+		// 2. Top-Right 4-button strip: Khay ▼, Hành trang, Chat, Mod
+		int topY, btnSz, xTray, xBag, xChat, xMod, modW, modH;
+		getPortraitTopQuickLayout(out topY, out btnSz, out xTray, out xBag, out xChat, out xMod, out modW, out modH);
+
+		if (isPaintGridMenu)
+		{
+			if (GameCanvas.isPointerHoldIn(xTray - 2, topY - 2, btnSz + 4, btnSz + 4))
+			{
+				flag = true;
+				mScreen.keyTouch = 22;
+				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+				{
+					Sound.play(Sound.MBClick, 0.5f);
+					isExpandTopGrid = !isExpandTopGrid;
+					if (isExpandTopGrid) isMenuCustomOpen = false;
+					GameCanvas.isPointerJustRelease = false;
+					GameCanvas.isPointerClick = false;
+					return;
+				}
+			}
+			if (isExpandTopGrid)
+			{
+				int pX, pY, pW, pH, col0Cx, colPitch, row1Cy, row2Cy;
+				getTopTrayGridRect(out pX, out pY, out pW, out pH, out col0Cx, out colPitch, out row1Cy, out row2Cy);
+				bool hitTray = false;
+				for (int col = 0; col < 5; col++)
+				{
+					int cellCx = col0Cx + col * colPitch;
+					if (GameCanvas.isPointerHoldIn(cellCx - 16, row1Cy - 16, 32, 32))
+					{
+						mScreen.keyTouch = 15;
+						hitTray = true;
+						flag = true;
+						if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							isExpandTopGrid = false;
+							if (col == 0) doPhucLoi();
+							else if (col == 1) doHoatDong();
+							else if (col == 2) doDauGia();
+							else if (col == 3) { svTitle = string.Empty; svAction = string.Empty; doOpenUI(4); }
+							else if (col == 4) Service.gI().luckyDraw(101, string.Empty, typeLucky_Draw);
+							GameCanvas.isPointerJustRelease = false;
+							GameCanvas.isPointerClick = false;
+							return;
+						}
+					}
+					if (GameCanvas.isPointerHoldIn(cellCx - 16, row2Cy - 16, 32, 32))
+					{
+						mScreen.keyTouch = 30 + col;
+						hitTray = true;
+						flag = true;
+						if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							isExpandTopGrid = false;
+							performHudShortcut(col);
+							GameCanvas.isPointerJustRelease = false;
+							GameCanvas.isPointerClick = false;
+							return;
+						}
+					}
+				}
+				if (Char.getMyChar() != null && Char.getMyChar().isAdmin)
+				{
+					int adminBtnX = pX + 8;
+					int adminBtnY = row2Cy + 15 + 7;
+					int adminBtnW = pW - 16;
+					int adminBtnH = 22;
+					if (GameCanvas.isPointerHoldIn(adminBtnX, adminBtnY, adminBtnW, adminBtnH))
+					{
+						mScreen.keyTouch = 39;
+						hitTray = true;
+						flag = true;
+						if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							isExpandTopGrid = false;
+							doAdminPanel();
+							GameCanvas.isPointerJustRelease = false;
+							GameCanvas.isPointerClick = false;
+							return;
+						}
+					}
+				}
+				if (!hitTray && GameCanvas.isPointerHoldIn(pX, pY, pW, pH))
+				{
+					flag = true;
+				}
+				else if (!hitTray && !flag && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+				{
+					isExpandTopGrid = false;
+					GameCanvas.isPointerJustRelease = false;
+					GameCanvas.isPointerClick = false;
+					return;
+				}
+			}
+		}
+		else
+		{
+			isExpandTopGrid = false;
+		}
+
+		// Mod downward submenu
+		if (isMenuCustomOpen)
+		{
+			MyVector vLabels = getCustomMenuLabels();
+			int subW = 54;
+			int subH = 20;
+			int subX = gW - subW - 4;
+			for (int i = 0; i < vLabels.size(); i++)
+			{
+				string label = (string)vLabels.elementAt(i);
+				int subY = topY + modH + 3 + i * (subH + 2);
+				if (GameCanvas.isPointerHoldIn(subX - 2, subY, subW + 4, subH))
+				{
+					flag = true;
+					if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						handleCustomMenuClick(label);
+						GameCanvas.isPointerJustRelease = false;
+						GameCanvas.isPointerClick = false;
+						return;
+					}
+				}
+			}
+		}
+
+		// Mod toggle button
+		if (GameCanvas.isPointerHoldIn(xMod - 2, topY - 2, modW + 4, modH + 4))
+		{
+			flag = true;
+			mScreen.keyTouch = 15;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				isMenuCustomOpen = !isMenuCustomOpen;
+				if (isMenuCustomOpen) isExpandTopGrid = false;
+				GameCanvas.isPointerJustRelease = false;
+				GameCanvas.isPointerClick = false;
+				return;
+			}
+		}
+		if (isMenuCustomOpen && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease && !flag)
+		{
+			isMenuCustomOpen = false;
+		}
+
+		// Hành trang button
+		if (GameCanvas.isPointerHoldIn(xBag - 2, topY - 2, btnSz + 4, btnSz + 4))
+		{
+			flag = true;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				isExpandTopGrid = false;
+				isMenuCustomOpen = false;
+				doBag();
+				GameCanvas.isPointerJustRelease = false;
+				GameCanvas.isPointerClick = false;
+				return;
+			}
+		}
+
+		// Chat button
+		if (GameCanvas.isPointerHoldIn(xChat - 2, topY - 2, btnSz + 4, btnSz + 4))
+		{
+			flag = true;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				isExpandTopGrid = false;
+				isMenuCustomOpen = false;
+				ChatTextField.gI().startChat(this, mResources.PUBLICCHAT[0]);
+				GameCanvas.isPointerJustRelease = false;
+				GameCanvas.isPointerClick = false;
+				return;
+			}
+		}
+
+		// Đội & Danh sách nhân vật trong khu
+		updatePointerNhiemVuDoi(ref flag);
+		updatePointerHudCharList(ref flag);
+
+		// 3. Compact 3-slot Skill Bar (keys 7 / 8 / 9)
+		for (int i = 0; i < 3; i++)
+		{
+			int sx, sy, sz;
+			getPortraitSkillSlotRect(i, out sx, out sy, out sz);
+			if (GameCanvas.isPointerHoldIn(sx - 1, sy - 1, sz + 2, sz + 2))
+			{
+				flag = true;
+				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+				{
+					Skill sk = getPortraitHotbarSkill(i);
+					if (sk != null)
+					{
+						doUseSkill(sk, true, true);
+					}
+					Sound.play(Sound.MBClick, 0.4f);
+					GameCanvas.isPointerClick = false;
+					GameCanvas.isPointerJustRelease = false;
+					return;
+				}
+			}
+		}
+
+		// 4. Compact Auto toggle pill
+		int ax, ay, aw, ah;
+		getPortraitAutoBtnRect(out ax, out ay, out aw, out ah);
+		if (GameCanvas.isPointerHoldIn(ax - 2, ay - 2, aw + 4, ah + 4))
+		{
+			flag = true;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				bool isAnyAutoActive = IsAutoActiveState();
+				if (isAnyAutoActive)
+				{
+					if (IsRootTab()) Handle.Abort();
+					auto = 0;
+					isTudanh = false;
+					ChatPopup.addChatPopupMultiLine("[NSO] Tắt Auto", 1000, Char.getMyChar());
+				}
+				else
+				{
+					if (IsRootTab())
+					{
+						Handle.TS(-1);
+						ChatPopup.addChatPopupMultiLine("[NSO] Bật Tàn Sát", 1000, Char.getMyChar());
+					}
+					else
+					{
+						auto = 1;
+						lockAutoMove = false;
+						ChatPopup.addChatPopupMultiLine("[NSO] Bật Auto", 1000, Char.getMyChar());
+					}
+				}
+				Sound.play(Sound.MBClick, 0.5f);
+				GameCanvas.isPointerClick = false;
+				GameCanvas.isPointerJustRelease = false;
+				return;
+			}
+		}
+
+		// 5. Bottom JAR HP/MP/Lv bar (tap level badge -> Info; guard rest against walk-through)
+		int barX, barY, barW, barH, miniX, miniY, miniW, miniH;
+		getPortraitHudBarRect(out barX, out barY, out barW, out barH, out miniX, out miniY, out miniW, out miniH);
+		if (GameCanvas.isPointerHoldIn(barX, barY, 38, barH))
+		{
+			flag = true;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				doOpenUI(40);
+				GameCanvas.isPointerClick = false;
+				GameCanvas.isPointerJustRelease = false;
+				return;
+			}
+		}
+		else if (GameCanvas.isPointerHoldIn(0, barY, gW, gH - barY))
+		{
+			flag = true;
+		}
+
+		// 6. Bottom-Center softkey ("Đánh" / "Nói" / "Nhặt") when center == null
+		if (center == null)
+		{
+			int btnW = GameCanvas.getCmdButtonW();
+			int btnH = GameCanvas.getCmdButtonH();
+			int cmdY = GameCanvas.getCmdBarY();
+			int centerX = GameCanvas.getVisibleWidth() / 2 - btnW / 2;
+			if (GameCanvas.isPointerHoldIn(centerX - 3, cmdY - 3, btnW + 6, btnH + 6))
+			{
+				flag = true;
+				mScreen.keyTouch = 1;
+				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+				{
+					doFire(false);
+					GameCanvas.isPointerClick = false;
+					GameCanvas.isPointerJustRelease = false;
+					return;
+				}
+			}
+		}
+
+		if (!flag)
+		{
+			doFocusbyTouch();
+		}
+	}
+
 	private void updateKeyTouchControl()
 	{
+		if (GameCanvas.isPortraitUI())
+		{
+			updateKeyPortraitTouchControl();
+			return;
+		}
 		bool flag = false;
 		mScreen.keyTouch = -1;
 		if (GameCanvas.isPointerHoldIn(TileMap.posMiniMapX, TileMap.posMiniMapY, TileMap.wMiniMap, TileMap.hMiniMap))
@@ -1770,7 +2089,7 @@ public partial class GameScr
 				indexSelect = 0;
 				indexRow = -1;
 				indexMenu--;
-				if (indexMenu == 2) indexMenu--;
+				if (!GameCanvas.isPortraitUI() && indexMenu == 2) indexMenu--;
 				scrMain.clear();
 				scrInfo.clear();
 				if (currentCharViewInfo.charID != Char.getMyChar().charID)
@@ -1791,7 +2110,7 @@ public partial class GameScr
 				indexSelect = 0;
 				indexRow = -1;
 				indexMenu++;
-				if (indexMenu == 2) indexMenu++;
+				if (!GameCanvas.isPortraitUI() && indexMenu == 2) indexMenu++;
 				scrMain.clear();
 				scrInfo.clear();
 				if (currentCharViewInfo.charID != Char.getMyChar().charID)
@@ -1809,7 +2128,7 @@ public partial class GameScr
 			}
 			setLCR();
 		}
-		else if (isPaintItemInfo)
+		else if (isPaintItemInfo && !hasLiveItemInfoPane())
 		{
 			if (GameCanvas.keyPressedz[Key.NUM2] || GameCanvas.keyPressedz[24])
 			{
@@ -2304,20 +2623,20 @@ public partial class GameScr
 		{
 			return;
 		}
-		if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(popupX, popupY, popupW, Hitem) && (!isPaintItemInfo || GameCanvas.w >= 320) && GameCanvas.isPointerClick)
+		if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(popupX, popupY, popupW, Hitem) && (!isPaintItemInfo || GameCanvas.w >= 320 || hasLiveItemInfoPane()) && GameCanvas.isPointerClick)
 		{
 			if (GameCanvas.isPointerHoldIn(gW2 - 90, popupY + 5, 60, 40))
 			{
 				indexSelect = 0;
 				indexMenu--;
-				if (indexMenu == 2) indexMenu--;
+				if (!GameCanvas.isPortraitUI() && indexMenu == 2) indexMenu--;
 				Sound.play(Sound.MBClick, 0.5f);
 			}
 			if (GameCanvas.isPointerHoldIn(gW2 + 20, popupY + 5, 60, 40))
 			{
 				indexSelect = 0;
 				indexMenu++;
-				if (indexMenu == 2) indexMenu++;
+				if (!GameCanvas.isPortraitUI() && indexMenu == 2) indexMenu++;
 				Sound.play(Sound.MBClick, 0.5f);
 			}
 			isPaintItemInfo = false;
@@ -2359,8 +2678,12 @@ public partial class GameScr
 				indexRow = scrollResult.selected;
 				indexTitle = 1;
 			}
-			if (GameCanvas.isTouchControlSmallScreen)
+			if (!hasLiveItemInfoPane())
 			{
+				if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick && !GameCanvas.isPointerHoldIn(inforX, inforY, inforW, inforH))
+				{
+					doCloseItemInfo();
+				}
 				return;
 			}
 		}
@@ -2375,7 +2698,7 @@ public partial class GameScr
 			{
 				indexSelect = scrollResult2.selected;
 				left = (center = null);
-				if (GameCanvas.isTouchControlSmallScreen)
+				if (!hasLiveItemInfoPane())
 				{
 					setLCR();
 				}
@@ -2450,8 +2773,8 @@ public partial class GameScr
 					indexRow = scrollResult4.selected;
 				}
 			}
-			// === XỬ LÝ CLICK TIỀM NĂNG BÊN PHẢI ===
-			if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
+			// === XỬ LÝ CLICK TIỀM NĂNG BÊN PHẢI (chỉ ở màn ngang; màn dọc tách tab Tiềm năng riêng) ===
+			if (!GameCanvas.isPortraitUI() && GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
 			{
 				int halfW = popupW / 2;
 				int rightX = popupX + halfW;
@@ -2508,20 +2831,13 @@ public partial class GameScr
 		{
 			if (GameCanvas.isPointerJustRelease)
 			{
-				int num = indexSize - 2;
-				int stepY = num + 3;
-				int frameTop = popupY + 33;
-				int frameH = popupH - 40;
-				int totalItemsH = 5 * stepY + num;
-				int verticalMargin = (frameH - totalItemsH) / 2;
-				int itemStartY = frameTop + verticalMargin;
-				int itemGridW = 6 * (num + 3);
-				int itemLeftCol = popupX + 2 + verticalMargin;
-				int itemRightEdge = itemLeftCol + itemGridW - 2;
-				int rightColX = popupX + 2 * verticalMargin + itemGridW - 2;
+				bool isPortraitEq;
+				int num, stepY, itemStartY, itemLeftCol, itemRightEdge, rightColX, gemY;
+				getTrangBiLayout(out isPortraitEq, out num, out stepY, out itemStartY, out itemLeftCol, out itemRightEdge, out rightColX, out gemY);
 				int bottomY = itemStartY + 5 * stepY;
 				int bottomX = itemLeftCol;
-				int bottomW = 7 * (num + 3);
+				int bottomW = (isPortraitEq ? 6 : 7) * (num + 3);
+				int maxBottomIdx = isPortraitEq ? 5 : 6;
 				indexTitle = 1;
 				if (GameCanvas.isPointerHoldIn(itemLeftCol, itemStartY, indexSize, 5 * stepY))
 				{
@@ -2548,9 +2864,9 @@ public partial class GameScr
 					{
 						num5 = 0;
 					}
-					if (num5 > 6)
+					if (num5 > maxBottomIdx)
 					{
-						num5 = 6;
+						num5 = maxBottomIdx;
 					}
 					indexSelect = 10 + num5;
 					left = (center = null);
@@ -2575,11 +2891,14 @@ public partial class GameScr
 						indexTitle = 1;
 						indexSelect = 4;
 						setLCR();
-						if (!GameCanvas.isTouchControlSmallScreen)
+						if (hasLiveItemInfoPane())
 						{
 							if (currentCharViewInfo.arrItemMounts[4] != null && center != null)
 							{
-								actionPerform(center.idAction, center.p);
+								if (!isPaintItemInfo || itemFocus != currentCharViewInfo.arrItemMounts[4])
+								{
+									actionPerform(center.idAction, center.p);
+								}
 							}
 							else
 							{
@@ -2597,11 +2916,14 @@ public partial class GameScr
 					indexTitle = 1;
 					indexSelect = i;
 					setLCR();
-					if (!GameCanvas.isTouchControlSmallScreen)
+					if (hasLiveItemInfoPane())
 					{
 						if (currentCharViewInfo.arrItemMounts[indexSelect] != null)
 						{
-							actionPerform(center.idAction, center.p);
+							if (!isPaintItemInfo || itemFocus != currentCharViewInfo.arrItemMounts[indexSelect])
+							{
+								actionPerform(center.idAction, center.p);
+							}
 						}
 						else
 						{
@@ -2633,11 +2955,14 @@ public partial class GameScr
 							indexTitle = 1;
 							indexSelect = 4;
 							setLCR();
-							if (!GameCanvas.isTouchControlSmallScreen)
+							if (hasLiveItemInfoPane())
 							{
 								if (currentCharViewInfo.arrItemViThu[4] != null && center != null)
 								{
-									actionPerform(center.idAction, center.p);
+									if (!isPaintItemInfo || itemFocus != currentCharViewInfo.arrItemViThu[4])
+									{
+										actionPerform(center.idAction, center.p);
+									}
 								}
 								else
 								{
@@ -2655,11 +2980,14 @@ public partial class GameScr
 						indexTitle = 1;
 						indexSelect = j;
 						setLCR();
-						if (!GameCanvas.isTouchControlSmallScreen)
+						if (hasLiveItemInfoPane())
 						{
 							if (currentCharViewInfo.arrItemViThu[indexSelect] != null)
 							{
-								actionPerform(center.idAction, center.p);
+								if (!isPaintItemInfo || itemFocus != currentCharViewInfo.arrItemViThu[indexSelect])
+								{
+									actionPerform(center.idAction, center.p);
+								}
 							}
 							else
 							{

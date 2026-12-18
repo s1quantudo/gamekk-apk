@@ -282,24 +282,55 @@ public partial class GameCanvas : IActionListener
 		return (px + z - 1) / z;
 	}
 
+	public static bool isPortraitUI()
+	{
+		return global::J2meKeypadOverlay.IsActive || (w > 0 && w < 320);
+	}
+
+	public static int getCmdButtonW()
+	{
+		int baseW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
+		if (isPortraitUI())
+		{
+			int maxThird = (getVisibleWidth() - 18) / 3;
+			return System.Math.Max(56, System.Math.Min(baseW, maxThird));
+		}
+		return baseW;
+	}
+
+	public static int getCmdButtonH()
+	{
+		if (isPortraitUI())
+		{
+			return 20;
+		}
+		return (mScreen.cmdH > 0) ? mScreen.cmdH : 22;
+	}
+
 	public static int getBottomSafeBaselineY()
 	{
+		if (isPortraitUI())
+		{
+			return getVisibleHeight() - 2;
+		}
 		int bottomMargin = Main.isPC ? 4 : System.Math.Max(6, getSafeInsetBottom() + 2);
 		return getVisibleHeight() - bottomMargin;
 	}
 
 	public static int getCmdBarY()
 	{
-		return getBottomSafeBaselineY() - mScreen.cmdH;
+		return getBottomSafeBaselineY() - getCmdButtonH();
 	}
 
 	public static int getSafeLeftPad()
 	{
+		if (isPortraitUI()) return 5;
 		return Main.isPC ? 6 : System.Math.Max(14, getSafeInsetLeft() + 6);
 	}
 
 	public static int getSafeRightPad()
 	{
+		if (isPortraitUI()) return 5;
 		return Main.isPC ? 6 : System.Math.Max(14, getSafeInsetRight() + 6);
 	}
 
@@ -452,14 +483,9 @@ public partial class GameCanvas : IActionListener
 		{
 			isTouchControl = true;
 		}
-		if (w < 320)
-		{
-			isTouchControlSmallScreen = true;
-		}
-		if (w >= 320)
-		{
-			isTouchControlLargeScreen = true;
-		}
+		bool initPortrait = isPortraitUI();
+		isTouchControlSmallScreen = initPortrait;
+		isTouchControlLargeScreen = !initPortrait;
 		msgdlg = new MsgDlg();
 		if (h <= 160)
 		{
@@ -568,8 +594,9 @@ public partial class GameCanvas : IActionListener
 		wd6 = w / 6;
 		hd6 = h / 6;
 		isTouchControl = (w >= 240);
-		isTouchControlSmallScreen = (w < 320);
-		isTouchControlLargeScreen = (w >= 320);
+		bool portraitUi = isPortraitUI();
+		isTouchControlSmallScreen = portraitUi;
+		isTouchControlLargeScreen = !portraitUi;
 		if (h <= 160)
 		{
 			Paint.hTab = 15;

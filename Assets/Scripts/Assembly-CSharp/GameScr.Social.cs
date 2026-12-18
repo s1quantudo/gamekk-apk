@@ -853,11 +853,23 @@ public partial class GameScr
 
 		int safeRight = GameCanvas.getSafeInsetRight();
 		cardX = GameCanvas.w - safeRight - cardW - 4;
-		cardY = ((!GameCanvas.isKiemduyet) ? Info.hI : 16) + TileMap.hMiniMap + 4 + VecTime.size() * 18;
-
-		// Điểm kịch dưới tối đa nằm trên đỉnh nút đổi mục tiêu 3 màu (yTG) 6px
-		int targetTopY = (yTG > 0) ? yTG : (GameCanvas.h - 133);
-		int maxBottom = targetTopY - 6;
+		int maxBottom;
+		if (GameCanvas.isPortraitUI())
+		{
+			int topY, btnSz, xTray, xBag, xChat, xMod, modW, modH;
+			getPortraitTopQuickLayout(out topY, out btnSz, out xTray, out xBag, out xChat, out xMod, out modW, out modH);
+			cardY = topY + btnSz + 4 + VecTime.size() * 18;
+			int barX, barY, barW, barH, miniX, miniY, miniW, miniH;
+			getPortraitHudBarRect(out barX, out barY, out barW, out barH, out miniX, out miniY, out miniW, out miniH);
+			maxBottom = barY - 16;
+		}
+		else
+		{
+			cardY = ((!GameCanvas.isKiemduyet) ? Info.hI : 16) + TileMap.hMiniMap + 4 + VecTime.size() * 18;
+			// Điểm kịch dưới tối đa nằm trên đỉnh nút đổi mục tiêu 3 màu (yTG) 6px
+			int targetTopY = (yTG > 0) ? yTG : (GameCanvas.h - 133);
+			maxBottom = targetTopY - 6;
+		}
 
 		int count = (filtered != null) ? filtered.size() : 0;
 		int availListH = maxBottom - (cardY + headerH + pad + 1);

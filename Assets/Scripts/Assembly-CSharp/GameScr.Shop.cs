@@ -58,7 +58,7 @@ public partial class GameScr
 		}
 		else if (indexTitle >= 1)
 		{
-			if (isPaintItemInfo)
+			if (isPaintItemInfo && !hasLiveItemInfoPane())
 			{
 				if (GameCanvas.keyPressedz[Key.NUM2] || GameCanvas.keyPressedz[24])
 				{
@@ -743,7 +743,7 @@ public partial class GameScr
 		{
 			return;
 		}
-		if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(popupX, popupY, popupW, Hitem) && (!isPaintItemInfo || GameCanvas.w >= 320) && GameCanvas.isPointerClick)
+		if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(popupX, popupY, popupW, Hitem) && (!isPaintItemInfo || GameCanvas.w >= 320 || hasLiveItemInfoPane()) && GameCanvas.isPointerClick)
 		{
 			if (GameCanvas.isPointerHoldIn(gW2 - 80, popupY + 5, 60, 40))
 			{
@@ -827,8 +827,12 @@ public partial class GameScr
 				indexRow = scrollResult.selected;
 				indexTitle = 1;
 			}
-			if (!GameCanvas.isTouchControlLargeScreen)
+			if (!hasLiveItemInfoPane())
 			{
+				if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick && !GameCanvas.isPointerHoldIn(inforX, inforY, inforW, inforH))
+				{
+					doCloseItemInfo();
+				}
 				return;
 			}
 		}
@@ -1666,7 +1670,7 @@ public partial class GameScr
 						{
 							isPaintItemInfo = false;
 						}
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(3, itemSplit);
 						}
@@ -1680,7 +1684,7 @@ public partial class GameScr
 						Item item = arrItemSplit[indexSelect];
 						if (item != null)
 						{
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								updateItemInfo(3, item);
 							}
@@ -1735,7 +1739,7 @@ public partial class GameScr
 					{
 						isPaintItemInfo = false;
 					}
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(3, itemSplit);
 					}
@@ -1749,7 +1753,7 @@ public partial class GameScr
 					Item item2 = arrItemSplit[indexSelect];
 					if (item2 != null)
 					{
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(3, item2);
 						}
@@ -2636,21 +2640,39 @@ public partial class GameScr
 		}
 		if (indexTitle > 0)
 		{
+			string helpPotential = null;
 			switch (Char.getMyChar().nClass.classId)
 			{
 			case 0:
-				mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL1[0], popupX + 10, popupY + 52 + (num - 10) / 2 + 4 * (num + 4), 0);
+				helpPotential = mResources.HELPPOTENTIAL1[0];
 				break;
 			case 1:
 			case 3:
 			case 5:
-				mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL2[indexTitle - 1], popupX + 10, popupY + 52 + (num - 10) / 2 + 4 * (num + 4), 0);
+				helpPotential = mResources.HELPPOTENTIAL2[indexTitle - 1];
 				break;
 			case 2:
 			case 4:
 			case 6:
-				mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL3[indexTitle - 1], popupX + 10, popupY + 52 + (num - 10) / 2 + 4 * (num + 4), 0);
+				helpPotential = mResources.HELPPOTENTIAL3[indexTitle - 1];
 				break;
+			}
+			if (helpPotential != null)
+			{
+				int helpY = popupY + 52 + (num - 10) / 2 + 4 * (num + 4);
+				if (GameCanvas.isPortraitUI())
+				{
+					string[] lines = mFont.tahoma_7_green.splitFontArray(helpPotential, popupW - 20);
+					int baseY = popupY + 52 + 4 * (num + 4) + 2;
+					for (int li = 0; li < lines.Length; li++)
+					{
+						mFont.tahoma_7_green.drawString(g, lines[li], popupX + 10, baseY + li * 11, 0);
+					}
+				}
+				else
+				{
+					mFont.tahoma_7_green.drawString(g, helpPotential, popupX + 10, helpY, 0);
+				}
 			}
 		}
 	}

@@ -10,12 +10,19 @@ public partial class GameScr
 
 	public void paintTime(mGraphics g)
 	{
+		int baseY = hMiniMap + 15;
+		if (GameCanvas.isPortraitUI())
+		{
+			int topY, btnSz, xTray, xBag, xChat, xMod, modW, modH;
+			getPortraitTopQuickLayout(out topY, out btnSz, out xTray, out xBag, out xChat, out xMod, out modW, out modH);
+			baseY = topY + btnSz + 6;
+		}
 		for (int i = 0; i < VecTime.size(); i++)
 		{
 			TimecountDown timecountDown = (TimecountDown)VecTime.elementAt(i);
 			if (timecountDown != null)
 			{
-				timecountDown.paint(g, GameCanvas.w, hMiniMap + i * 18 + 15);
+				timecountDown.paint(g, GameCanvas.w, baseY + i * 18);
 			}
 		}
 	}
@@ -362,32 +369,56 @@ public partial class GameScr
 			paintListRanked(g);
 			GameCanvas.debug("PA59", 1);
 			g.translate(-g.getTranslateX(), -g.getTranslateY());
-			if (GameCanvas.isTouch && GameCanvas.w >= 320)
+			if (GameCanvas.isTouch && (GameCanvas.w >= 320 || GameCanvas.isPortraitUI()))
 			{
 				int cmdY = GameCanvas.getCmdBarY();
-				int btnW = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
-				int btnH = (mScreen.cmdH > 0) ? mScreen.cmdH : 22;
+				int btnW = GameCanvas.getCmdButtonW();
+				int btnH = GameCanvas.getCmdButtonH();
 				int visW = GameCanvas.getVisibleWidth();
-				if (left != null && left != menu)
+				if (left != null && (left != menu || GameCanvas.isPortraitUI()))
 				{
-					left.x = GameCanvas.getSafeLeftPad();
-					left.y = cmdY;
-					left.w = btnW;
-					left.h = btnH;
+					if (GameCanvas.isPortraitUI())
+					{
+						left.x = 0;
+						left.y = 0;
+					}
+					else
+					{
+						left.x = GameCanvas.getSafeLeftPad();
+						left.y = cmdY;
+						left.w = btnW;
+						left.h = btnH;
+					}
 				}
 				if (center != null)
 				{
-					center.x = visW / 2 - btnW / 2;
-					center.y = cmdY;
-					center.w = btnW;
-					center.h = btnH;
+					if (GameCanvas.isPortraitUI())
+					{
+						center.x = 0;
+						center.y = 0;
+					}
+					else
+					{
+						center.x = visW / 2 - btnW / 2;
+						center.y = cmdY;
+						center.w = btnW;
+						center.h = btnH;
+					}
 				}
-				if (right != null && right != cmdFocus)
+				if (right != null && (right != cmdFocus || GameCanvas.isPortraitUI()))
 				{
-					right.x = GameCanvas.getSafeRightX(btnW);
-					right.y = cmdY;
-					right.w = btnW;
-					right.h = btnH;
+					if (GameCanvas.isPortraitUI())
+					{
+						right.x = 0;
+						right.y = 0;
+					}
+					else
+					{
+						right.x = GameCanvas.getSafeRightX(btnW);
+						right.y = cmdY;
+						right.w = btnW;
+						right.h = btnH;
+					}
 				}
 			}
 		}
@@ -826,7 +857,11 @@ public partial class GameScr
 			{
 				num3 += 30;
 			}
-			if (GameCanvas.isTouch)
+			if (GameCanvas.isPortraitUI())
+			{
+				num2 = ((!GameCanvas.isKiemduyet) ? Info.hI : 14) + 10;
+			}
+			else if (GameCanvas.isTouch)
 			{
 				num2 += 45 + Info.hI;
 				if (GameCanvas.isTouchControlSmallScreen)
@@ -835,7 +870,7 @@ public partial class GameScr
 				}
 			}
 			g.translate(-g.getTranslateX(), -g.getTranslateY());
-			if (GameCanvas.isTouchControlLargeScreen)
+			if (GameCanvas.isTouchControlLargeScreen || GameCanvas.isPortraitUI())
 			{
 				int num4 = (int)(mSystem.getCurrentTimeMillis() / 1000);
 				int num5 = 13;
@@ -1253,6 +1288,29 @@ public partial class GameScr
 
 	private void loadInforBar()
 	{
+		if (GameCanvas.isPortraitUI())
+		{
+			int barX, barY, barW, barH, miniX, miniY, miniW, miniH;
+			getPortraitHudBarRect(out barX, out barY, out barW, out barH, out miniX, out miniY, out miniW, out miniH);
+			TileMap.setPosMiniMap(miniX, miniY, miniW, miniH);
+			if (menu != null)
+			{
+				menu.img = null;
+				menu.x = 0;
+				menu.y = 0;
+			}
+			if (cmdFocus != null)
+			{
+				cmdFocus.caption = "Đổi MT";
+				cmdFocus.x = 0;
+				cmdFocus.y = 0;
+			}
+			return;
+		}
+		if (cmdFocus != null && !string.IsNullOrEmpty(cmdFocus.caption))
+		{
+			cmdFocus.caption = string.Empty;
+		}
 		if (GameCanvas.isTouch)
 		{
 			hpBarW = 82;
@@ -1278,6 +1336,35 @@ public partial class GameScr
 		}
 	}
 
+	private void getTrangBiLayout(out bool isPortrait, out int slotSz, out int stepY, out int itemStartY,
+	                              out int itemLeftCol, out int itemRightEdge, out int rightColX, out int gemY)
+	{
+		isPortrait = GameCanvas.isPortraitUI();
+		slotSz = indexSize - 2;
+		if (isPortrait)
+		{
+			stepY = slotSz + 2;
+			int gridSpan = 6 * (slotSz + 3) - 3;
+			itemStartY = popupY + 31;
+			itemLeftCol = popupX + (popupW - gridSpan) / 2;
+			itemRightEdge = itemLeftCol + gridSpan + 1;
+			rightColX = 0;
+			gemY = itemStartY + 5 * stepY + slotSz + 5;
+			return;
+		}
+		stepY = slotSz + 3;
+		int frameTop = popupY + 33;
+		int frameH = popupH - 40;
+		int totalItemsH = 5 * stepY + slotSz;
+		int verticalMargin = (frameH - totalItemsH) / 2;
+		itemStartY = frameTop + verticalMargin;
+		int itemGridW = 6 * (slotSz + 3);
+		itemLeftCol = popupX + 2 + verticalMargin;
+		itemRightEdge = itemLeftCol + itemGridW - 2;
+		rightColX = popupX + 2 * verticalMargin + itemGridW - 2;
+		gemY = itemStartY + 5 * stepY;
+	}
+
 	public void paintTrangbi(mGraphics g)
 	{
 		if (indexMenu != 4)
@@ -1290,33 +1377,31 @@ public partial class GameScr
 		paintTitle(g, mResources.MENUME[indexMenu], true);
 		if (currentCharViewInfo.arrItemBody == null)
 		{
-			GameCanvas.paintShukiren(popupX + 90, popupY + 75, g, false);
+			GameCanvas.paintShukiren(popupX + popupW / 2, popupY + 75, g, false);
 			mFont.tahoma_7b_white.drawString(g, mResources.PLEASEWAIT, popupX + popupW / 2, popupY + 90, 2);
 			return;
 		}
 
-		int num = indexSize - 2;
+		bool isPortrait;
+		int num, stepY, itemStartY, itemLeftCol, itemRightEdge, rightColX, gemY;
+		getTrangBiLayout(out isPortrait, out num, out stepY, out itemStartY, out itemLeftCol, out itemRightEdge, out rightColX, out gemY);
 		int num2 = 0;
-		int stepY = num + 3;
-
-		// Vertically center the item grid within the left panel frame
-		int frameTop = popupY + 33;
-		int frameH = popupH - 40;
-		int totalItemsH = 5 * stepY + num;
-		int verticalMargin = (frameH - totalItemsH) / 2;
-		int itemStartY = frameTop + verticalMargin;
-
-		// Expand left panel so horizontal margins = vertical margins
-		int itemGridW = 6 * (num + 3);
-		int itemLeftCol = popupX + 2 + verticalMargin;
-		int itemRightEdge = itemLeftCol + itemGridW - 2;
-		int rightColX = popupX + 2 * verticalMargin + itemGridW - 2;
-
 		int gW2Local = (itemLeftCol + itemRightEdge) / 2;
 
-		// X6 Obsidian layered sub-boxes for left & right columns (drawn behind slots & character)
-		Paint.PaintObsidianSubBox(g, popupX + 3, frameTop, rightColX - popupX - 2, frameH, 6);
-		Paint.PaintObsidianSubBox(g, rightColX + 3, frameTop, popupW - (rightColX - popupX) - 7, frameH, 6);
+		if (isPortrait)
+		{
+			int boxW = (itemRightEdge - itemLeftCol) + 10;
+			int boxH = 5 * stepY + num + 6;
+			Paint.PaintObsidianSubBox(g, itemLeftCol - 5, itemStartY - 3, boxW, boxH, 6);
+		}
+		else
+		{
+			int frameTop = popupY + 33;
+			int frameH = popupH - 40;
+			// X6 Obsidian layered sub-boxes for left & right columns (drawn behind slots & character)
+			Paint.PaintObsidianSubBox(g, popupX + 3, frameTop, rightColX - popupX - 2, frameH, 6);
+			Paint.PaintObsidianSubBox(g, rightColX + 3, frameTop, popupW - (rightColX - popupX) - 7, frameH, 6);
+		}
 
 		for (int i = 0; i < 16; i++)
 		{
@@ -1751,37 +1836,68 @@ public partial class GameScr
 			currentCharViewInfo.paintWeaponUITop(g, gW2Local, charFootY, f);
 		}
 
-		int bgInforX = rightColX + 6;
-		int bgInforY = popupY + 36;
-		int bgInforW = popupX + popupW - bgInforX - 7;
-		int bgInforH = 4 * stepY + num - 1;
+		Item[] array2 = new Item[4];
+		Item itemFocus2 = null;
+		if (indexSelect >= 0 && indexSelect + indextabTrangbi < currentCharViewInfo.arrItemBody.Length)
+		{
+			itemFocus2 = currentCharViewInfo.arrItemBody[indexSelect + indextabTrangbi];
+		}
+		if (itemFocus2 != null && itemFocus2.options != null)
+		{
+			for (int n = 0; n < itemFocus2.options.size(); n++)
+			{
+				ItemOption itemOption = (ItemOption)itemFocus2.options.elementAt(n);
+				if (itemOption.optionTemplate.id >= 109 && itemOption.optionTemplate.id <= 112)
+				{
+					int num5 = itemOption.optionTemplate.id - 109;
+					array2[num5] = new Item();
+					array2[num5].template = ItemTemplates.get((short)(652 + num5));
+					array2[num5].upgrade = itemOption.param;
+				}
+			}
+		}
 
-		Paint.paintSubFrame(g, bgInforX - 1, bgInforY - 1, bgInforW + 2, bgInforH + 2, 6);
-		paintMultiLine(g, mFont.tahoma_7_white, mResources.CHOOSE_ITEM, bgInforX + bgInforW / 2, bgInforY + bgInforH / 2 - 12, 2);
+		if (isPortrait)
+		{
+			int gemSz = 20;
+			int gemGap = 8;
+			int totalGemW = 4 * gemSz + 3 * gemGap;
+			int gemStartX = popupX + (popupW - totalGemW) / 2;
+			for (int i = 0; i < 4; i++)
+			{
+				int bx = gemStartX + i * (gemSz + gemGap);
+				Paint.PaintObsidianSlot(g, bx, gemY, gemSz, gemSz, false, false, 4);
+				if (array2[i] != null && array2[i].template != null)
+				{
+					SmallImage.drawSmallImage(g, array2[i].template.iconID, bx + gemSz / 2, gemY + gemSz / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+				}
+			}
+			if (cmdTrangbi2 != null)
+			{
+				int btnW = GameCanvas.getCmdButtonW();
+				int btnH = GameCanvas.getCmdButtonH();
+				cmdTrangbi2.setpos(GameCanvas.getVisibleWidth() / 2 - btnW / 2, GameCanvas.getCmdBarY());
+				cmdTrangbi2.w = btnW;
+				cmdTrangbi2.h = btnH;
+				if (center == null)
+				{
+					cmdTrangbi2.paint(g);
+				}
+			}
+		}
+		else
+		{
+			int bgInforX = rightColX + 6;
+			int bgInforY = popupY + 36;
+			int bgInforW = popupX + popupW - bgInforX - 7;
+			int bgInforH = 4 * stepY + num - 1;
+
+			Paint.paintSubFrame(g, bgInforX - 1, bgInforY - 1, bgInforW + 2, bgInforH + 2, 6);
+			paintMultiLine(g, mFont.tahoma_7_white, mResources.CHOOSE_ITEM, bgInforX + bgInforW / 2, bgInforY + bgInforH / 2 - 12, 2);
 
 			int rectW = popupW - (rightColX - popupX) - 7;
 			int totalBoxW = 4 * indexSize + 15;
 			int startX = rightColX + 3 + (rectW - totalBoxW) / 2;
-			Item[] array2 = new Item[4];
-			Item itemFocus2 = null;
-			if (indexSelect >= 0 && indexSelect + indextabTrangbi < currentCharViewInfo.arrItemBody.Length)
-			{
-				itemFocus2 = currentCharViewInfo.arrItemBody[indexSelect + indextabTrangbi];
-			}
-			if (itemFocus2 != null && itemFocus2.options != null)
-			{
-				for (int n = 0; n < itemFocus2.options.size(); n++)
-				{
-					ItemOption itemOption = (ItemOption)itemFocus2.options.elementAt(n);
-					if (itemOption.optionTemplate.id >= 109 && itemOption.optionTemplate.id <= 112)
-					{
-						int num5 = itemOption.optionTemplate.id - 109;
-						array2[num5] = new Item();
-						array2[num5].template = ItemTemplates.get((short)(652 + num5));
-						array2[num5].upgrade = itemOption.param;
-					}
-				}
-			}
 			for (int i = 0; i < 4; i++)
 			{
 				int bx = startX + i * (indexSize + 5);
@@ -1794,11 +1910,11 @@ public partial class GameScr
 					g.drawRoundRectThickness(bx, by, indexSize, indexSize, 8, 8, (mGraphics.zoomLevel >= 3) ? 1.2f : 1f);
 				}
 			}
-	
-       
-		if (cmdTrangbi2 != null && GameCanvas.isTouch)
-		{
-			cmdTrangbi2.paint(g);
+			if (cmdTrangbi2 != null && GameCanvas.isTouch)
+			{
+				cmdTrangbi2.setpos(GameCanvas.getVisibleWidth() / 2 - mScreen.cmdW / 2, GameCanvas.getCmdBarY());
+				cmdTrangbi2.paint(g);
+			}
 		}
 	}
 
@@ -1817,9 +1933,74 @@ public partial class GameScr
 			return;
 		}
 
-		// === Dual panel layout (X6 Obsidian sub-boxes) ===
 		int panelY = popupY + 33;
 		int panelH = popupH - 40;
+		bool isViewingMyChar = Char.getMyChar() != null && currentCharViewInfo != null
+			&& (currentCharViewInfo == Char.getMyChar() || currentCharViewInfo.charID == Char.getMyChar().charID);
+
+		if (GameCanvas.isPortraitUI())
+		{
+			int singleW = popupW - 8;
+			Paint.PaintObsidianSubBox(g, popupX + 4, panelY, singleW, panelH, 6);
+			int tx = popupX + 10;
+			int ty = panelY + 3;
+			int totalRows = isViewingMyChar ? 42 : 40;
+			indexRowMax = totalRows;
+			scrMain.setStyle(totalRows, 12, popupX + 4, panelY + 2, singleW, panelH - 4, true, 1);
+			scrMain.setClip(g);
+			{
+				int y = ty;
+				mFont.tahoma_7b_white.drawString(g, mResources.inforMe[0] + currentCharViewInfo.cName, tx, y, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[1] + currentCharViewInfo.cPk, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[2] + currentCharViewInfo.clevel, tx, y += 12, 0);
+				mFont.tahoma_7_blue1.drawString(g, mResources.inforMe[3] + currentCharViewInfo.nClass.name, tx, y += 12, 0);
+				mFont.tahoma_7_blue1.drawString(g, mResources.inforMe[4] + mResources.SYS[currentCharViewInfo.getSys()], tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[5] + currentCharViewInfo.cHP + "/" + currentCharViewInfo.cMaxHP, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[6] + currentCharViewInfo.cMP + "/" + currentCharViewInfo.cMaxMP, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[7] + currentCharViewInfo.getSpeed(), tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[8] + (currentCharViewInfo.cdame - currentCharViewInfo.cdame / 10) + "-" + currentCharViewInfo.cdame, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[9] + currentCharViewInfo.cResFire, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[10] + currentCharViewInfo.cResIce, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[11] + currentCharViewInfo.cResWind, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[12] + currentCharViewInfo.cdameDown, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[13] + currentCharViewInfo.cExactly, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[14] + currentCharViewInfo.cMiss, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[15] + currentCharViewInfo.cFatal, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[16] + currentCharViewInfo.cReactDame, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[17] + currentCharViewInfo.sysUp, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMe[18] + currentCharViewInfo.sysDown, tx, y += 12, 0);
+				mFont.tahoma_7b_yellow.drawString(g, "-- Thành tích & Điểm --", tx, y += 14, 0);
+				mFont.tahoma_7b_white.drawString(g, mResources.inforMePoint[15] + ((!currentCharViewInfo.cClanName.Equals(string.Empty)) ? currentCharViewInfo.cClanName : mResources.NO_CLAN), tx, y += 12, 0);
+				if (isViewingMyChar)
+				{
+					mFont.tahoma_7b_yellow.drawString(g, "Coin: " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().coin), tx, y += 12, 0);
+					mFont.tahoma_7b_green.drawString(g, "CoinGKK: " + NinjaUtil.numberToString(string.Empty + Char.getMyChar().coinGKK), tx, y += 12, 0);
+				}
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[0] + currentCharViewInfo.pointUydanh, tx, y += 12, 0);
+				mFont.tahoma_7_blue1.drawString(g, mResources.inforMePoint[11] + currentCharViewInfo.countFinishDay + "/20", tx, y += 12, 0);
+				mFont.tahoma_7_blue1.drawString(g, mResources.inforMePoint[12] + currentCharViewInfo.countLoopBoos + mResources.NUMBER, tx, y += 12, 0);
+				mFont.tahoma_7_blue1.drawString(g, mResources.inforMePoint[16] + currentCharViewInfo.countPB + mResources.NUMBER, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[13] + currentCharViewInfo.limitTiemnangso, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[14] + currentCharViewInfo.limitKynangso, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[18] + currentCharViewInfo.limitPhongLoi + mResources.NUMBER, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[19] + currentCharViewInfo.limitBangHoa + mResources.NUMBER, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[17] + currentCharViewInfo.pointTinhTu, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[1] + currentCharViewInfo.pointVukhi, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[2] + currentCharViewInfo.pointLien, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[3] + currentCharViewInfo.pointNhan, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[4] + currentCharViewInfo.pointNgocboi, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[5] + currentCharViewInfo.pointPhu, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[6] + currentCharViewInfo.pointNon, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[7] + currentCharViewInfo.pointAo, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[8] + currentCharViewInfo.pointGangtay, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[9] + currentCharViewInfo.pointQuan, tx, y += 12, 0);
+				mFont.tahoma_7_white.drawString(g, mResources.inforMePoint[10] + currentCharViewInfo.pointGiay, tx, y += 12, 0);
+			}
+			resetTranslate(g);
+			return;
+		}
+
+		// === Dual panel layout (X6 Obsidian sub-boxes) ===
 		int rightColX = popupX + popupW / 2;
 
 		int leftW = rightColX - (popupX + 4);
@@ -1862,8 +2043,6 @@ public partial class GameScr
 		// === Right panel: Points/achievements (scrInfo) ===
 		int rightTextX = rightX + 7;
 		int rightTextY = panelY + 3;
-		bool isViewingMyChar = Char.getMyChar() != null && currentCharViewInfo != null
-			&& (currentCharViewInfo == Char.getMyChar() || currentCharViewInfo.charID == Char.getMyChar().charID);
 		scrInfo.setStyle(isViewingMyChar ? 22 : 20, 12, rightX, panelY + 2, rightW, panelH - 4, true, 1);
 		scrInfo.setClip(g);
 		{
@@ -1909,19 +2088,24 @@ public partial class GameScr
 		paintTitle(g, mResources.MENUME[indexMenu], true);
 		resetTranslate(g);
 		ensureMountSlotCoords();
-		Paint.paintSubFrame(g, popupX + 3, popupY + 32, 168, popupH - 37, 6);
+		bool portraitMount = GameCanvas.isPortraitUI();
+		int boxX = portraitMount ? (popupX + (popupW - 168) / 2) : (popupX + 3);
+		int boxY = portraitMount ? (popupY + 30) : (popupY + 32);
+		int boxH = portraitMount ? (popupH - 34) : (popupH - 37);
+		int centerTextX = portraitMount ? (boxX + 84) : (popupX + 90);
+		Paint.paintSubFrame(g, boxX, boxY, 168, boxH, 6);
 		if (currentCharViewInfo.arrItemMounts[4] != null)
 		{
-			mFont.tahoma_7b_white.drawString(g, currentCharViewInfo.arrItemMounts[4].template.name, popupX + 90, ystart + 2, 2);
+			mFont.tahoma_7b_white.drawString(g, currentCharViewInfo.arrItemMounts[4].template.name, centerTextX, ystart + 2, 2);
 			int num = currentCharViewInfo.arrItemMounts[4].sys + 1;
 			for (int i = 0; i < num; i++)
 			{
-				SmallImage.drawSmallImage(g, 628, popupX + 90 + i * 12 - num * 6, ystart + 20, 0, mGraphics.HCENTER | mGraphics.VCENTER);
+				SmallImage.drawSmallImage(g, 628, centerTextX + i * 12 - num * 6, ystart + 20, 0, mGraphics.HCENTER | mGraphics.VCENTER);
 			}
 		}
 		else
 		{
-			mFont.tahoma_7b_white.drawString(g, mResources.MON_NAME, popupX + 90, ystart + 2, 2);
+			mFont.tahoma_7b_white.drawString(g, mResources.MON_NAME, centerTextX, ystart + 2, 2);
 		}
 		for (int j = 0; j < currentCharViewInfo.arrItemMounts.Length - 1; j++)
 		{

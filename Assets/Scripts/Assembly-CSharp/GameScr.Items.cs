@@ -8,10 +8,118 @@ using UnityEngine;
 public partial class GameScr
 {
 
+	public static bool isPortraitItemGridPopup()
+	{
+		if (!GameCanvas.isPortraitUI())
+		{
+			return false;
+		}
+		if (isPaintInfoMe)
+		{
+			return indexMenu == 0 || indexMenu == 4 || indexMenu == 5 || (indexMenu == 6 && indexBijuuMenu == 0);
+		}
+		return isPaintBox || isPaintStore || isPaintEliteShop || isPaintAuctionBuy || isPaintAuctionSale
+			|| isPaintWeapon || isPaintNonNam || isPaintNonNu || isPaintAoNam || isPaintAoNu
+			|| isPaintGangTayNam || isPaintGangTayNu || isPaintQuanNam || isPaintQuanNu
+			|| isPaintGiayNam || isPaintGiayNu || isPaintLien || isPaintNhan || isPaintNgocBoi || isPaintPhu
+			|| isPaintStack || isPaintStackLock || isPaintGrocery || isPaintGroceryLock
+			|| isPaintUpGrade || isPaintConvert || isPaintSplit || isPaintTinhluyen || isPaintDichChuyen
+			|| isPaintUpPearl || isPaintLuyenThach || isPaintTrade || isPaintLuyenNgoc || isPaintKhamNgoc
+			|| isPaintGiaoDo || isPaintGotNgoc || isPaintThaoNgoc;
+	}
+
+	public static bool isPortraitDockedInfo()
+	{
+		if (!isPortraitItemGridPopup() || isDauGia || isPaintPhucLoi || isPaintHoatDong || isMailItemInfo || isPaintTinNhan || (instance != null && instance.featurePanelInfoItem))
+		{
+			return false;
+		}
+		int cmdY = GameCanvas.getCmdBarY();
+		int availH = cmdY - 3 - (popupY + popupH + 3);
+		return availH >= 64;
+	}
+
+	public static bool hasLiveItemInfoPane()
+	{
+		return GameCanvas.isTouchControlLargeScreen || isPortraitDockedInfo();
+	}
+
+	private void setInfoFrameForPortrait()
+	{
+		int cmdY = GameCanvas.getCmdBarY();
+		inforX = popupX;
+		inforW = popupW;
+		inforY = popupY + popupH + 3;
+		inforH = System.Math.Max(64, cmdY - 3 - inforY);
+	}
+
 	public static void setPopupSize(int w, int h)
 	{
 		popupW = w;
 		popupH = h;
+		if (GameCanvas.isPortraitUI() && GameCanvas.currentScreen is GameScr)
+		{
+			int pVisW = GameCanvas.getVisibleWidth();
+			int pVisH = GameCanvas.getVisibleHeight();
+			int pCmdY = GameCanvas.getCmdBarY();
+			bool pTitleAbove = isPaintPhucLoi || isPaintHoatDong || isDauGia || isPaintRanking
+				|| isPaintAdminPanel || isPaintClanList || isPaintDameLog;
+			int pTopMin = isPaintAlert ? 8 : (pTitleAbove ? 30 : 6);
+			int pMaxH = System.Math.Max(140, pCmdY - 3 - pTopMin);
+
+			if (isPortraitItemGridPopup())
+			{
+				popupW = System.Math.Min(244, pVisW - 8);
+				if (isPaintInfoMe && indexMenu == 4)
+				{
+					popupH = System.Math.Min(204, pMaxH);
+				}
+				else if (isPaintInfoMe && (indexMenu == 5 || (indexMenu == 6 && indexBijuuMenu == 0)))
+				{
+					popupH = System.Math.Min(198, pMaxH);
+				}
+				else if (isPaintUpGrade || isPaintConvert || isPaintSplit || isPaintTinhluyen || isPaintDichChuyen
+					|| isPaintUpPearl || isPaintLuyenThach || isPaintTrade || isPaintLuyenNgoc || isPaintKhamNgoc
+					|| isPaintGiaoDo || isPaintGotNgoc || isPaintThaoNgoc)
+				{
+					popupH = System.Math.Min(System.Math.Max(h, 194), pMaxH);
+				}
+				else
+				{
+					popupH = System.Math.Min(174, pMaxH);
+				}
+				popupX = pVisW / 2 - popupW / 2;
+				int availBelow = pCmdY - 3 - (pTopMin + popupH + 3);
+				if (availBelow >= 64)
+				{
+					popupY = pTopMin;
+				}
+				else
+				{
+					popupY = System.Math.Max(pTopMin, (pCmdY - popupH) / 2);
+				}
+				return;
+			}
+
+			popupW = System.Math.Min(System.Math.Max(w, pVisW - 8), pVisW - 8);
+			if (isPaintZone || isPaintItemDell)
+			{
+				popupW = System.Math.Min(232, pVisW - 8);
+				popupH = System.Math.Min(System.Math.Max(h, 196), pMaxH);
+			}
+			else if (isPaintAlert)
+			{
+				popupW = System.Math.Min(244, pVisW - 10);
+				popupH = System.Math.Min(h, System.Math.Max(95, pCmdY - 14));
+			}
+			else
+			{
+				popupH = System.Math.Min(System.Math.Max(h, 244), pMaxH);
+			}
+			popupX = pVisW / 2 - popupW / 2;
+			popupY = System.Math.Max(pTopMin, pTopMin + (pMaxH - popupH) / 2);
+			return;
+		}
 		if (GameCanvas.isTouch && !isSmallUI() && !GameCanvas.isTouchControlSmallScreen && GameCanvas.currentScreen is GameScr)
 		{
 			if (popupW < FRAME_L_W) popupW = FRAME_L_W;
@@ -132,12 +240,13 @@ public partial class GameScr
 
 	public void paintSkillOption(mGraphics g, Skill skill)
 	{
+		int maxW = GameCanvas.isPortraitUI() ? (popupW - 26) : 145;
 		SkillOption[] options = skill.options;
 		foreach (SkillOption skillOption in options)
 		{
-			if (mFont.tahoma_7_white.getWidth(skillOption.getOptionString()) > 145)
+			if (mFont.tahoma_7_white.getWidth(skillOption.getOptionString()) > maxW)
 			{
-				MyVector myVector = mFont.tahoma_7_white.splitFontVector(skillOption.getOptionString(), 145);
+				MyVector myVector = mFont.tahoma_7_white.splitFontVector(skillOption.getOptionString(), maxW);
 				for (int j = 0; j < myVector.size(); j++)
 				{
 					mFont.tahoma_7_white.drawString(g, myVector.elementAt(j).ToString(), xstart + 5, yPaint += 12, 0);
@@ -161,12 +270,14 @@ public partial class GameScr
 		resetTranslate(g);
 		GameCanvas.paintz.paintFrame(popupX, popupY, popupW, popupH, g);
 		paintTitle(g, mResources.MENUME[indexMenu], true);
-		int halfW = popupW / 2;
-		// === BÊN TRÁI: Kỹ năng ===
+		bool portrait = GameCanvas.isPortraitUI();
+		int halfW = portrait ? popupW : (popupW / 2);
+		// === BÊN TRÁI (hoặc toàn khung ở màn dọc): Kỹ năng ===
 		mFont.tahoma_7b_white.drawString(g, mResources.SKILL_POINT, popupX + 10, popupY + 30, 0);
 		mFont.tahoma_7b_white.drawString(g, string.Empty + Char.getMyChar().sPoint, popupX + halfW - 10, popupY + 30, mFont.RIGHT);
 		Paint.PaintObsidianSubBox(g, popupX + 5, popupY + 44, halfW - 10, indexSize + 2, 5);
-		Paint.PaintObsidianSubBox(g, popupX + 5, popupY + 49 + indexSize, halfW - 10, popupH - 65 - indexSize, 6);
+		int detailBoxH = portrait ? (popupH - 58 - indexSize) : (popupH - 65 - indexSize);
+		Paint.PaintObsidianSubBox(g, popupX + 5, popupY + 49 + indexSize, halfW - 10, detailBoxH, 6);
 		int num = Char.getMyChar().nClass.skillTemplates.Length;
 		xstart = popupX + 6;
 		ystart = popupY + 45;
@@ -183,45 +294,48 @@ public partial class GameScr
 				Paint.PaintObsidianSlotFocus(g, skCellX + 1, ystart + 1, indexSize - 2, indexSize - 2, 4);
 			}
 		}
-		xstart += 8;
+		xstart += (portrait ? 4 : 8);
 		ystart += 6;
-		// === BÊN PHẢI: Tiềm năng ===
+		// === BÊN PHẢI: Tiềm năng (chỉ hiện gộp ở màn ngang; màn dọc tách tab Tiềm năng riêng) ===
 		g.setClip(0, -200, GameCanvas.w, 200 + GameCanvas.h);
 		resetTranslate(g);
-		int rightX = popupX + halfW;
-		int rightW = popupW - halfW;
-		mFont.tahoma_7b_white.drawString(g, mResources.POTENTIAL_POINT, rightX + 10, popupY + 30, 0);
-		mFont.tahoma_7b_white.drawString(g, string.Empty + Char.getMyChar().pPoint, rightX + rightW - 10, popupY + 30, mFont.RIGHT);
-		int rowH = (popupH - 80) / 5;
-		int rowY = popupY + 46;
-		for (int i = 0; i < Char.getMyChar().potential.Length; i++)
+		if (!portrait)
 		{
-			int potBoxY = rowY + i * (rowH + 4);
-			bool potFocus = (indexTiemNang > 0 && indexTiemNang - 1 == i);
-			Paint.PaintObsidianSubBox(g, rightX + 5, potBoxY, rightW - 10, rowH, 6, potFocus);
-			mFont.tahoma_7b_yellow.drawStringVCenter(g, string.Empty + Char.getMyChar().potential[i], rightX + rightW - 11, potBoxY, rowH, mFont.RIGHT);
-			mFont.tahoma_7b_white.drawStringVCenter(g, mResources.NAMEPOTENTIAL[i], rightX + 11, potBoxY, rowH, mFont.LEFT);
-		}
-		if (indexTiemNang > 0)
-		{
-			switch (Char.getMyChar().nClass.classId)
+			int rightX = popupX + halfW;
+			int rightW = popupW - halfW;
+			mFont.tahoma_7b_white.drawString(g, mResources.POTENTIAL_POINT, rightX + 10, popupY + 30, 0);
+			mFont.tahoma_7b_white.drawString(g, string.Empty + Char.getMyChar().pPoint, rightX + rightW - 10, popupY + 30, mFont.RIGHT);
+			int rowH = (popupH - 80) / 5;
+			int rowY = popupY + 46;
+			for (int i = 0; i < Char.getMyChar().potential.Length; i++)
 			{
-			case 0:
-				mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL1[0], rightX + 10, rowY + (rowH - 10) / 2 + 4 * (rowH + 4), 0);
-				break;
-			case 1:
-			case 3:
-			case 5:
-				mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL2[indexTiemNang - 1], rightX + 10, rowY + (rowH - 10) / 2 + 4 * (rowH + 4), 0);
-				break;
-			case 2:
-			case 4:
-			case 6:
-				mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL3[indexTiemNang - 1], rightX + 10, rowY + (rowH - 10) / 2 + 4 * (rowH + 4), 0);
-				break;
+				int potBoxY = rowY + i * (rowH + 4);
+				bool potFocus = (indexTiemNang > 0 && indexTiemNang - 1 == i);
+				Paint.PaintObsidianSubBox(g, rightX + 5, potBoxY, rightW - 10, rowH, 6, potFocus);
+				mFont.tahoma_7b_yellow.drawStringVCenter(g, string.Empty + Char.getMyChar().potential[i], rightX + rightW - 11, potBoxY, rowH, mFont.RIGHT);
+				mFont.tahoma_7b_white.drawStringVCenter(g, mResources.NAMEPOTENTIAL[i], rightX + 11, potBoxY, rowH, mFont.LEFT);
+			}
+			if (indexTiemNang > 0)
+			{
+				switch (Char.getMyChar().nClass.classId)
+				{
+				case 0:
+					mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL1[0], rightX + 10, rowY + (rowH - 10) / 2 + 4 * (rowH + 4), 0);
+					break;
+				case 1:
+				case 3:
+				case 5:
+					mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL2[indexTiemNang - 1], rightX + 10, rowY + (rowH - 10) / 2 + 4 * (rowH + 4), 0);
+					break;
+				case 2:
+				case 4:
+				case 6:
+					mFont.tahoma_7_green.drawString(g, mResources.HELPPOTENTIAL3[indexTiemNang - 1], rightX + 10, rowY + (rowH - 10) / 2 + 4 * (rowH + 4), 0);
+					break;
+				}
 			}
 		}
-		// === CHI TIẾT KỸ NĂNG (bên trái, tiếp tục) ===
+		// === CHI TIẾT KỸ NĂNG (bên trái / toàn khung ở màn dọc) ===
 		if (indexTitle != 1 || indexSelect < 0)
 		{
 			return;
@@ -232,8 +346,8 @@ public partial class GameScr
 		Skill skill = Char.getMyChar().getSkill(skillTemplate);
 		int num2 = popupX;
 		int num3 = ystart + indexSize + 2;
-		int w = halfW - 6;
-		int h = popupH - 70 - indexSize;
+		int w = portrait ? (popupW - 8) : (halfW - 6);
+		int h = portrait ? (popupH - 63 - indexSize) : (popupH - 70 - indexSize);
 		scrInfo.setClip(g, num2, num3, w, h);
 		yPaint = ystart + 18;
 		if (skill == null)
@@ -577,7 +691,7 @@ public partial class GameScr
 			}
 		}
 		paintTitle(g, titles, titles.Length > 1);
-		xstart = popupX + 5;
+		xstart = GameCanvas.isPortraitUI() ? (popupX + (popupW - columns * indexSize) / 2) : (popupX + 5);
 		ystart = popupY + 33;
 		int num = 5;
 		Paint.PaintObsidianSubBox(g, xstart - 2, ystart - 2, columns * indexSize + 4, num * indexSize + 4, 6);
@@ -827,7 +941,7 @@ public partial class GameScr
 			}
 		}
 		paintTitle(g, titles[indexMenu], titles.Length > 1);
-		xstart = ((isPaintZone || isPaintItemDell) ? (popupX + (popupW - columns * indexSize) / 2) : (popupX + 5));
+		xstart = ((GameCanvas.isPortraitUI() || isPaintZone || isPaintItemDell) ? (popupX + (popupW - columns * indexSize) / 2) : (popupX + 5));
 		ystart = popupY + 33;
 		if (!isPaintZone)
 		{
@@ -2152,7 +2266,7 @@ public partial class GameScr
 		{
 			Char.getMyChar().updateKickOption();
 		}
-		if (!GameCanvas.isTouch || (GameCanvas.isTouch && GameCanvas.isTouchControlSmallScreen) || (isPaintInfoMe && indexMenu > 0 && indexMenu < 4))
+		if (!hasLiveItemInfoPane() && (!GameCanvas.isTouch || (GameCanvas.isTouch && GameCanvas.isTouchControlSmallScreen) || (isPaintInfoMe && indexMenu > 0 && indexMenu < 4)))
 		{
 			center = cmdItemInfoClose;
 			right = null;
@@ -2210,6 +2324,16 @@ public partial class GameScr
 			resetTranslate(g);
 			paintMultiLine(g, mFont.tahoma_7_white, mResources.CHOOSE_ITEM, inforX + inforW / 2, inforY + inforH / 2 - 20, 2);
 		}
+		else if (isPortraitDockedInfo())
+		{
+			setInfoFrameForPortrait();
+			if (!isPaintItemInfo || itemFocus == null || itemFocus.template == null)
+			{
+				paintInforFrame(g);
+				resetTranslate(g);
+				mFont.tahoma_7_grey.drawStringVCenter(g, mResources.CHOOSE_ITEM, inforX + inforW / 2, inforY, inforH, mFont.CENTER);
+			}
+		}
 		if (!isPaintItemInfo || itemFocus == null || itemFocus.template == null)
 		{
 			return;
@@ -2224,9 +2348,10 @@ public partial class GameScr
 			item = itemFocus.viewNext(arrItemConvert[0].upgrade);
 		}
 		bool isChatItemInfo = isPaintTinNhan && !isMailItemInfo;
+		bool portraitDocked = isPortraitDockedInfo();
 		resetTranslate(g);
 		int num;
-		if (!GameCanvas.isTouchControlLargeScreen && item.expires != 0 && item.options != null && item.options.size() > 0)
+		if (!hasLiveItemInfoPane() && item.expires != 0 && item.options != null && item.options.size() > 0)
 		{
 			for (int i = 0; i < item.options.size(); i++)
 			{
@@ -2239,9 +2364,16 @@ public partial class GameScr
 			}
 		}
 		num = mFont.tahoma_7b_white.getWidth(item.template.name + ((item.upgrade <= 0) ? string.Empty : (" +" + item.upgrade))) + 20;
-		if (num > inforW && !GameCanvas.isTouchControlLargeScreen)
+		if (num > inforW && !hasLiveItemInfoPane())
 		{
 			inforW = num;
+		}
+		if (GameCanvas.isPortraitUI() && !portraitDocked && !isChatItemInfo && !(isPaintClan && indexMenu == 0))
+		{
+			int visW = GameCanvas.getVisibleWidth();
+			int maxH = System.Math.Max(110, GameCanvas.getCmdBarY() - 16);
+			inforW = System.Math.Min(visW - 12, System.Math.Max(inforW, 210));
+			inforH = System.Math.Min(maxH, System.Math.Max(inforH, 165));
 		}
 		if (inforW > GameCanvas.w - 4)
 		{
@@ -2269,9 +2401,11 @@ public partial class GameScr
 			inforW = 220;
 			inforH = 185;
 		}
-		// Default: center tooltip.
+		// Default: center tooltip cleanly above command bar.
 		inforX = gW / 2 - inforW / 2;
-		inforY = gH / 2 - inforH / 2;
+		inforY = GameCanvas.isPortraitUI()
+			? System.Math.Max(6, (GameCanvas.getCmdBarY() - inforH) / 2)
+			: (gH / 2 - inforH / 2);
 
 		if (isDauGia)
 		{
@@ -2360,6 +2494,10 @@ public partial class GameScr
 		{
 			inforX = gW / 2 - inforW / 2;
 			inforY = gH / 2 - inforH / 2;
+		}
+		else if (portraitDocked)
+		{
+			setInfoFrameForPortrait();
 		}
 		else
 		{
@@ -2740,7 +2878,7 @@ public partial class GameScr
 		{
 			string qtyText = "Số lượng: " + NinjaUtil.numberToString(string.Empty + item.quantity);
 			num = mFont.tahoma_7_yellow.getWidth(qtyText) + 12;
-			if (num > inforW && !GameCanvas.isTouchControlLargeScreen)
+			if (num > inforW && !hasLiveItemInfoPane())
 			{
 				inforW = num;
 			}
@@ -2752,7 +2890,7 @@ public partial class GameScr
 			if (item.isTypeUIShop() || item.isTypeUIShopLock() || item.isTypeUIStore() || item.isTypeUIBook() || item.isTypeUIFashion() || item.isTypeUIClanShop() || item.isTypeUIClan() || isDauGia || isPaintPhucLoi || isPaintHoatDong)
 			{
 				num = mFont.tahoma_7.getWidth(mResources.EXPIRES + ": " + item.getExpiresShopString()) + 10;
-				if (num > inforW && !GameCanvas.isTouchControlLargeScreen)
+				if (num > inforW && !hasLiveItemInfoPane())
 				{
 					inforW = num;
 				}
@@ -2761,7 +2899,7 @@ public partial class GameScr
 			else
 			{
 				num = mFont.tahoma_7.getWidth(mResources.EXPIRES + ": " + item.getExpiresString()) + 10;
-				if (num > inforW && !GameCanvas.isTouchControlLargeScreen)
+				if (num > inforW && !hasLiveItemInfoPane())
 				{
 					inforW = num;
 				}
@@ -2786,7 +2924,7 @@ public partial class GameScr
 				if (item.isTypeUIClanShop())
 				{
 					num = mFont.tahoma_7.getWidth(mResources.replace(mResources.COIN_BUY_CLAN, NinjaUtil.numberToString(string.Empty + item.buyCoin))) + 10;
-					if (num > inforW && !GameCanvas.isTouchControlLargeScreen)
+					if (num > inforW && !hasLiveItemInfoPane())
 					{
 						inforW = num;
 					}
@@ -2876,7 +3014,7 @@ public partial class GameScr
 						text = text2 + mResources.BODY[4] + "(" + mResources.KICKSYS[itemFocus.sys] + "), " + mResources.BODY[3] + "(" + mResources.KICKSYS[itemFocus.sys] + ")";
 					}
 					num = mFont.tahoma_7_white.getWidth(text) + 15;
-					if (num > inforW && !GameCanvas.isTouchControlLargeScreen)
+					if (num > inforW && !hasLiveItemInfoPane())
 					{
 						inforW = num;
 					}
@@ -3334,7 +3472,7 @@ public partial class GameScr
 		if (indexTitle == 1)
 		{
 			Item item = getItemFocus(3);
-			if (GameCanvas.isTouchControlLargeScreen)
+			if (hasLiveItemInfoPane())
 			{
 				updateItemInfo(3, item, cmdBagUseItem, null);
 			}
@@ -3651,7 +3789,7 @@ public partial class GameScr
 			if (item != null)
 			{
 				left = new Command(mResources.SELECT, 401);
-				if (GameCanvas.isTouchControlLargeScreen)
+				if (hasLiveItemInfoPane())
 				{
 					updateItemInfo(3, item);
 				}
@@ -3727,14 +3865,19 @@ public partial class GameScr
 		paintTitle(g, mResources.MENUME[indexMenu], true);
 		resetTranslate(g);
 		ensureMountSlotCoords();
-		Paint.paintSubFrame(g, popupX + 3, popupY + 32, 168, popupH - 37, 6);
+		bool portraitBijuu = GameCanvas.isPortraitUI();
+		int boxX = portraitBijuu ? (popupX + (popupW - 168) / 2) : (popupX + 3);
+		int boxY = portraitBijuu ? (popupY + 30) : (popupY + 32);
+		int boxH = portraitBijuu ? (popupH - 34) : (popupH - 37);
+		int centerTextX = portraitBijuu ? (boxX + 84) : (popupX + 90);
+		Paint.paintSubFrame(g, boxX, boxY, 168, boxH, 6);
 		if (currentCharViewInfo.arrItemViThu[4] != null)
 		{
-			mFont.tahoma_7b_white.drawString(g, currentCharViewInfo.arrItemViThu[4].template.name, popupX + 90, ystart + 2, 2);
+			mFont.tahoma_7b_white.drawString(g, currentCharViewInfo.arrItemViThu[4].template.name, centerTextX, ystart + 2, 2);
 			int num = currentCharViewInfo.arrItemViThu[4].sys + 1;
 			for (int i = 0; i < num; i++)
 			{
-				SmallImage.drawSmallImage(g, 628, popupX + 90 + i * 12 - num * 6, ystart + 20, 0, mGraphics.HCENTER | mGraphics.VCENTER);
+				SmallImage.drawSmallImage(g, 628, centerTextX + i * 12 - num * 6, ystart + 20, 0, mGraphics.HCENTER | mGraphics.VCENTER);
 			}
 		}
 		for (int j = 0; j < currentCharViewInfo.arrItemViThu.Length - 1; j++)

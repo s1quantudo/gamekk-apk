@@ -158,7 +158,7 @@ public partial class GameScr
 
 	protected void doCloseItemInfo()
 	{
-		if (!GameCanvas.isTouch || (GameCanvas.isTouch && GameCanvas.w < 320) || (isPaintInfoMe && indexMenu > 0) || (isPaintClan && indexMenu == 0))
+		if (!hasLiveItemInfoPane() || (isPaintInfoMe && indexMenu > 0 && indexMenu < 4) || (isPaintClan && indexMenu == 0))
 		{
 			isPaintItemInfo = false;
 		}
@@ -208,8 +208,17 @@ public partial class GameScr
 		{
 			yMounts = new int[5];
 		}
-		xstart = popupX + 5;
-		ystart = popupY + 35;
+		if (GameCanvas.isPortraitUI())
+		{
+			int boxX = popupX + (popupW - 168) / 2;
+			xstart = boxX + 2;
+			ystart = popupY + 33;
+		}
+		else
+		{
+			xstart = popupX + 5;
+			ystart = popupY + 35;
+		}
 		xMounts[0] = xstart + 5;
 		yMounts[0] = ystart + 35;
 		xMounts[1] = xstart + 5;
@@ -238,7 +247,7 @@ public partial class GameScr
 		}
 		if (indexMenu == 6 && indexBijuuMenu == 0 && currentCharViewInfo != null
 			&& currentCharViewInfo.arrItemViThu != null && currentCharViewInfo.arrItemViThu.Length > 4
-			&& currentCharViewInfo.arrItemViThu[4] != null && GameCanvas.isTouchControlLargeScreen)
+			&& currentCharViewInfo.arrItemViThu[4] != null && hasLiveItemInfoPane())
 		{
 			indexTitle = 1;
 			indexSelect = 4;
@@ -262,6 +271,10 @@ public partial class GameScr
 		MyVector myVector = new MyVector();
 		myVector.addElement(cmdBag);
 		myVector.addElement(cmdSkill);
+		if (GameCanvas.isPortraitUI())
+		{
+			myVector.addElement(cmdTiemnang);
+		}
 		myVector.addElement(cmdInfo);
 		myVector.addElement(cmdtrangbi);
 		myVector.addElement(new Command(mResources.MENUME[5], 1100016));
@@ -1017,7 +1030,7 @@ public partial class GameScr
 			if (item != null)
 			{
 				left = cmdEliteShopBuy;
-				if (!GameCanvas.isTouchControlLargeScreen)
+				if (!hasLiveItemInfoPane())
 				{
 					center = cmdEliteShopView;
 				}
@@ -1036,7 +1049,7 @@ public partial class GameScr
 				if (item2 != null)
 				{
 					left = cmdStoreFashionBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdStoreFashionView;
 					}
@@ -1052,7 +1065,7 @@ public partial class GameScr
 				if (item3 != null)
 				{
 					left = cmdStoreBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdStoreView;
 					}
@@ -1068,7 +1081,7 @@ public partial class GameScr
 				if (item4 != null)
 				{
 					left = cmdStoreLockBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdStoreLockView;
 					}
@@ -1084,7 +1097,7 @@ public partial class GameScr
 				if (item5 != null)
 				{
 					left = cmdStoreFashionBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdStoreFashionView;
 					}
@@ -1104,7 +1117,7 @@ public partial class GameScr
 				if (item6 != null)
 				{
 					left = cmdClanStoreBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdClanStoreView;
 					}
@@ -1124,7 +1137,7 @@ public partial class GameScr
 				if (item7 != null)
 				{
 					left = cmdNonNamBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdNonNamView;
 					}
@@ -1147,7 +1160,7 @@ public partial class GameScr
 				if (item8 != null)
 				{
 					left = cmdNonNuBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdNonNuView;
 					}
@@ -1170,7 +1183,7 @@ public partial class GameScr
 				if (item9 != null)
 				{
 					left = cmdAoNamBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdAoNamView;
 					}
@@ -1193,7 +1206,7 @@ public partial class GameScr
 				if (item10 != null)
 				{
 					left = cmdAoNuBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdAoNuView;
 					}
@@ -1216,7 +1229,7 @@ public partial class GameScr
 				if (item11 != null)
 				{
 					left = cmdGangTayNamBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdGangTayNamView;
 					}
@@ -1239,7 +1252,7 @@ public partial class GameScr
 				if (item12 != null)
 				{
 					left = cmdGangTayNuBuy;
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = cmdGangTayNuView;
 					}
@@ -1262,7 +1275,7 @@ public partial class GameScr
 				if (item13 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item13);
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = new Command((!GameCanvas.isTouch) ? string.Empty : mResources.VIEW, 11088, item13);
 					}
@@ -1285,7 +1298,7 @@ public partial class GameScr
 				if (item14 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item14);
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = new Command((!GameCanvas.isTouch) ? string.Empty : mResources.VIEW, 11089);
 					}
@@ -1308,7 +1321,7 @@ public partial class GameScr
 				if (item15 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item15);
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = new Command((!GameCanvas.isTouch) ? string.Empty : mResources.VIEW, 11090);
 					}
@@ -1331,7 +1344,7 @@ public partial class GameScr
 				if (item16 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item16);
-					if (!GameCanvas.isTouchControlLargeScreen)
+					if (!hasLiveItemInfoPane())
 					{
 						center = new Command((!GameCanvas.isTouch) ? string.Empty : mResources.VIEW, 11091);
 					}
@@ -1354,7 +1367,7 @@ public partial class GameScr
 				if (item17 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item17);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(16, item17);
 					}
@@ -1381,7 +1394,7 @@ public partial class GameScr
 				if (item18 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item18);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(17, item18);
 					}
@@ -1408,7 +1421,7 @@ public partial class GameScr
 				if (item19 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item19);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(18, item19);
 					}
@@ -1435,7 +1448,7 @@ public partial class GameScr
 				if (item20 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item20);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(19, item20);
 					}
@@ -1462,7 +1475,7 @@ public partial class GameScr
 				if (item21 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item21);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(2, item21);
 					}
@@ -1489,7 +1502,7 @@ public partial class GameScr
 				if (item22 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item22);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(6, item22);
 					}
@@ -1519,7 +1532,7 @@ public partial class GameScr
 				if (item23 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item23);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(7, item23);
 					}
@@ -1549,7 +1562,7 @@ public partial class GameScr
 				if (item24 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item24);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(8, item24);
 					}
@@ -1579,7 +1592,7 @@ public partial class GameScr
 				if (item25 != null)
 				{
 					left = new Command(mResources.BUY, 11092, item25);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(9, item25);
 					}
@@ -1618,7 +1631,7 @@ public partial class GameScr
 						if (indexSelect == 0)
 						{
 							left = new Command(mResources.SELECT, 11098);
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								isViewNext = false;
 								updateItemInfo(3, itemUpGrade);
@@ -1630,7 +1643,7 @@ public partial class GameScr
 						}
 						else if (indexSelect == 1 && !itemUpGrade.isUpMax())
 						{
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								isViewNext = true;
 								updateItemInfo(3, itemUpGrade);
@@ -1653,7 +1666,7 @@ public partial class GameScr
 					if (item26 != null)
 					{
 						left = new Command(mResources.SELECT, 11100);
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(3, item26);
 						}
@@ -1703,7 +1716,7 @@ public partial class GameScr
 						if (arrItemConvert[0] != null)
 						{
 							left = new Command(mResources.SELECT, 14013);
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								updateItemInfo(3, arrItemConvert[indexSelect]);
 							}
@@ -1718,7 +1731,7 @@ public partial class GameScr
 						if (arrItemConvert[1] != null)
 						{
 							left = new Command(mResources.SELECT, 14013);
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								updateItemInfo(3, arrItemConvert[indexSelect]);
 							}
@@ -1744,7 +1757,7 @@ public partial class GameScr
 					if (item27 != null)
 					{
 						left = new Command(mResources.MOVEOUT, 140151);
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(3, item27);
 						}
@@ -1810,7 +1823,7 @@ public partial class GameScr
 				if (indexTitle == 1 && itemSell != null)
 				{
 					left = new Command(mResources.SELECT, 1500);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(3, itemSell);
 					}
@@ -1846,7 +1859,7 @@ public partial class GameScr
 				if (itemStands != null)
 				{
 					left = new Command(mResources.SELECT, 1504);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						actionPerform(1505, null);
 					}
@@ -1875,7 +1888,7 @@ public partial class GameScr
 						{
 							isPaintItemInfo = false;
 						}
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(3, itemSplit);
 						}
@@ -1889,7 +1902,7 @@ public partial class GameScr
 						Item item28 = arrItemSplit[indexSelect];
 						if (item28 != null)
 						{
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								updateItemInfo(3, item28);
 							}
@@ -1937,7 +1950,7 @@ public partial class GameScr
 							{
 								isPaintItemInfo = false;
 							}
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								updateItemInfo(3, itemSplit);
 							}
@@ -1951,7 +1964,7 @@ public partial class GameScr
 							Item item29 = arrItemSplit[indexSelect];
 							if (item29 != null)
 							{
-								if (GameCanvas.isTouchControlLargeScreen)
+								if (hasLiveItemInfoPane())
 								{
 									updateItemInfo(3, item29);
 								}
@@ -2006,7 +2019,7 @@ public partial class GameScr
 						{
 							isPaintItemInfo = false;
 						}
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(3, itemSplit);
 						}
@@ -2020,7 +2033,7 @@ public partial class GameScr
 						Item item30 = arrItemSplit[indexSelect];
 						if (item30 != null)
 						{
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								updateItemInfo(3, item30);
 							}
@@ -2079,7 +2092,7 @@ public partial class GameScr
 						{
 							left = new Command(mResources.MOVEOUT, 111071);
 						}
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(3, item31);
 						}
@@ -2153,7 +2166,7 @@ public partial class GameScr
 						{
 							left = new Command(mResources.MOVEOUT, 111071);
 						}
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(43, item33);
 						}
@@ -2201,7 +2214,7 @@ public partial class GameScr
 							{
 								left = cmdTradeAccept;
 							}
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								Item item35 = arrItemTradeMe[indexSelect];
 								updateItemInfo(3, item35);
@@ -2229,7 +2242,7 @@ public partial class GameScr
 						Item item36 = arrItemTradeOrder[indexSelect];
 						if (item36 != null)
 						{
-							if (GameCanvas.isTouchControlLargeScreen)
+							if (hasLiveItemInfoPane())
 							{
 								Item item37 = arrItemTradeOrder[indexSelect];
 								updateItemInfo(30, item37);
@@ -2270,7 +2283,7 @@ public partial class GameScr
 							gETOUT = svAction;
 						}
 						left = new Command(gETOUT, 111101);
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(4, item38);
 						}
@@ -2340,7 +2353,7 @@ public partial class GameScr
 		}
 		if (isPaintUI() && !isPaintItemDell && indexMenu == 1 && Char.getMyChar().arrItemBag[indexSelect] != null)
 		{
-			if (GameCanvas.isTouchControlLargeScreen)
+			if (hasLiveItemInfoPane())
 			{
 				updateItemInfo(3, Char.getMyChar().arrItemBag[indexSelect]);
 			}
@@ -2535,9 +2548,13 @@ public partial class GameScr
 			if (item != null)
 			{
 				left = cmdBagSelectItem;
-				if ((GameCanvas.isTouch && GameCanvas.w < 320) || !GameCanvas.isTouch)
+				if (!hasLiveItemInfoPane())
 				{
 					center = cmdBagViewItemInfo;
+				}
+				else if (!isPaintItemInfo || itemFocus != item)
+				{
+					updateItemInfo(3, item);
 				}
 			}
 			else
@@ -2609,7 +2626,7 @@ public partial class GameScr
 				if (currentCharViewInfo.charID == Char.getMyChar().charID)
 				{
 					left = new Command(mResources.SELECT, 11082);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(5, item2);
 					}
@@ -2618,7 +2635,7 @@ public partial class GameScr
 						center = new Command(mResources.VIEW, 11083);
 					}
 				}
-				else if (GameCanvas.isTouchControlLargeScreen)
+				else if (hasLiveItemInfoPane())
 				{
 					updateItemInfo(5, item2);
 				}
@@ -2645,7 +2662,11 @@ public partial class GameScr
 				{
 					left = new Command(mResources.MOVEOUT, 1516);
 				}
-				center = new Command((!GameCanvas.isTouchControlLargeScreen) ? mResources.VIEW : string.Empty, 1515);
+				center = new Command((!hasLiveItemInfoPane()) ? mResources.VIEW : string.Empty, 1515);
+				if (hasLiveItemInfoPane() && (!isPaintItemInfo || itemFocus != currentCharViewInfo.arrItemMounts[indexSelect]))
+				{
+					updateItemInfo(41, currentCharViewInfo.arrItemMounts[indexSelect]);
+				}
 			}
 			break;
 		case 6:
@@ -2659,7 +2680,11 @@ public partial class GameScr
 					{
 						left = new Command(mResources.MOVEOUT, 508);
 					}
-					center = new Command((!GameCanvas.isTouchControlLargeScreen) ? mResources.VIEW : string.Empty, 503);
+					center = new Command((!hasLiveItemInfoPane()) ? mResources.VIEW : string.Empty, 503);
+					if (hasLiveItemInfoPane() && (!isPaintItemInfo || itemFocus != currentCharViewInfo.arrItemViThu[indexSelect]))
+					{
+						updateItemInfo(51, currentCharViewInfo.arrItemViThu[indexSelect]);
+					}
 				}
 				break;
 			}

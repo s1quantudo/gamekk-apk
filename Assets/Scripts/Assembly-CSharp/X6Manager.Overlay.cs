@@ -231,13 +231,29 @@ public static partial class X6Manager
     private static bool btnPosLoaded;
     private static float cachedBtnX;
     private static float cachedBtnY;
+    private static bool btnPortPosLoaded;
+    private static float cachedPortBtnX;
+    private static float cachedPortBtnY;
 
     private static Rect GetTabButtonRect()
     {
+        int z = GetUiScale();
+        if (J2meKeypadOverlay.IsActive)
+        {
+            if (!btnPortPosLoaded)
+            {
+                float defX = 4f * z;
+                float defY = J2meKeypadOverlay.GameViewportTopPx + 3f * z;
+                cachedPortBtnX = PlayerPrefs.GetFloat(PREF_BTN_X_PORT, defX);
+                cachedPortBtnY = PlayerPrefs.GetFloat(PREF_BTN_Y_PORT, defY);
+                btnPortPosLoaded = true;
+            }
+            return new Rect(ClampBtnX(cachedPortBtnX), ClampBtnY(cachedPortBtnY), TAB_BTN_W, TAB_BTN_H);
+        }
+
         // Mặc định nằm ngay bên phải thanh HP/MP (logical x=148, y=4), hoàn toàn thoáng và không đè Minimap/Menu/Timer.
         if (!btnPosLoaded)
         {
-            int z = GetUiScale();
             float defX = 148f * z;
             float defY = 4f * z;
             cachedBtnX = PlayerPrefs.GetFloat(PREF_BTN_X, defX);
@@ -275,6 +291,19 @@ public static partial class X6Manager
         if (IsResetting) return;
         x = ClampBtnX(x);
         y = ClampBtnY(y);
+        if (J2meKeypadOverlay.IsActive)
+        {
+            cachedPortBtnX = x;
+            cachedPortBtnY = y;
+            btnPortPosLoaded = true;
+            if (flushPrefs)
+            {
+                PlayerPrefs.SetFloat(PREF_BTN_X_PORT, x);
+                PlayerPrefs.SetFloat(PREF_BTN_Y_PORT, y);
+                PlayerPrefs.Save();
+            }
+            return;
+        }
         cachedBtnX = x;
         cachedBtnY = y;
         btnPosLoaded = true;
@@ -333,7 +362,8 @@ public static partial class X6Manager
                     if (dragMoved)
                     {
                         dragMoved = false;
-                        SaveBtnPos(cachedBtnX, cachedBtnY, true);
+                        if (J2meKeypadOverlay.IsActive) SaveBtnPos(cachedPortBtnX, cachedPortBtnY, true);
+                        else SaveBtnPos(cachedBtnX, cachedBtnY, true);
                         e.Use();
                         return true;
                     }

@@ -170,8 +170,8 @@ public partial class Paint
     public void paintCmdBar(mGraphics g, Command left, Command center, Command right)
     {
         mFont font    = mFont.tahoma_7b_yellow;
-        int   btnW    = (mScreen.cmdW > 0) ? mScreen.cmdW : 72;
-        int   btnH    = (mScreen.cmdH > 0) ? mScreen.cmdH : 22;
+        int   btnW    = GameCanvas.getCmdButtonW();
+        int   btnH    = GameCanvas.getCmdButtonH();
         int   cmdY    = GameCanvas.getCmdBarY();
         int   leftX   = GameCanvas.getSafeLeftPad();
         int   centerX = GameCanvas.getVisibleWidth() / 2 - btnW / 2;

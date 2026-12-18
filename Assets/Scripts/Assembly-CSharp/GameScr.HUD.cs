@@ -44,12 +44,83 @@ public partial class GameScr
 	public static int getJumpBtnX() { return gW - 112; }
 	public static int getJumpBtnY() { return gH - 109 - getHudBottomLift(); }
 
+	public static void getPortraitHudBarRect(out int barX, out int barY, out int barW, out int barH,
+	                                         out int miniX, out int miniY, out int miniW, out int miniH)
+	{
+		int cmdY = GameCanvas.getCmdBarY();
+		miniW = 54;
+		miniH = 34;
+		barH = 34;
+		barY = cmdY - barH - 2;
+		miniX = gW - miniW - 3;
+		miniY = barY;
+		barX = 3;
+		barW = System.Math.Max(120, miniX - barX - 3);
+	}
+
+	public static void getPortraitTopQuickLayout(out int topY, out int btnSz, out int xTray, out int xBag, out int xChat,
+	                                             out int xMod, out int modW, out int modH)
+	{
+		topY = ((!GameCanvas.isKiemduyet) ? Info.hI : 14) + 3;
+		btnSz = 22;
+		modW = 30;
+		modH = 22;
+		const int gap = 3;
+		xMod = gW - modW - 4;
+		xChat = xMod - gap - btnSz;
+		xBag = xChat - gap - btnSz;
+		xTray = xBag - gap - btnSz;
+	}
+
+	public static void getPortraitSkillSlotRect(int idx, out int sx, out int sy, out int sz)
+	{
+		int barX, barY, barW, barH, miniX, miniY, miniW, miniH;
+		getPortraitHudBarRect(out barX, out barY, out barW, out barH, out miniX, out miniY, out miniW, out miniH);
+		sz = 24;
+		sy = barY - sz - 3;
+		sx = 4 + idx * (sz + 3);
+	}
+
+	public static void getPortraitAutoBtnRect(out int ax, out int ay, out int aw, out int ah)
+	{
+		int barX, barY, barW, barH, miniX, miniY, miniW, miniH;
+		getPortraitHudBarRect(out barX, out barY, out barW, out barH, out miniX, out miniY, out miniW, out miniH);
+		aw = 40;
+		ah = 20;
+		ax = 4 + 3 * 27 + 2;
+		ay = barY - ah - 5;
+	}
+
+	private static Skill getPortraitHotbarSkill(int idx)
+	{
+		if (keySkill != null && idx >= 0 && idx < keySkill.Length && keySkill[idx] != null)
+		{
+			return keySkill[idx];
+		}
+		if (onScreenSkill != null && idx + 1 >= 0 && idx + 1 < onScreenSkill.Length && onScreenSkill[idx + 1] != null)
+		{
+			return onScreenSkill[idx + 1];
+		}
+		return null;
+	}
+
 	public static void getTopRight4Centers(out int cy, out int cxChange, out int cxChat, out int cxBag, out int cxMenu)
 	{
-		int topY = ((!GameCanvas.isKiemduyet) ? Info.hI : 16);
-		cy = topY + 18;
-		int pitch = (global::J2meKeypadOverlay.IsActive && gW < 340) ? 29 : 34;
-		cxMenu = (global::J2meKeypadOverlay.IsActive && gW < 340) ? (gW - 74) : (gW - 80);
+		if (GameCanvas.isPortraitUI())
+		{
+			int topY, btnSz, xTray, xBag, xChat, xMod, modW, modH;
+			getPortraitTopQuickLayout(out topY, out btnSz, out xTray, out xBag, out xChat, out xMod, out modW, out modH);
+			cy = topY + btnSz / 2;
+			cxChange = xTray + btnSz / 2;
+			cxBag = xBag + btnSz / 2;
+			cxChat = xChat + btnSz / 2;
+			cxMenu = -1000;
+			return;
+		}
+		int topY2 = ((!GameCanvas.isKiemduyet) ? Info.hI : 16);
+		cy = topY2 + 18;
+		int pitch = 34;
+		cxMenu = gW - 80;
 		cxBag = cxMenu - pitch;
 		cxChat = cxBag - pitch;
 		cxChange = cxChat - pitch;
@@ -86,9 +157,17 @@ public partial class GameScr
 		panelH = PAD_Y * 2 + 2 * CELL + ROW_GAP + (showAdminRow ? (ROW_GAP + 22) : 0);
 		int cy, c1, c2, c3, c4;
 		getTopRight4Centers(out cy, out c1, out c2, out c3, out c4);
-		// Right edge sits at gW - 69, leaving 8px clean clearance to the left of the clock (gW - 61)
-		panelX = gW - 69 - panelW;
-		panelY = cy + 18;
+		if (GameCanvas.isPortraitUI())
+		{
+			panelX = System.Math.Max(4, gW - panelW - 4);
+			panelY = cy + 15;
+		}
+		else
+		{
+			// Right edge sits at gW - 69, leaving 8px clean clearance to the left of the clock (gW - 61)
+			panelX = gW - 69 - panelW;
+			panelY = cy + 18;
+		}
 		colPitch = CELL + COL_GAP;
 		col0Cx = panelX + PAD_X + CELL / 2;
 		row1Cy = panelY + PAD_Y + CELL / 2;
@@ -155,6 +234,11 @@ public partial class GameScr
 			return;
 		}
 		resetTranslate(g);
+		if (GameCanvas.isPortraitUI())
+		{
+			paintPortraitTopQuickBar(g);
+			return;
+		}
 		if (!ChatTextField.gI().isShow)
 		{
 			int topCy, topCxChange, topCxChat, topCxBag, topCxMenu;
@@ -676,8 +760,236 @@ public partial class GameScr
 
 	
 
+	private void paintPortraitTopQuickBar(mGraphics g)
+	{
+		if (ChatTextField.gI().isShow)
+		{
+			return;
+		}
+		int topY, btnSz, xTray, xBag, xChat, xMod, modW, modH;
+		getPortraitTopQuickLayout(out topY, out btnSz, out xTray, out xBag, out xChat, out xMod, out modW, out modH);
+		int half = btnSz / 2;
+
+		// 1. Khay tính năng (▼ / ▲)
+		if (isPaintGridMenu)
+		{
+			bool trayFocus = (mScreen.keyTouch == 22) || isExpandTopGrid;
+			Paint.PaintObsidianButton(g, xTray, topY, btnSz, btnSz, trayFocus, 5);
+			drawSoftChevron(g, xTray + half, topY + half, isExpandTopGrid, trayFocus ? 0xFFF2C2 : 0xE6C47A);
+		}
+
+		// 2. Hành trang icon (scaled cleanly into 22x22 Obsidian pill)
+		Paint.PaintObsidianButton(g, xBag, topY, btnSz, btnSz, false, 5);
+		if (imgGridInventory != null)
+		{
+			int iw = mGraphics.getImageWidth(imgGridInventory);
+			int ih = mGraphics.getImageHeight(imgGridInventory);
+			g.drawRegion(imgGridInventory, 0, 0, iw, ih, 0, xBag + half, topY + half, mGraphics.HCENTER | mGraphics.VCENTER, 18, 18);
+		}
+
+		// 3. Chat icon
+		Paint.PaintObsidianButton(g, xChat, topY, btnSz, btnSz, false, 5);
+		if (imgChat != null)
+		{
+			int cw = mGraphics.getImageWidth(imgChat);
+			int ch = mGraphics.getImageHeight(imgChat);
+			g.drawRegion(imgChat, 0, 0, cw, ch, 0, xChat + half, topY + half, mGraphics.HCENTER | mGraphics.VCENTER, 18, 18);
+		}
+
+		// 4. Mod button (expands DOWNWARD cleanly below top-right bar)
+		bool modFocused = (GameCanvas.isPointerHoldIn(xMod - 2, topY - 2, modW + 4, modH + 4) && GameCanvas.isPointerDown) || isMenuCustomOpen;
+		Paint.PaintObsidianButton(g, xMod, topY, modW, modH, modFocused, 5);
+		mFont.tahoma_7b_yellow.drawStringVCenter(g, "Mod", xMod + modW / 2, topY, modH, mFont.CENTER);
+
+		if (isMenuCustomOpen)
+		{
+			MyVector vLabels = getCustomMenuLabels();
+			int subW = 54;
+			int subH = 20;
+			int subX = gW - subW - 4;
+			for (int i = 0; i < vLabels.size(); i++)
+			{
+				string label = (string)vLabels.elementAt(i);
+				int subY = topY + modH + 3 + i * (subH + 2);
+				bool subFocused = GameCanvas.isPointerHoldIn(subX - 2, subY, subW + 4, subH) && GameCanvas.isPointerDown;
+				Paint.PaintObsidianButton(g, subX, subY, subW, subH, subFocused, 5);
+				(subFocused ? mFont.tahoma_7b_yellow : mFont.tahoma_7_yellow).drawStringVCenter(g, label, subX + subW / 2, subY, subH, mFont.CENTER);
+			}
+		}
+
+		// Expanded 2x5 Feature Tray (clamped safely inside viewport width)
+		if (isPaintGridMenu && isExpandTopGrid)
+		{
+			int pX, pY, pW, pH, col0Cx, colPitch, row1Cy, row2Cy;
+			getTopTrayGridRect(out pX, out pY, out pW, out pH, out col0Cx, out colPitch, out row1Cy, out row2Cy);
+
+			g.fillRoundRectAlpha(pX + 1, pY + 2, pW, pH, 14, 0x000000, 0.36f);
+			g.fillRoundRectAlpha(pX, pY, pW, pH, 14, Paint.OBSIDIAN_BG, 0.92f);
+			g.setColor(Paint.OBSIDIAN_GOLD_BORDER);
+			g.drawRoundRect(pX, pY, pW, pH, 14, 14);
+
+			Image[] row1Icons = { imgGridPhucLoi, imgGridHoatDong, imgGridDauGia, imgGridChest, imgGridLuckyDraw };
+			Image[] row2Normal = { imgBtnRanked, imgBtnStore2, imgBtnClan2, imgBtnFriend2, imgBtnAnvil2 };
+			Image[] row2Focus  = { imgBtnRankedF, imgBtnStore2F, imgBtnClan2F, imgBtnFriend2F, imgBtnAnvil2F };
+			for (int col = 0; col < 5; col++)
+			{
+				int cellCx = col0Cx + col * colPitch;
+				if (row1Icons[col] != null)
+				{
+					g.drawImage(row1Icons[col], cellCx, row1Cy, mGraphics.HCENTER | mGraphics.VCENTER);
+				}
+				Image r2Img = (isHudShortcutPressed(col) && row2Focus[col] != null) ? row2Focus[col] : row2Normal[col];
+				if (r2Img != null)
+				{
+					g.drawImage(r2Img, cellCx, row2Cy, mGraphics.HCENTER | mGraphics.VCENTER);
+				}
+			}
+			if (Char.getMyChar() != null && Char.getMyChar().isAdmin)
+			{
+				int adminBtnX = pX + 8;
+				int adminBtnY = row2Cy + 15 + 7;
+				int adminBtnW = pW - 16;
+				int adminBtnH = 22;
+				paintOcdMiniBtn(g, "Admin", adminBtnX, adminBtnY, adminBtnW, adminBtnH, true);
+			}
+		}
+	}
+
+	private void paintPortraitJarBottomHud(mGraphics g)
+	{
+		if (isPaintPopup() || GameCanvas.menu.showMenu || GameCanvas.currentDialog != null
+			|| ChatTextField.gI().isShow || FeaturePanel.isShow || ChatPopup.currentMultilineChatPopup != null)
+		{
+			return;
+		}
+		resetTranslate(g);
+		loadInforBar();
+
+		int barX, barY, barW, barH, miniX, miniY, miniW, miniH;
+		getPortraitHudBarRect(out barX, out barY, out barW, out barH, out miniX, out miniY, out miniW, out miniH);
+
+		// 1. Compact 3-slot Skill Bar (keys 7 / 8 / 9) + Auto pill directly above bottom HUD bar
+		for (int i = 0; i < 3; i++)
+		{
+			int sx, sy, sz;
+			getPortraitSkillSlotRect(i, out sx, out sy, out sz);
+			Skill sk = getPortraitHotbarSkill(i);
+			Paint.PaintObsidianSlot(g, sx, sy, sz, sz, false, false, 4);
+			if (sk != null)
+			{
+				sk.paint(sx + sz / 2, sy + sz / 2, g);
+			}
+			mFont.number_yellow.drawString(g, (7 + i).ToString(), sx + sz - 2, sy + 1, mFont.RIGHT);
+		}
+
+		int ax, ay, aw, ah;
+		getPortraitAutoBtnRect(out ax, out ay, out aw, out ah);
+		string autoLabel = "Auto";
+		bool isAutoActive = false;
+		if (IsRootTab() && Handle.T is GoAuto) { autoLabel = "Go"; isAutoActive = true; }
+		else if (IsRootTab() && Handle.T is TanSat) { autoLabel = "Treo"; isAutoActive = true; }
+		else if (auto > 0) { autoLabel = (!lockAutoMove) ? "Đánh" : "Đứng"; isAutoActive = true; }
+		else if (isTudanh) { autoLabel = "AK"; isAutoActive = true; }
+		else if (IsRootTab() && Handle.T != null) { autoLabel = "Auto"; isAutoActive = true; }
+		Paint.PaintObsidianButton(g, ax, ay, aw, ah, isAutoActive, 5);
+		(isAutoActive ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white).drawStringVCenter(g, autoLabel, ax + aw / 2, ay, ah, mFont.CENTER);
+
+		// 2. Classic JAR-inspired Obsidian HP / MP / Lv / EXP Bottom Status Bar
+		g.fillRoundRectAlpha(barX, barY + 1, barW, barH, 10, 0x000000, 0.42f);
+		g.fillRoundRectAlpha(barX, barY, barW, barH, 10, Paint.OBSIDIAN_BG, 0.92f);
+		g.setColor(Paint.OBSIDIAN_GOLD_BORDER);
+		g.drawRoundRect(barX, barY, barW, barH, 10, 10);
+
+		Char me = Char.getMyChar();
+		if (me != null)
+		{
+			const int lvColW = 38;
+			// Vertical subtle divider between Level badge and HP/MP gauges
+			g.setColor(Paint.OBSIDIAN_SLOT_BORDER, 0.7f);
+			g.fillRect(barX + lvColW, barY + 3, 1, barH - 6);
+
+			// Level + EXP %
+			mFont.bigNumber_yellow.drawString(g, string.Empty + me.clevel, barX + lvColW / 2, barY + 3, mFont.CENTER);
+			long expDen = (me.clevel >= 0 && me.clevel < exps.Length && exps[me.clevel] > 0) ? exps[me.clevel] : 1L;
+			long expVal = (me.cExpDown <= 0) ? (me.cExpR * 10000L / expDen) : (me.cExpDown * 10000L / expDen);
+			int expDec = (int)(expVal % 100L);
+			string expStr = ((me.cExpDown <= 0) ? (string.Empty + expVal / 100L) : ("-" + expVal / 100L)) + "." + ((expDec >= 10) ? (string.Empty + expDec) : ("0" + expDec)) + "%";
+			mFont.number_white.drawString(g, expStr, barX + lvColW / 2, barY + 21, mFont.CENTER);
+
+			// HP / MP / EXP bars
+			int gx = barX + lvColW + 4;
+			int gw = System.Math.Max(40, barW - lvColW - 8);
+			int maxHp = (me.cMaxHP > 0) ? me.cMaxHP : 1;
+			int maxMp = (me.cMaxMP > 0) ? me.cMaxMP : 1;
+			int fillHp = System.Math.Max(0, System.Math.Min(gw, (int)((long)me.cHP * gw / maxHp)));
+			int fillMp = System.Math.Max(0, System.Math.Min(gw, (int)((long)me.cMP * gw / maxMp)));
+			int fillExp = System.Math.Max(0, System.Math.Min(gw, (int)(me.cExpR * gw / expDen)));
+
+			// HP track + crimson bar
+			int hpY = barY + 4;
+			g.setColor(0x161B26);
+			g.fillRect(gx, hpY, gw, 10);
+			if (fillHp > 0)
+			{
+				g.setColor(0xD92B2B);
+				g.fillRect(gx, hpY, fillHp, 10);
+				g.setColor(0xFF6B6B, 0.35f);
+				g.fillRect(gx, hpY, fillHp, 3);
+			}
+			mFont.number_white.drawString(g, string.Empty + me.cHP, gx + gw / 2, hpY + 1, mFont.CENTER);
+
+			// MP track + cobalt bar
+			int mpY = barY + 16;
+			g.setColor(0x161B26);
+			g.fillRect(gx, mpY, gw, 9);
+			if (fillMp > 0)
+			{
+				g.setColor(0x1976D2);
+				g.fillRect(gx, mpY, fillMp, 9);
+				g.setColor(0x64B5F6, 0.35f);
+				g.fillRect(gx, mpY, fillMp, 2);
+			}
+			mFont.number_white.drawString(g, string.Empty + me.cMP, gx + gw / 2, mpY + 1, mFont.CENTER);
+
+			// EXP strip with 10 ticks
+			int expY = barY + 28;
+			g.setColor(0x162426);
+			g.fillRect(gx, expY, gw, 3);
+			if (fillExp > 0)
+			{
+				g.setColor(0x2EE69A);
+				g.fillRect(gx, expY, fillExp, 3);
+			}
+			g.setColor(0x0B1018);
+			for (int t = 1; t < 10; t++)
+			{
+				g.fillRect(gx + t * gw / 10, expY, 1, 3);
+			}
+		}
+
+		// 3. Center Softkey label during normal gameplay (aligned directly above J2ME key 'F')
+		if (center == null)
+		{
+			int btnW = GameCanvas.getCmdButtonW();
+			int btnH = GameCanvas.getCmdButtonH();
+			int cmdY = GameCanvas.getCmdBarY();
+			int centerX = GameCanvas.getVisibleWidth() / 2 - btnW / 2;
+			string centerLbl = "Đánh";
+			if (me != null && me.npcFocus != null) centerLbl = "Nói";
+			else if (me != null && me.itemFocus != null) centerLbl = "Nhặt";
+			bool cFocus = (mScreen.keyTouch == 1);
+			Paint.PaintObsidianButton(g, centerX, cmdY, btnW, btnH, cFocus, 6);
+			mFont.tahoma_7b_yellow.drawStringVCenter(g, centerLbl, centerX + btnW / 2, cmdY, btnH, mFont.CENTER);
+		}
+	}
+
 	private void paintInfoBar(mGraphics g)
 	{
+		if (GameCanvas.isPortraitUI())
+		{
+			paintPortraitJarBottomHud(g);
+			return;
+		}
 		if (GameCanvas.isTouch)
 		{
 			resetTranslate(g);
@@ -721,7 +1033,7 @@ public partial class GameScr
 
 	private void paintSelectedSkill(mGraphics g)
 	{
-		if (hudButtonTab == 1)
+		if (GameCanvas.isPortraitUI() || hudButtonTab == 1)
 		{
 			return;
 		}

@@ -756,7 +756,7 @@ public partial class GameScr
 					{
 						isPaintItemInfo = false;
 					}
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(3, itemSplit);
 					}
@@ -774,7 +774,7 @@ public partial class GameScr
 					Item item = arrItemSplit[indexSelect];
 					if (item != null)
 					{
-						if (GameCanvas.isTouchControlLargeScreen)
+						if (hasLiveItemInfoPane())
 						{
 							updateItemInfo(3, item);
 						}
@@ -870,7 +870,7 @@ public partial class GameScr
 				if (itemSplit != null && indexSelect == 0)
 				{
 					left = new Command(mResources.SELECT, 338);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						isViewNext = false;
 						updateItemInfo(3, itemSplit);
@@ -883,7 +883,7 @@ public partial class GameScr
 				if (itemUpGrade != null && indexSelect == 1)
 				{
 					left = new Command(mResources.SELECT, 344);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						isViewNext = false;
 						updateItemInfo(3, itemUpGrade);
@@ -909,7 +909,7 @@ public partial class GameScr
 				if (item != null)
 				{
 					left = new Command(mResources.SELECT, 345);
-					if (GameCanvas.isTouchControlLargeScreen)
+					if (hasLiveItemInfoPane())
 					{
 						updateItemInfo(3, item);
 					}
@@ -1293,7 +1293,7 @@ public partial class GameScr
 			{
 				isPaintItemInfo = false;
 			}
-			if (GameCanvas.isTouchControlLargeScreen)
+			if (hasLiveItemInfoPane())
 			{
 				updateItemInfo(3, itemSplit);
 			}
