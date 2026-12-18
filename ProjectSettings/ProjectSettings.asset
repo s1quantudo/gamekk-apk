@@ -573,9 +573,9 @@ PlayerSettings:
   enableInternalProfiler: 0
   logObjCUncaughtExceptions: 1
   enableCrashReportAPI: 0
-  cameraUsageDescription: 
-  locationUsageDescription: 
-  microphoneUsageDescription: 
+  cameraUsageDescription: GameKK khong su dung camera trong gameplay.
+  locationUsageDescription: GameKK su dung thong tin thiet bi co ban khi choi game.
+  microphoneUsageDescription: GameKK su dung micro cho tinh nang chat giong noi trong game.
   bluetoothUsageDescription: 
   macOSTargetOSVersion: 10.13.0
   switchNMETAOverride: 

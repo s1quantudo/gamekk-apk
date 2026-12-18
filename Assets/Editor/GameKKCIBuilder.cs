@@ -64,6 +64,9 @@ public static class GameKKCIBuilder
         PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
         PlayerSettings.iOS.targetOSVersionString = "13.0";
         PlayerSettings.iOS.appleEnableAutomaticSigning = false;
+        PlayerSettings.iOS.locationUsageDescription = "GameKK su dung thong tin thiet bi co ban khi choi game.";
+        PlayerSettings.iOS.microphoneUsageDescription = "GameKK su dung micro cho tinh nang chat giong noi trong game.";
+        PlayerSettings.iOS.cameraUsageDescription = "GameKK khong su dung camera trong gameplay.";
         PlayerSettings.stripEngineCode = true;
 
         string[] scenes = EditorBuildSettings.scenes
