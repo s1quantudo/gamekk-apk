@@ -382,6 +382,7 @@ public partial class Controller
                     GameCanvas.startOKDlg(var91);
                     AutoUpgrade.OnServerError(var91);
                     global::Functions.Auto.Handle.OnAutoUseServerNotice(var91, true);
+                    global::Functions.Auto.Handle.OnAutoSellServerNotice(var91, true);
                     bool var153 = false;
                     bool var105 = false;
                     int var3 = 0;
@@ -468,6 +469,7 @@ public partial class Controller
 				string text12 = msg.reader().readUTF();
 				InfoMe.addInfo(text12, 50, mFont.tahoma_7_yellow);
 				global::Functions.Auto.Handle.OnAutoUseServerNotice(text12, false);
+				global::Functions.Auto.Handle.OnAutoSellServerNotice(text12, false);
 				break;
 			}
 			case -25:
@@ -945,7 +947,11 @@ public partial class Controller
 			case 8:
 			{
 				GameCanvas.debug("SA37", 2);
-				int num8 = msg.reader().readByte();
+				int num8 = msg.reader().readUnsignedByte();
+				if (Char.getMyChar().arrItemBag == null || num8 < 0 || num8 >= Char.getMyChar().arrItemBag.Length)
+				{
+					break;
+				}
 				Char.getMyChar().arrItemBag[num8] = new Item();
 				Char.getMyChar().arrItemBag[num8].typeUI = 3;
 				Char.getMyChar().arrItemBag[num8].indexUI = num8;
@@ -996,7 +1002,7 @@ public partial class Controller
 			case 10:
 			{
 				GameCanvas.debug("SA38", 2);
-				int num8 = msg.reader().readByte();
+				int num8 = msg.reader().readUnsignedByte();
 				if (Char.getMyChar().arrItemBag != null && num8 >= 0 && num8 < Char.getMyChar().arrItemBag.Length && Char.getMyChar().arrItemBag[num8] != null)
 				{
 					if (Char.getMyChar().arrItemBag[num8].template.type == 16)
@@ -1023,7 +1029,7 @@ public partial class Controller
 			case 18:
 			{
 				GameCanvas.debug("SYA9", 2);
-				int num8 = msg.reader().readByte();
+				int num8 = msg.reader().readUnsignedByte();
 				int num4 = 1;
 				try
 				{
@@ -1031,6 +1037,10 @@ public partial class Controller
 				}
 				catch (Exception)
 				{
+				}
+				if (Char.getMyChar().arrItemBag == null || num8 < 0 || num8 >= Char.getMyChar().arrItemBag.Length || Char.getMyChar().arrItemBag[num8] == null)
+				{
+					break;
 				}
 				if (Char.getMyChar().arrItemBag[num8].template.type == 24)
 				{
@@ -2619,6 +2629,7 @@ public partial class Controller
 					GameScr.gI().left = (GameScr.gI().center = null);
 					GameScr.gI().updateCommandForUI();
 				}
+				global::Functions.Auto.Handle.OnAutoSellSuccess();
 				if (GameCanvas.msgdlg != null && GameCanvas.currentDialog == GameCanvas.msgdlg && (GameCanvas.msgdlg.isWait || (GameCanvas.msgdlg.left == null && GameCanvas.msgdlg.center == null && GameCanvas.msgdlg.right == null)))
 				{
 					GameCanvas.endDlg();

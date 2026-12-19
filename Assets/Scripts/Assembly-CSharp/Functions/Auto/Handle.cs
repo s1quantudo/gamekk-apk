@@ -44,6 +44,12 @@ namespace Functions.Auto
         public bool autoUseStoppedByServer;
         public bool isAutoSellItem;
         public long lastimeAutoDel;
+        public long lastAutoSellSendMs;
+        public int lastAutoSellSlot;
+        public int lastAutoSellItemId;
+        public int lastAutoSellQty;
+        public int autoSellStallCount;
+        public bool pendingSaveAutoSellOff;
         public int SpNextMap;
         public short[] arrItemDell;
         public long statYenStart;
@@ -62,6 +68,12 @@ namespace Functions.Auto
         __ts.HackGiay = 8;
         __ts.isAutoSellItem = false;
         __ts.lastimeAutoDel = 0;
+        __ts.lastAutoSellSendMs = 0L;
+        __ts.lastAutoSellSlot = -1;
+        __ts.lastAutoSellItemId = -1;
+        __ts.lastAutoSellQty = 0;
+        __ts.autoSellStallCount = 0;
+        __ts.pendingSaveAutoSellOff = false;
         __ts.arrItemDell = new short[120];
         __ts.statYenStart = -1L;
         __ts.statYenTime = 0L;

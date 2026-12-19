@@ -1132,6 +1132,7 @@ public partial class GameScr
 			indexSelect = -1;
 			_lastBagTapIndex = -1;
 			_lastBagTapMs = 0L;
+			ResetUiDoubleTap();
 			doMiniMenuInforMe();
 		}
 		if (isPaintItemInfo)
@@ -1228,6 +1229,20 @@ public partial class GameScr
 						Sound.play(Sound.MBClick, 0.5f);
 					}
 				}
+				if (scrollResult3.isFinish && scrollResult3.selected >= 0 && scrollResult3.selected < Char.getMyChar().nClass.skillTemplates.Length)
+				{
+					int selSkill = scrollResult3.selected;
+					if (CheckUiDoubleTap(4, 0, selSkill))
+					{
+						SkillTemplate tpl = Char.getMyChar().nClass.skillTemplates[selSkill];
+						Skill sk = Char.getMyChar().getSkill(tpl);
+						if (sk != null && (sk.template.type == 1 || sk.template.type == 4 || sk.template.type == 2 || sk.template.type == 3))
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							actionPerform(11081, tpl);
+						}
+					}
+				}
 			}
 			else
 			{
@@ -1303,11 +1318,13 @@ public partial class GameScr
 				int bottomW = (isPortraitEq ? 6 : 7) * (num + 3);
 				int maxBottomIdx = isPortraitEq ? 5 : 6;
 				indexTitle = 1;
+				int tappedEquipSlot = -1;
 				if (GameCanvas.isPointerHoldIn(itemLeftCol, itemStartY, indexSize, 5 * stepY))
 				{
 					int num3 = (GameCanvas.py - itemStartY) / stepY;
 					num3 *= 2;
 					indexSelect = num3;
+					tappedEquipSlot = num3;
 					Sound.play(Sound.MBClick, 0.5f);
 					left = (center = null);
 					setLCR();
@@ -1317,6 +1334,7 @@ public partial class GameScr
 					int num4 = (GameCanvas.pyLast - itemStartY) / stepY;
 					num4 = num4 * 2 + 1;
 					indexSelect = num4;
+					tappedEquipSlot = num4;
 					left = (center = null);
 					setLCR();
 					Sound.play(Sound.MBClick, 0.5f);
@@ -1333,9 +1351,18 @@ public partial class GameScr
 						num5 = maxBottomIdx;
 					}
 					indexSelect = 10 + num5;
+					tappedEquipSlot = 10 + num5;
 					left = (center = null);
 					setLCR();
 					Sound.play(Sound.MBClick, 0.5f);
+				}
+				if (GameCanvas.isPointerClick && tappedEquipSlot >= 0 && currentCharViewInfo != null && Char.getMyChar() != null && currentCharViewInfo.charID == Char.getMyChar().charID)
+				{
+					if (CheckUiDoubleTap(1, indextabTrangbi, tappedEquipSlot) && getItemFocus(5) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						Service.gI().itemBodyToBag(tappedEquipSlot + indextabTrangbi);
+					}
 				}
 			}
 		}
@@ -1369,6 +1396,11 @@ public partial class GameScr
 								isPaintItemInfo = false;
 							}
 						}
+						if (Char.getMyChar() != null && currentCharViewInfo != null && Char.getMyChar().charID == currentCharViewInfo.charID && currentCharViewInfo.arrItemMounts[4] != null && CheckUiDoubleTap(2, 0, 4))
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							Service.gI().itemMonToBag(4);
+						}
 					}
 				}
 				else
@@ -1393,6 +1425,11 @@ public partial class GameScr
 						{
 							isPaintItemInfo = false;
 						}
+					}
+					if (Char.getMyChar() != null && currentCharViewInfo != null && Char.getMyChar().charID == currentCharViewInfo.charID && currentCharViewInfo.arrItemMounts[i] != null && CheckUiDoubleTap(2, 0, i))
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						Service.gI().itemMonToBag(i);
 					}
 				}
 			}
@@ -1433,6 +1470,11 @@ public partial class GameScr
 									isPaintItemInfo = false;
 								}
 							}
+							if (Char.getMyChar() != null && currentCharViewInfo != null && Char.getMyChar().charID == currentCharViewInfo.charID && currentCharViewInfo.arrItemViThu[4] != null && CheckUiDoubleTap(3, 0, 4))
+							{
+								Sound.play(Sound.MBClick, 0.5f);
+								Service.gI().doRemoveVithu(4);
+							}
 						}
 					}
 					else
@@ -1457,6 +1499,11 @@ public partial class GameScr
 							{
 								isPaintItemInfo = false;
 							}
+						}
+						if (Char.getMyChar() != null && currentCharViewInfo != null && Char.getMyChar().charID == currentCharViewInfo.charID && currentCharViewInfo.arrItemViThu[j] != null && CheckUiDoubleTap(3, 0, j))
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							Service.gI().doRemoveVithu(j);
 						}
 					}
 				}

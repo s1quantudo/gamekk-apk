@@ -846,42 +846,55 @@ public partial class GameScr
 				}
 				updateCommandForUI();
 			}
-			if (scrollResult3.isFinish && scrollResult3.selected >= 0 && !isPaintBox && !isPaintItemDell)
+			if (scrollResult3.isFinish && scrollResult3.selected >= 0)
 			{
 				int sel = scrollResult3.selected;
-				long now = mSystem.currentTimeMillis();
-				if (sel == _lastShopTapIndex && indexMenu == _lastShopTapMenu && now - _lastShopTapMs <= DOUBLE_CLICK_WINDOW_MS)
+				if (isPaintBox)
 				{
-					_lastShopTapIndex = -1;
-					_lastShopTapMenu = -1;
-					_lastShopTapMs = 0L;
-					indexTitle = 1;
-					indexSelect = sel;
-					if (isPaintNpcShopWithBagTab() && indexMenu == 1)
+					if (string.IsNullOrEmpty(svTitle) && CheckUiDoubleTap(6, indexMenu, sel))
 					{
-						Item bagItem = getItemFocus(3);
-						if (bagItem != null)
+						indexTitle = 1;
+						indexSelect = sel;
+						if (indexMenu == 0)
 						{
-							if (!bagItem.isdontSale())
+							Item boxItem = getItemFocus(4);
+							if (boxItem != null)
 							{
-								Service.gI().saleItem2(bagItem.indexUI, 1);
+								Service.gI().itemBoxToBag(boxItem.indexUI);
 								Sound.play(Sound.MBClick, 0.5f);
 							}
-							else
+						}
+						else if (indexMenu == 1)
+						{
+							Item bagItem = getItemFocus(3);
+							if (bagItem != null)
 							{
-								InfoMe.addInfo("Vật phẩm này không thể bán!", 20, mFont.tahoma_7_yellow);
+								Service.gI().itemBagToBox(bagItem.indexUI);
+								Sound.play(Sound.MBClick, 0.5f);
 							}
 						}
 					}
-					else
+				}
+				else if (isPaintItemDell)
+				{
+					if (CheckUiDoubleTap(7, indexMenu, sel))
 					{
-						int buyTypeUI = getCurrentNpcShopBuyTypeUI();
-						if (buyTypeUI >= 0)
+						indexTitle = 1;
+						indexSelect = sel;
+						if (indexMenu == 0)
 						{
-							Item shopItem = getItemFocus(buyTypeUI);
-							if (shopItem != null)
+							if (sel < cfgArrItemDell.Length && cfgArrItemDell[sel] > 0)
 							{
-								Service.gI().buyItem(shopItem.typeUI, shopItem.indexUI, 1);
+								removeItemDellLocal(cfgArrItemDell[sel]);
+								Sound.play(Sound.MBClick, 0.5f);
+							}
+						}
+						else if (indexMenu == 1)
+						{
+							Item bagItem = getItemFocus(3);
+							if (bagItem != null && bagItem.template != null)
+							{
+								addItemDellLocal(bagItem.template.id);
 								Sound.play(Sound.MBClick, 0.5f);
 							}
 						}
@@ -889,9 +902,50 @@ public partial class GameScr
 				}
 				else
 				{
-					_lastShopTapIndex = sel;
-					_lastShopTapMenu = indexMenu;
-					_lastShopTapMs = now;
+					long now = mSystem.currentTimeMillis();
+					if (sel == _lastShopTapIndex && indexMenu == _lastShopTapMenu && now - _lastShopTapMs <= DOUBLE_CLICK_WINDOW_MS)
+					{
+						_lastShopTapIndex = -1;
+						_lastShopTapMenu = -1;
+						_lastShopTapMs = 0L;
+						indexTitle = 1;
+						indexSelect = sel;
+						if (isPaintNpcShopWithBagTab() && indexMenu == 1)
+						{
+							Item bagItem = getItemFocus(3);
+							if (bagItem != null)
+							{
+								if (!bagItem.isdontSale())
+								{
+									Service.gI().saleItem2(bagItem.indexUI, 1);
+									Sound.play(Sound.MBClick, 0.5f);
+								}
+								else
+								{
+									InfoMe.addInfo("Vật phẩm này không thể bán!", 20, mFont.tahoma_7_yellow);
+								}
+							}
+						}
+						else
+						{
+							int buyTypeUI = getCurrentNpcShopBuyTypeUI();
+							if (buyTypeUI >= 0)
+							{
+								Item shopItem = getItemFocus(buyTypeUI);
+								if (shopItem != null)
+								{
+									Service.gI().buyItem(shopItem.typeUI, shopItem.indexUI, 1);
+									Sound.play(Sound.MBClick, 0.5f);
+								}
+							}
+						}
+					}
+					else
+					{
+						_lastShopTapIndex = sel;
+						_lastShopTapMenu = indexMenu;
+						_lastShopTapMs = now;
+					}
 				}
 			}
 		}
@@ -920,6 +974,16 @@ public partial class GameScr
 					}
 					updateCommandForUI();
 				}
+				if (scrollResult4.isFinish && scrollResult4.selected >= 0 && typeTrade == 0 && CheckUiDoubleTap(8, 1, scrollResult4.selected))
+				{
+					indexTitle = 1;
+					indexSelect = scrollResult4.selected;
+					if (getItemFocus(3) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						actTradeSelectItem();
+					}
+				}
 			}
 		}
 		else if (isPaintUpPearl || isPaintLuyenThach)
@@ -945,6 +1009,23 @@ public partial class GameScr
 					}
 					updateCommandForUI();
 				}
+				if (scrollResult5.isFinish && scrollResult5.selected >= 0 && CheckUiDoubleTap(9, isPaintUpPearl ? 1 : 2, scrollResult5.selected))
+				{
+					indexTitle = 1;
+					indexSelect = scrollResult5.selected;
+					if (getItemFocus(3) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						if (isPaintUpPearl)
+						{
+							actUpPearlItems();
+						}
+						else
+						{
+							actgetLuyenThachItems();
+						}
+					}
+				}
 			}
 		}
 		else if (isPaintSplit || isPaintTinhluyen || isPaintDichChuyen || isPaintLuyenNgoc)
@@ -957,6 +1038,12 @@ public partial class GameScr
 					indexSelect = 0;
 					Sound.play(Sound.MBClick, 0.5f);
 					updateCommandForUI();
+					if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease && itemSplit != null && CheckUiDoubleTap(10, 1, 0))
+					{
+						actSplitMoveOut();
+						left = (center = null);
+						updateCommandForUI();
+					}
 				}
 				indexPointer(popupX + 4, popupY + 2 * Hitem + 5, 6, 4, 2);
 			}
@@ -976,6 +1063,28 @@ public partial class GameScr
 						Sound.play(Sound.MBClick, 0.5f);
 					}
 					updateCommandForUI();
+				}
+				if (scrollResult6.isFinish && scrollResult6.selected >= 0 && CheckUiDoubleTap(9, isPaintLuyenNgoc ? 5 : (isPaintDichChuyen ? 4 : 3), scrollResult6.selected))
+				{
+					indexTitle = 1;
+					indexSelect = scrollResult6.selected;
+					if (getItemFocus(3) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						if (isPaintLuyenNgoc)
+						{
+							actSplitItemBag_luyenngoc();
+						}
+						else if (isPaintDichChuyen)
+						{
+							actDichChuyenTrangBiLeft();
+						}
+						else
+						{
+							actSplitItemBag();
+						}
+						updateCommandForUI();
+					}
 				}
 			}
 		}
@@ -1006,6 +1115,32 @@ public partial class GameScr
 					}
 					updateCommandForUI();
 				}
+				if (scrollResult7.isFinish && scrollResult7.selected >= 0 && CheckUiDoubleTap(9, isPaintUpGrade ? 6 : (isPaintConvert ? 7 : 8), scrollResult7.selected))
+				{
+					indexTitle = 1;
+					indexSelect = scrollResult7.selected;
+					if (getItemFocus(3) != null)
+					{
+						if (isPaintUpGrade)
+						{
+							if (!AutoUpgrade.isRunning)
+							{
+								Sound.play(Sound.MBClick, 0.5f);
+								actUpgrade_HanhTrang_Manual();
+							}
+						}
+						else if (isPaintConvert)
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							actConvert_HanhTrang();
+						}
+						else
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							act_update_khamngoc();
+						}
+					}
+				}
 			}
 		}
 		else if (isPaintGiaoDo)
@@ -1021,6 +1156,16 @@ public partial class GameScr
 					isPaintItemInfo = false;
 					updateCommandForUI();
 				}
+				if (scrollResult8.isFinish && scrollResult8.selected >= 0 && CheckUiDoubleTap(12, 0, scrollResult8.selected))
+				{
+					indexTitle = 1;
+					indexSelect = scrollResult8.selected;
+					if (getItemFocus(48) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						setCMD_act_GiaoDo();
+					}
+				}
 			}
 			else if (indexMenu == 1)
 			{
@@ -1030,6 +1175,16 @@ public partial class GameScr
 					indexTitle = 1;
 					indexSelect = scrollResult9.selected;
 					updateCommandForUI();
+				}
+				if (scrollResult9.isFinish && scrollResult9.selected >= 0 && CheckUiDoubleTap(12, 1, scrollResult9.selected))
+				{
+					indexTitle = 1;
+					indexSelect = scrollResult9.selected;
+					if (getItemFocus(3) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						act_update_giaodo();
+					}
 				}
 			}
 		}
@@ -1043,6 +1198,12 @@ public partial class GameScr
 					{
 						indexTitle = 1;
 						updateCommandForUI();
+						if (itemSell != null && CheckUiDoubleTap(11, 0, 0))
+						{
+							Sound.play(Sound.MBClick, 0.5f);
+							doStandToBag();
+							updateCommandForUI();
+						}
 					}
 				}
 				else if (GameCanvas.isPointerHoldIn(tfText.x, tfText.y, tfText.width, tfText.height) && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
@@ -1062,6 +1223,17 @@ public partial class GameScr
 					indexSelect = scrollResult10.selected;
 					updateCommandForUI();
 				}
+				if (scrollResult10.isFinish && scrollResult10.selected >= 0 && CheckUiDoubleTap(11, 1, scrollResult10.selected))
+				{
+					indexTitle = 1;
+					indexSelect = scrollResult10.selected;
+					if (getItemFocus(3) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						doBagToStand();
+						updateCommandForUI();
+					}
+				}
 			}
 		}
 		else if (isPaintLuckySpin)
@@ -1074,6 +1246,11 @@ public partial class GameScr
 				indexTitle = 1;
 				updateCommandForUI();
 				doviewCardsInfo();
+				if (!AutoLatHinh.bat && num2 >= 0 && num2 < 9 && CheckUiDoubleTap(13, 0, num2))
+				{
+					Sound.play(Sound.MBClick, 0.5f);
+					actionPerform(1506, null);
+				}
 			}
 		}
 		else
@@ -1089,6 +1266,13 @@ public partial class GameScr
 				{
 					indexTitle = 1;
 					updateCommandForUI();
+					if (itemSplit != null && CheckUiDoubleTap(10, 9, 0))
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						actSplitMoveOut();
+						left = (center = null);
+						updateCommandForUI();
+					}
 				}
 			}
 			else if (indexMenu == 1)
@@ -1099,6 +1283,17 @@ public partial class GameScr
 					indexTitle = 1;
 					indexSelect = scrollResult11.selected;
 					updateCommandForUI();
+				}
+				if (scrollResult11.isFinish && scrollResult11.selected >= 0 && CheckUiDoubleTap(9, isPaintGotNgoc ? 9 : 10, scrollResult11.selected))
+				{
+					indexTitle = 1;
+					indexSelect = scrollResult11.selected;
+					if (getItemFocus(3) != null)
+					{
+						Sound.play(Sound.MBClick, 0.5f);
+						actSplitItemBag_gotngoc();
+						updateCommandForUI();
+					}
 				}
 			}
 		}

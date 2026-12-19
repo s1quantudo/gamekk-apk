@@ -295,6 +295,14 @@ public partial class Service
 
 	public void saleItem(int indexUI, int quantity)
 	{
+		if (session == null || !session.isConnected())
+		{
+			return;
+		}
+		if (GameCanvas.msgdlg != null && GameCanvas.currentDialog == GameCanvas.msgdlg && GameCanvas.msgdlg.isWait)
+		{
+			return;
+		}
 		GameCanvas.msgdlg.pleasewait();
 		Message message = null;
 		try
@@ -310,10 +318,14 @@ public partial class Service
 		catch (Exception ex)
 		{
 			Out.println(ex.Message + ex.StackTrace);
+			GameCanvas.endDlg();
 		}
 		finally
 		{
-			message.cleanup();
+			if (message != null)
+			{
+				message.cleanup();
+			}
 		}
 	}
 

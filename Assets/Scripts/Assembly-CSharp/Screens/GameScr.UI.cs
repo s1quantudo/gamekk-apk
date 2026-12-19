@@ -504,6 +504,17 @@ public partial class GameScr
 			if (scrollResult.isFinish)
 			{
 				Sound.play(Sound.MBClick, 0.5f);
+				if (scrollResult.selected >= 0 && zones != null && scrollResult.selected < zones.Length && CheckUiDoubleTap(5, 0, scrollResult.selected))
+				{
+					if (TileMap.zoneID != scrollResult.selected)
+					{
+						Service.gI().requestChangeZone(scrollResult.selected, indexItemUse);
+					}
+					else
+					{
+						InfoMe.addInfo(mResources.ZONE_HERE);
+					}
+				}
 			}
 		}
 	}

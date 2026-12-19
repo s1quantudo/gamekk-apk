@@ -655,18 +655,19 @@ public partial class GameScr
 	{
 		try
 		{
+			Functions.Auto.Handle.FlushPendingAutoSellSave();
 			Char me = Char.getMyChar();
 			if (me == null || me.arrItemBag == null)
 			{
 				return;
 			}
 			long now = mSystem.currentTimeMillis();
-			if (!Functions.Auto.Handle.DkChay && cfgAutoSellItem && (auto > 0 || isTudanh) && now - _lastLocalAutoSellMs >= 60)
+			if (!Functions.Auto.Handle.DkChay && cfgAutoSellItem && (auto > 0 || isTudanh) && now - _lastLocalAutoSellMs >= 80)
 			{
 				for (int i = 0; i < me.arrItemBag.Length; i++)
 				{
 					Item it = me.arrItemBag[i];
-					if (it == null || it.template == null || it.isdontSale()) continue;
+					if (it == null || it.template == null) continue;
 					bool match = false;
 					for (int k = 0; k < cfgArrItemDell.Length; k++)
 					{
@@ -678,7 +679,7 @@ public partial class GameScr
 					}
 					if (match)
 					{
-						Service.gI().saleItem2(it.indexUI, 1);
+						Functions.Auto.Handle.TrySendAutoSellItem(it, true);
 						_lastLocalAutoSellMs = now;
 						break;
 					}

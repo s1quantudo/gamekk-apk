@@ -486,6 +486,10 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         public long _lastShopTapMs;
         public int _lastWorldNpcId;
         public long _lastWorldNpcTapMs;
+        public int _lastUiTapKind;
+        public int _lastUiTapMenu;
+        public int _lastUiTapIndex;
+        public long _lastUiTapMs;
         public long thoigian;
         public long akLastAttackMs;
         public long akLastDelayMs;
@@ -568,6 +572,10 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         s._lastShopTapMs = 0L;
         s._lastWorldNpcId = -1;
         s._lastWorldNpcTapMs = 0L;
+        s._lastUiTapKind = 0;
+        s._lastUiTapMenu = -1;
+        s._lastUiTapIndex = -1;
+        s._lastUiTapMs = 0L;
         s.akLastAttackMs = -1;
         s.akObservedMap = -1;
         s.akObservedZone = -1;
@@ -1233,6 +1241,33 @@ public partial class GameScr : mScreen, IChatable, IActionListener
     private static ref long _lastShopTapMs => ref _S._lastShopTapMs;
     private static ref int _lastWorldNpcId => ref _S._lastWorldNpcId;
     private static ref long _lastWorldNpcTapMs => ref _S._lastWorldNpcTapMs;
+    private static ref int _lastUiTapKind => ref _S._lastUiTapKind;
+    private static ref int _lastUiTapMenu => ref _S._lastUiTapMenu;
+    private static ref int _lastUiTapIndex => ref _S._lastUiTapIndex;
+    private static ref long _lastUiTapMs => ref _S._lastUiTapMs;
+
+	private bool CheckUiDoubleTap(int kind, int menuKey, int slotIndex)
+	{
+		long now = mSystem.currentTimeMillis();
+		if (kind == _lastUiTapKind && menuKey == _lastUiTapMenu && slotIndex == _lastUiTapIndex && now - _lastUiTapMs <= DOUBLE_CLICK_WINDOW_MS)
+		{
+			ResetUiDoubleTap();
+			return true;
+		}
+		_lastUiTapKind = kind;
+		_lastUiTapMenu = menuKey;
+		_lastUiTapIndex = slotIndex;
+		_lastUiTapMs = now;
+		return false;
+	}
+
+	private void ResetUiDoubleTap()
+	{
+		_lastUiTapKind = 0;
+		_lastUiTapMenu = -1;
+		_lastUiTapIndex = -1;
+		_lastUiTapMs = 0L;
+	}
     private static ref long akLastAttackMs => ref _S.akLastAttackMs;
     private static ref long akLastDelayMs => ref _S.akLastDelayMs;
     private static ref long akNextCheckMs => ref _S.akNextCheckMs;

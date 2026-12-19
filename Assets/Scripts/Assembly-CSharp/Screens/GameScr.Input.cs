@@ -231,6 +231,7 @@ public partial class GameScr
 		_lastShopTapIndex = -1;
 		_lastShopTapMenu = -1;
 		_lastShopTapMs = 0L;
+		ResetUiDoubleTap();
 		isPaintGangTayNu = false;
 		isPaintQuanNam = false;
 		isPaintQuanNu = false;

@@ -382,6 +382,21 @@ public partial class GameScr
 			indexSelect = 0;
 			Sound.play(Sound.MBClick, 0.5f);
 			updateCommandForUI();
+			if (GameCanvas.isPointerClick && CheckUiDoubleTap(10, 100, 0))
+			{
+				if (isPaintUpGrade && !AutoUpgrade.isRunning && itemUpGrade != null)
+				{
+					actUpgradeMoveOut();
+				}
+				else if (isPaintConvert && arrItemConvert != null && arrItemConvert[0] != null)
+				{
+					actConvertMoveOut();
+				}
+				else if (isPaintKhamNgoc && itemSplit != null)
+				{
+					actKhamNgocMoveOut(0);
+				}
+			}
 		}
 		if (GameCanvas.isPointerHoldIn(x2, y, 29, 29))
 		{
@@ -389,6 +404,17 @@ public partial class GameScr
 			indexSelect = 1;
 			Sound.play(Sound.MBClick, 0.5f);
 			updateCommandForUI();
+			if (GameCanvas.isPointerClick && CheckUiDoubleTap(10, 100, 1))
+			{
+				if (isPaintConvert && arrItemConvert != null && arrItemConvert[1] != null)
+				{
+					actConvertMoveOut();
+				}
+				else if (isPaintKhamNgoc && itemUpGrade != null)
+				{
+					actKhamNgocMoveOut(1);
+				}
+			}
 			if (isPaintUpPearl && indexMenu == 0)
 			{
 				for (int i = 0; i < arrItemUpPeal.Length; i++)

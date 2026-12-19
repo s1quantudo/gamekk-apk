@@ -518,6 +518,33 @@ public partial class GameScr
 			Sound.play(Sound.MBClick, 0.5f);
 		}
 		updateCommandForUI();
+		if (GameCanvas.isPointerJustRelease && indexSelect >= 0 && CheckUiDoubleTap(10, 200 + title, indexSelect))
+		{
+			if (isPaintTrade && typeTrade == 0 && title == 1 && arrItemTradeMe != null && indexSelect < arrItemTradeMe.Length && arrItemTradeMe[indexSelect] != null)
+			{
+				actTradeMoveOut();
+			}
+			else if ((isPaintUpPearl || isPaintLuyenThach) && title == 1 && arrItemUpPeal != null && indexSelect < arrItemUpPeal.Length && arrItemUpPeal[indexSelect] != null)
+			{
+				actUpPearlMoveOut();
+			}
+			else if (isPaintUpGrade && !AutoUpgrade.isRunning && title == 2 && arrItemUpGrade != null && indexSelect < arrItemUpGrade.Length && arrItemUpGrade[indexSelect] != null)
+			{
+				actItemUpgradeMoveOut();
+			}
+			else if (isPaintConvert && title == 2 && indexSelect == 0 && arrItemConvert != null && arrItemConvert.Length > 2 && arrItemConvert[2] != null)
+			{
+				actItemConvertMoveOut2();
+			}
+			else if (isPaintKhamNgoc && title == 2 && arrItemUpGrade != null && indexSelect < arrItemUpGrade.Length && arrItemUpGrade[indexSelect] != null)
+			{
+				actKhamNgocMoveOut(2);
+			}
+			else if ((isPaintTinhluyen || isPaintDichChuyen || isPaintLuyenNgoc) && title == 2 && arrItemSplit != null && indexSelect < arrItemSplit.Length && arrItemSplit[indexSelect] != null)
+			{
+				actTinhLuyenMoveOut();
+			}
+		}
 	}
 
 	private void domenuClan()

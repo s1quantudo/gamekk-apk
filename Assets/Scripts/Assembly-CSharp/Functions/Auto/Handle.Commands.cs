@@ -320,24 +320,206 @@ namespace Functions.Auto
                 }
             }
         }
-        private static bool check_del(Item item)
+        public static bool IsItemUnsellableByServer(Item item)
         {
-            if (item == null)
+            if (item == null || item.template == null || item.isdontSale())
+            {
+                return true;
+            }
+            int id = item.template.id;
+            int type = item.template.type;
+            if (item.upgrade > 0 && !item.isTypeMounts() && type != Item.TYPE_BIKIP && type != Item.TYPE_UNKNOW2)
+            {
+                return true;
+            }
+            if (id == 652 || id == 653 || id == 654 || id == 655 || id == 477)
+            {
+                return true;
+            }
+            if (id == 383 || id == 384 || id == 385 || id == 1382 || id == 1383 || id == 1384 || id == 1385)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        private static bool IsItemInAutoDelList(Item item)
+        {
+            if (item == null || item.template == null)
             {
                 return false;
             }
-            else
+            int itemId = item.template.id;
+            short[] list = arrItemDell;
+            if (list != null)
             {
-                for (int i = 0; i < arrItemDell.Length; ++i)
+                for (int i = 0; i < list.Length; ++i)
                 {
-                    if (arrItemDell[i] > 0 && item.template.id == arrItemDell[i] && !item.isdontSale())
+                    if (list[i] > 0 && itemId == list[i])
                     {
                         return true;
                     }
                 }
+            }
+            short[] cfgList = GameScr.cfgArrItemDell;
+            if (cfgList != null && !object.ReferenceEquals(cfgList, list))
+            {
+                for (int i = 0; i < cfgList.Length; ++i)
+                {
+                    if (cfgList[i] > 0 && itemId == cfgList[i])
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
 
+        public static void DisableAutoSell(string reason, bool saveNow)
+        {
+            __TabState st = _S;
+            bool wasEnabled = st.isAutoSellItem || GameScr.cfgAutoSellItem;
+            st.isAutoSellItem = false;
+            GameScr.cfgAutoSellItem = false;
+            st.lastAutoSellSendMs = 0L;
+            st.lastAutoSellSlot = -1;
+            st.lastAutoSellItemId = -1;
+            st.lastAutoSellQty = 0;
+            st.autoSellStallCount = 0;
+            if (!wasEnabled)
+            {
+                return;
+            }
+            if (saveNow)
+            {
+                st.pendingSaveAutoSellOff = false;
+                try
+                {
+                    GameScr.SaveAutoSettings();
+                }
+                catch (Exception)
+                {
+                }
+            }
+            else
+            {
+                st.pendingSaveAutoSellOff = true;
+            }
+            if (!string.IsNullOrEmpty(reason))
+            {
+                Paint(reason);
+            }
+        }
+
+        public static void FlushPendingAutoSellSave()
+        {
+            __TabState st = _S;
+            if (st.pendingSaveAutoSellOff)
+            {
+                st.pendingSaveAutoSellOff = false;
+                try
+                {
+                    GameScr.SaveAutoSettings();
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
+
+        public static void OnAutoSellSuccess()
+        {
+            __TabState st = _S;
+            st.lastAutoSellSlot = -1;
+            st.lastAutoSellItemId = -1;
+            st.lastAutoSellQty = 0;
+            st.autoSellStallCount = 0;
+        }
+
+        public static bool TrySendAutoSellItem(Item item, bool onMainThread)
+        {
+            if (item == null || item.template == null)
+            {
                 return false;
             }
+            if (IsItemUnsellableByServer(item))
+            {
+                DisableAutoSell("Đã tự tắt Auto bán đồ: gặp vật phẩm không thể bán (" + item.template.name + ").", onMainThread);
+                return false;
+            }
+            __TabState st = _S;
+            long now = mSystem.currentTimeMillis();
+            if (st.lastAutoSellSlot == item.indexUI && st.lastAutoSellItemId == item.template.id && st.lastAutoSellQty == item.quantity)
+            {
+                if (now - st.lastAutoSellSendMs < 300L)
+                {
+                    return false;
+                }
+                st.autoSellStallCount++;
+                if (st.autoSellStallCount >= 2)
+                {
+                    DisableAutoSell("Đã tự tắt Auto bán đồ: không thể bán vật phẩm (" + item.template.name + ").", onMainThread);
+                    return false;
+                }
+            }
+            else
+            {
+                st.autoSellStallCount = 0;
+            }
+            st.lastAutoSellSendMs = now;
+            st.lastAutoSellSlot = item.indexUI;
+            st.lastAutoSellItemId = item.template.id;
+            st.lastAutoSellQty = item.quantity;
+            Service.gI().saleItem2(item.indexUI, 1);
+            return true;
+        }
+
+        public static void OnAutoSellServerNotice(string message, bool isDialog)
+        {
+            __TabState st = _S;
+            if (!st.isAutoSellItem && !GameScr.cfgAutoSellItem)
+            {
+                return;
+            }
+            long now = mSystem.currentTimeMillis();
+            if (st.lastAutoSellSendMs <= 0L || now - st.lastAutoSellSendMs > 3000L)
+            {
+                return;
+            }
+            if (IsAutoSellRejectMessage(message, isDialog))
+            {
+                DisableAutoSell("Đã tự tắt Auto bán đồ: gặp vật phẩm không thể bán.", true);
+            }
+        }
+
+        private static bool IsAutoSellRejectMessage(string message, bool isDialog)
+        {
+            if (string.IsNullOrEmpty(message))
+            {
+                return false;
+            }
+            string lower = message.ToLowerInvariant();
+            if (lower.Contains("không thể bán")
+                || lower.Contains("khảm ngọc")
+                || lower.Contains("đã nâng cấp")
+                || lower.Contains("bát bảo")
+                || lower.Contains("số lượng bán")
+                || lower.Contains("vật phẩm nhiệm vụ")
+                || lower.Contains("vật phẩm quý giá")
+                || lower.Contains("đang được bảo vệ")
+                || lower.Contains("khi đang giao dịch")
+                || lower.Contains("chế độ thứ thân")
+                || lower.Contains("vượt giới hạn")
+                || lower.Contains("số dư yên"))
+            {
+                return true;
+            }
+            return isDialog && lower.Contains("không thể") && lower.Contains("bán");
+        }
+
+        private static bool check_del(Item item)
+        {
+            return IsItemInAutoDelList(item);
         }
 
         private static void autoDell()
@@ -345,16 +527,29 @@ namespace Functions.Auto
             Char myChar = Char.getMyChar();
             try
             {
+                if (myChar == null || myChar.arrItemBag == null)
+                {
+                    return;
+                }
                 if ((isAutoSellItem || GameScr.cfgAutoSellItem) && (T != null || GameScr.isTudanh || GameScr.auto > 0))
                 {
-
                     for (int i = 0; i < myChar.arrItemBag.Length; ++i)
                     {
+                        if (!isAutoSellItem && !GameScr.cfgAutoSellItem)
+                        {
+                            break;
+                        }
                         Item var20 = myChar.arrItemBag[i];
                         if (check_del(var20))
                         {
-                            Service.gI().saleItem2(var20.indexUI, 1);
-                            Thread.Sleep(50);
+                            if (TrySendAutoSellItem(var20, false))
+                            {
+                                Thread.Sleep(80);
+                            }
+                            else if (!isAutoSellItem && !GameScr.cfgAutoSellItem)
+                            {
+                                break;
+                            }
                         }
                     }
                 }

@@ -46,7 +46,7 @@ public partial class GameScr
 		{
 			scrollChatSummary.updateKey();
 		}
-		if (GameCanvas.isTouch && !ChatTextField.gI().isShow && !GameCanvas.menu.showMenu)
+		if (GameCanvas.isTouch && !ChatTextField.gI().isShow && !GameCanvas.menu.showMenu && GameCanvas.currentDialog == null)
 		{
 			doViewMessagebyTouch();
 			updateKeyTouchControl();
@@ -54,6 +54,10 @@ public partial class GameScr
 		checkAuto();
 		showCharList();
 		GameCanvas.debug("F2", 0);
+		if (GameCanvas.currentDialog != null)
+		{
+			return;
+		}
 		if (ChatPopup.currentMultilineChatPopup != null)
 		{
 			Command cmdNextLine = ChatPopup.currentMultilineChatPopup.cmdNextLine;

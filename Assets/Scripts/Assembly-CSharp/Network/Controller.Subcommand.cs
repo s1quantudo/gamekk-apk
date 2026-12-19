@@ -1415,7 +1415,9 @@ public partial class Controller
 				GameCanvas.debug("SY8", 2);
 				try
 				{
-					InfoMe.addInfo(msg.reader().readUTF(), 20, mFont.tahoma_7_yellow);
+					string waitNotice = msg.reader().readUTF();
+					InfoMe.addInfo(waitNotice, 20, mFont.tahoma_7_yellow);
+					global::Functions.Auto.Handle.OnAutoSellServerNotice(waitNotice, false);
 				}
 				catch (Exception)
 				{

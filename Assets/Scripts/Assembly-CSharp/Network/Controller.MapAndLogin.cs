@@ -238,6 +238,7 @@ public partial class Controller
 				string text86 = msg.reader().readUTF();
 				InfoMe.addInfo(text86, 20, mFont.tahoma_7_yellow);
 				global::Functions.Auto.Handle.OnAutoUseServerNotice(text86, false);
+				global::Functions.Auto.Handle.OnAutoSellServerNotice(text86, false);
 				break;
 			}
 			case -106:
