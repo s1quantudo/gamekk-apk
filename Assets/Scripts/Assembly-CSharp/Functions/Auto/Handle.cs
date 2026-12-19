@@ -40,6 +40,8 @@ namespace Functions.Auto
         public MyVector Item;
         public long timeDo;
         public bool acUse;
+        public int autoUseRunToken;
+        public bool autoUseStoppedByServer;
         public bool isAutoSellItem;
         public long lastimeAutoDel;
         public int SpNextMap;
@@ -68,6 +70,8 @@ namespace Functions.Auto
         __ts.origSkillRanges = new System.Collections.Generic.Dictionary<short, int[]>();
         __ts.pendingPaintQueue = new System.Collections.Generic.Queue<string>();
         __ts.runToken = 0;
+        __ts.autoUseRunToken = 0;
+        __ts.autoUseStoppedByServer = false;
             Item = new MyVector();
             SpNextMap = 200;
             test = 23123213;

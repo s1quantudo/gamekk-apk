@@ -232,10 +232,14 @@ public partial class Controller
 				GameScr.gI().resetButton();
 				break;
 			case -86:
+			{
 				GameCanvas.endDlg();
 				GameScr.gI().resetButton();
-				InfoMe.addInfo(msg.reader().readUTF(), 20, mFont.tahoma_7_yellow);
+				string text86 = msg.reader().readUTF();
+				InfoMe.addInfo(text86, 20, mFont.tahoma_7_yellow);
+				global::Functions.Auto.Handle.OnAutoUseServerNotice(text86, false);
 				break;
+			}
 			case -106:
 				GameScr.typeActive = msg.reader().readByte();
 				Out.println("load Me Active: " + GameScr.typeActive);

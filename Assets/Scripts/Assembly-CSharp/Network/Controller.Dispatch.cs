@@ -381,6 +381,7 @@ public partial class Controller
                     string var91 = msg.reader().readUTF();
                     GameCanvas.startOKDlg(var91);
                     AutoUpgrade.OnServerError(var91);
+                    global::Functions.Auto.Handle.OnAutoUseServerNotice(var91, true);
                     bool var153 = false;
                     bool var105 = false;
                     int var3 = 0;
@@ -466,6 +467,7 @@ public partial class Controller
 				GameCanvas.debug("SA3", 2);
 				string text12 = msg.reader().readUTF();
 				InfoMe.addInfo(text12, 50, mFont.tahoma_7_yellow);
+				global::Functions.Auto.Handle.OnAutoUseServerNotice(text12, false);
 				break;
 			}
 			case -25:

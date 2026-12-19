@@ -272,19 +272,26 @@ public partial class GameScr
 
 	private void actBagUseAllItem()
     {
-        Handle.acUse = true;
-        Item var0;
-        if ((var0 = getItemFocus(3)) != null)
+        if (Handle.acUse)
         {
-
-            StartAutoUseThread(var0);
-
-
+            Handle.StopAutoUse();
+            Handle.Paint("Đã dừng Mở all.");
+            return;
         }
-        else
+        Item var0 = getItemFocus(3);
+        if (var0 == null || var0.template == null || var0.quantity <= 1)
         {
             Handle.acUse = false;
+            return;
         }
+        int minFreeSlots = Handle.GetMinFreeSlotsForAutoUse(var0.template.id);
+        if (minFreeSlots > 0 && Char.solg_hanhtrang() < minFreeSlots)
+        {
+            Handle.acUse = false;
+            InfoMe.addInfo("Hành trang cần trống tối thiểu " + minFreeSlots + " ô để Mở all.", 20, mFont.tahoma_7_yellow);
+            return;
+        }
+        StartAutoUseThread(var0);
     }
 
 	private void actBagThrowItem()
@@ -334,9 +341,16 @@ public partial class GameScr
 			{
 				myVector.addElement(new Command("Tự dùng", 110262));
 			}
-			if (bagItem.quantity > 1)
+			if (Handle.acUse)
+			{
+				myVector.addElement(new Command("Dừng Mở all", 110261));
+			}
+			else if (bagItem.quantity > 1)
 			{
 				myVector.addElement(new Command("Mở all", 110261));
+			}
+			if (bagItem.quantity > 1)
+			{
 				myVector.addElement(cmdBagSplitItem);
 			}
 			if (!bagItem.isdontSale())

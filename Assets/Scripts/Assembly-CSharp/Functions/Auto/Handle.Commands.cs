@@ -599,34 +599,165 @@ namespace Functions.Auto
 
 
 
+        public static int GetMinFreeSlotsForAutoUse(short itemId)
+        {
+            // Túi Quà Hạ Vũ (434) / Bảo Rương Hạ Vũ (435) yêu cầu tối thiểu 6 ô trống trên server.
+            if (itemId == 434 || itemId == 435)
+            {
+                return 6;
+            }
+            return 0;
+        }
+
+        public static void StopAutoUse()
+        {
+            __TabState st = _S;
+            st.autoUseRunToken++;
+            st.acUse = false;
+            st.autoUseStoppedByServer = false;
+        }
+
+        public static void OnAutoUseServerNotice(string message, bool isDialog)
+        {
+            __TabState st = _S;
+            if (!st.acUse)
+            {
+                return;
+            }
+            if (isDialog || IsAutoUseStopMessage(message))
+            {
+                st.autoUseStoppedByServer = true;
+                st.acUse = false;
+                st.autoUseRunToken++;
+            }
+        }
+
+        private static bool IsAutoUseStopMessage(string message)
+        {
+            if (string.IsNullOrEmpty(message))
+            {
+                return false;
+            }
+            string lower = message.ToLowerInvariant();
+            return lower.Contains("hành trang")
+                || lower.Contains("ô trống")
+                || lower.Contains("chỗ trống")
+                || lower.Contains("đã đầy")
+                || lower.Contains("không đủ")
+                || lower.Contains("không thể")
+                || lower.Contains("giới hạn")
+                || lower.Contains("kết thúc")
+                || lower.Contains("chìa khóa")
+                || lower.Contains("chỉ chính thân")
+                || lower.Contains("giao dịch")
+                || lower.Contains("không còn");
+        }
+
+        private static Item GetMatchingBagItem(int slotIndex, short targetItemId, bool targetLock)
+        {
+            Char me = Char.getMyChar();
+            if (me == null || me.arrItemBag == null || slotIndex < 0 || slotIndex >= me.arrItemBag.Length)
+            {
+                return null;
+            }
+            Item cur = me.arrItemBag[slotIndex];
+            if (cur == null || cur.template == null || cur.template.id != targetItemId || cur.isLock != targetLock)
+            {
+                return null;
+            }
+            return cur;
+        }
+
         public static void atcAutoUse(Item item)
         {
+            __TabState st = _S;
+            if (item == null || item.template == null)
+            {
+                st.acUse = false;
+                return;
+            }
+
+            int slotIndex = item.indexUI;
+            short targetItemId = item.template.id;
+            bool targetLock = item.isLock;
+            int minFreeSlots = GetMinFreeSlotsForAutoUse(targetItemId);
+            int myToken = ++st.autoUseRunToken;
+            st.autoUseStoppedByServer = false;
+            st.acUse = true;
 
             try
             {
-                int var1 = 0;
-                do
+                while (st.acUse && st.autoUseRunToken == myToken)
                 {
-                    if (!(GameCanvas.currentScreen is GameScr))
+                    if (!(GameCanvas.currentScreen is GameScr) || Session_ME.gI() == null || !Session_ME.gI().isConnected())
                     {
-                        return;
+                        break;
                     }
-                    if (mSystem.currentTimeMillis() - timeAutouse >= 50)
+
+                    Item cur = GetMatchingBagItem(slotIndex, targetItemId, targetLock);
+                    if (cur == null || cur.quantity <= 1)
                     {
-                        Service.gI().useItem(item.indexUI);
-                        Thread.Sleep(50);
-                        timeAutouse = mSystem.currentTimeMillis();
-                        var1++;
-                        if ((var1 >= item.quantity))
+                        break;
+                    }
+
+                    if (minFreeSlots > 0 && Char.solg_hanhtrang() < minFreeSlots)
+                    {
+                        Paint("Dừng Mở all: hành trang cần trống tối thiểu " + minFreeSlots + " ô.");
+                        break;
+                    }
+
+                    int qtyBefore = cur.quantity;
+                    long sentAt = mSystem.currentTimeMillis();
+                    timeAutouse = sentAt;
+                    Service.gI().useItem(slotIndex);
+
+                    bool consumed = false;
+                    while (st.acUse && st.autoUseRunToken == myToken && !st.autoUseStoppedByServer)
+                    {
+                        Thread.Sleep(25);
+                        if (!(GameCanvas.currentScreen is GameScr) || Session_ME.gI() == null || !Session_ME.gI().isConnected())
+                        {
+                            return;
+                        }
+                        Item after = GetMatchingBagItem(slotIndex, targetItemId, targetLock);
+                        if (after == null || after.quantity < qtyBefore)
+                        {
+                            consumed = true;
+                            break;
+                        }
+                        if (mSystem.currentTimeMillis() - sentAt >= 900L)
                         {
                             break;
                         }
                     }
-                } while (Char.solg_hanhtrang() > 0);
+
+                    if (!consumed || st.autoUseStoppedByServer || !st.acUse || st.autoUseRunToken != myToken)
+                    {
+                        break;
+                    }
+
+                    Item nextCheck = GetMatchingBagItem(slotIndex, targetItemId, targetLock);
+                    if (nextCheck == null || nextCheck.quantity <= 1)
+                    {
+                        break;
+                    }
+
+                    long elapsed = mSystem.currentTimeMillis() - sentAt;
+                    if (elapsed < 50L)
+                    {
+                        Sleep((int)(50L - elapsed));
+                    }
+                }
             }
             catch (Exception)
             {
-
+            }
+            finally
+            {
+                if (st.autoUseRunToken == myToken)
+                {
+                    st.acUse = false;
+                }
             }
         }
     }
