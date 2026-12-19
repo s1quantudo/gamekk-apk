@@ -328,7 +328,7 @@ namespace Functions.Auto
             }
             int id = item.template.id;
             int type = item.template.type;
-            if (item.upgrade > 0 && !item.isTypeMounts() && type != Item.TYPE_BIKIP && type != Item.TYPE_UNKNOW2)
+            if (item.upgrade > 0 && !item.isTypeMounts() && type != global::Item.TYPE_BIKIP && type != global::Item.TYPE_UNKNOW2)
             {
                 return true;
             }
