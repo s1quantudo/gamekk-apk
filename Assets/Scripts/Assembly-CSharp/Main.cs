@@ -316,9 +316,19 @@ public class Main : MonoBehaviour
         if (iPhoneSettings.generation == iPhoneGeneration.iPodTouch4Gen)
             isIpod = true;
 
+        QualitySettings.antiAliasing = 0;
+        Camera mainCam = GetComponent<Camera>();
+        if (mainCam == null) mainCam = Camera.main;
+        if (mainCam != null)
+        {
+            mainCam.allowMSAA = false;
+            mainCam.useOcclusionCulling = false;
+            mainCam.cullingMask = 0;
+        }
+
         Application.runInBackground = true;
         NsoFPS.ApplyLoaded();
-        Time.maximumDeltaTime = 0.10f;
+        Time.maximumDeltaTime = 0.12f;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
         // Tắt hoàn toàn OnGUI layout để tiết kiệm CPU
@@ -468,10 +478,16 @@ public class Main : MonoBehaviour
         {
             J2meKeypadOverlay.ReleaseAllKeys();
             gameViewportTouchId = -1;
+            if (started && !X6Manager.IsResetting && isPC)
+            {
+                NsoFPS.SetBackgroundThrottle(true);
+            }
             return;
         }
         if (!started || X6Manager.IsResetting) return;
+        NsoFPS.SetBackgroundThrottle(false);
         NsoFPS.ReapplyRuntime();
+        TileMap.InvalidateStaticTileCache();
         if (!isPC)
         {
             ApplyMobileOrientation();
@@ -488,6 +504,7 @@ public class Main : MonoBehaviour
         }
         if (!started || X6Manager.IsResetting) return;
         NsoFPS.ReapplyRuntime();
+        TileMap.InvalidateStaticTileCache();
         if (!isPC)
         {
             ApplyMobileOrientation();
@@ -510,6 +527,13 @@ public class Main : MonoBehaviour
         if (!started || canvas == null) return;
         X6Manager.FixedUpdateAll();
         updateCount++;
+    }
+
+    // LateUpdate: bake RenderTexture cache nền map tĩnh ngoài OnGUI trước Repaint
+    private void LateUpdate()
+    {
+        if (!started || canvas == null) return;
+        X6Manager.PrepareRenderCurrent();
     }
 
     private static int MapPcKeyCode(KeyCode kc)
@@ -880,6 +904,7 @@ public class Main : MonoBehaviour
         Debug.Log("APP QUIT");
         GameCanvas.bRun = false;
         X6Manager.CloseAll();
+        TileMap.ReleaseStaticTileCache();
         GkkAssetPackManager.DisposeAll();
         Application.Quit();
     }

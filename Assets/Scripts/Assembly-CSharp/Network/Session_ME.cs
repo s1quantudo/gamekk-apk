@@ -91,10 +91,22 @@ public class Session_ME : ISession
 		private List<Message> sendingMessage;
 		private readonly object queueLock = new object();
 		private readonly Dictionary<Message, CombatWork> combatWork = new Dictionary<Message, CombatWork>();
+		private readonly AutoResetEvent sendSignal = new AutoResetEvent(false);
 		private CombatWork writtenSelection;
 
 		// Called only while combatWireLock is held.
 		internal void ForgetWrittenSelection() { writtenSelection = null; }
+
+		internal void SignalSend()
+		{
+			try
+			{
+				sendSignal.Set();
+			}
+			catch (Exception)
+			{
+			}
+		}
 
 		private sealed class CombatWork
 		{
@@ -135,8 +147,9 @@ public class Session_ME : ISession
 				combatWork.Add(message, new CombatWork(socketGeneration, actorRevision, actor, actorId,
 					skillId, socket, explicitSelection));
 				sendingMessage.Add(message);
-				return true;
 			}
+			SignalSend();
+			return true;
 		}
 
 		private void WriteCombatMessage(Message message, CombatWork work, int workerGeneration)
@@ -184,6 +197,7 @@ public class Session_ME : ISession
 			{
 				sendingMessage.Add(message);
 			}
+			SignalSend();
 		}
 
 		public void AddPriorityMessage(Message message)
@@ -192,6 +206,7 @@ public class Session_ME : ISession
 			{
 				sendingMessage.Insert(0, message);
 			}
+			SignalSend();
 		}
 
 		internal void run(int workerGeneration)
@@ -224,9 +239,14 @@ public class Session_ME : ISession
 							else doSendMessage(m);
 						}
 					}
+					if (!connected || workerGeneration != Volatile.Read(ref combatSocketGeneration))
+					{
+						break;
+					}
 					try
 					{
-						Thread.Sleep(5);
+						// Ngủ hoàn toàn (0% CPU) cho đến khi có gói tin mới, hoàn tất handshake hoặc đóng kết nối.
+						sendSignal.WaitOne(250);
 					}
 					catch (Exception ex)
 					{
@@ -316,6 +336,7 @@ public class Session_ME : ISession
 					sender.AddPriorityMessage(secResp);
 				}
 				getKeyComplete = true;
+				sender?.SignalSend();
 			}
 			catch (Exception)
 			{
@@ -792,6 +813,7 @@ public class Session_ME : ISession
 		{
 			connected = false;
 			connecting = false;
+			sender?.SignalSend();
 			if (sc != null)
 			{
 				sc.Close();

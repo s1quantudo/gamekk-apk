@@ -390,13 +390,17 @@ public partial class GameScr
 		updateLocalAutoUseAndSell();
 		updateTime();
 		VoiceChat.UpdateAutoPlay();
-		if (scrollChatSummary != null)
+		bool tabVisible = IsTabVisible();
+		if (tabVisible)
 		{
-			scrollChatSummary.updatecm();
-		}
-		if (hudCharScroll != null)
-		{
-			hudCharScroll.updatecm();
+			if (scrollChatSummary != null)
+			{
+				scrollChatSummary.updatecm();
+			}
+			if (hudCharScroll != null)
+			{
+				hudCharScroll.updatecm();
+			}
 		}
 		if (isAutoPK)
 		{
@@ -425,7 +429,6 @@ public partial class GameScr
 		{
 			runArrow = 0;
 		}
-		bool tabVisible = IsTabVisible();
 		if (tabVisible)
 		{
 			updateCamera();
@@ -441,9 +444,9 @@ public partial class GameScr
 		{
 			Char.SetRemove();
 		}
-		ChatTextField.gI().update();
 		if (tabVisible)
 		{
+			ChatTextField.gI().update();
 			TileMap.updateCmMiniMap();
 			GameCanvas.gI().updateBallEffect();
 			TileMap.updateMusic();
@@ -504,12 +507,15 @@ public partial class GameScr
 			}
 		}
 		GameCanvas.debug("E6", 0);
-		for (int i = 0; i < vNpc.size(); i++)
+		if (tabVisible || (GameCanvas.gameTick & 3) == 0)
 		{
-			Npc npc = (Npc)vNpc.elementAt(i);
-			if (npc != null)
+			for (int i = 0; i < vNpc.size(); i++)
 			{
-				npc.update();
+				Npc npc = (Npc)vNpc.elementAt(i);
+				if (npc != null)
+				{
+					npc.update();
+				}
 			}
 		}
 		GameCanvas.debug("E7", 0);
@@ -541,21 +547,35 @@ public partial class GameScr
 				itemMap.update();
 			}
 		}
-		for (int i = 0; i < vMobSoul.size(); i++)
+		if (tabVisible)
 		{
-			((MobSoul)vMobSoul.elementAt(i)).update();
-		}
-		if (tfText != null && tfText.isFocus)
-		{
-			tfText.update();
-		}
-		GameCanvas.debug("E11", 0);
-		for (int i = 0; i < vSet.size(); i++)
-		{
-			Set set = (Set)vSet.elementAt(i);
-			if (set != null)
+			for (int i = 0; i < vMobSoul.size(); i++)
 			{
-				set.update();
+				((MobSoul)vMobSoul.elementAt(i)).update();
+			}
+			if (tfText != null && tfText.isFocus)
+			{
+				tfText.update();
+			}
+			GameCanvas.debug("E11", 0);
+			for (int i = 0; i < vSet.size(); i++)
+			{
+				Set set = (Set)vSet.elementAt(i);
+				if (set != null)
+				{
+					set.update();
+				}
+			}
+		}
+		else
+		{
+			if (vMobSoul.size() > 0)
+			{
+				vMobSoul.removeAllElements();
+			}
+			if (vSet.size() > 0)
+			{
+				vSet.removeAllElements();
 			}
 		}
 		GameCanvas.debug("E12", 0);
@@ -585,12 +605,15 @@ public partial class GameScr
 				effect2.update();
 			}
 		}
-		for (int i = 0; i < Effect2.vAnimateEffect.size(); i++)
+		if (tabVisible)
 		{
-			Effect2 effect3 = (Effect2)Effect2.vAnimateEffect.elementAt(i);
-			if (effect3 != null)
+			for (int i = 0; i < Effect2.vAnimateEffect.size(); i++)
 			{
-				effect3.update();
+				Effect2 effect3 = (Effect2)Effect2.vAnimateEffect.elementAt(i);
+				if (effect3 != null)
+				{
+					effect3.update();
+				}
 			}
 		}
 		for (int i = 0; i < Mob.vEggMonter.size(); i++)
@@ -610,7 +633,10 @@ public partial class GameScr
 				Mob.vEggMonter.removeElementAt(i);
 			}
 		}
-		SmallImage.checkTimeUseImg();
+		if (GameCanvas.gameTick % 120 == 0)
+		{
+			SmallImage.checkTimeUseImg();
+		}
 		autoFocus();
 		Info.update();
 		InfoMe.update();
@@ -626,8 +652,11 @@ public partial class GameScr
 		{
 			indexSize = 28;
 		}
-		EffectAuto.checkTimeUseImg();
-		EffectAuto.checkTimeUseData();
+		if (GameCanvas.gameTick % 120 == 0)
+		{
+			EffectAuto.checkTimeUseImg();
+			EffectAuto.checkTimeUseData();
+		}
 		if (GameCanvas.isKiemduyet_info)
 		{
 			GameCanvas.regScr.switchToMe();

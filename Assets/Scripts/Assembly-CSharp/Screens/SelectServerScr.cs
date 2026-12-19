@@ -54,6 +54,7 @@ public class SelectServerScr : mScreen, IActionListener
     private const int ACTION_FPS_60            = 9161;
     private const int ACTION_FPS_90            = 9162;
     private const int ACTION_FPS_120           = 9163;
+    private const int ACTION_FPS_30            = 9164;
 
     // Screen resolutions
     private const int ACTION_SCREEN_480_320      = 9131;
@@ -582,12 +583,18 @@ public class SelectServerScr : mScreen, IActionListener
             {
                 var v = new MyVector();
                 int curFps = global::NsoFPS.CurrentFPS;
+                v.addElement(new Command("30 FPS (Tiết kiệm)" + ((curFps == global::NsoFPS.FPS_30) ? " (Đang dùng)" : string.Empty), this, ACTION_FPS_30, null));
                 v.addElement(new Command("60 FPS"  + ((curFps == global::NsoFPS.FPS_60)  ? " (Đang dùng)" : string.Empty), this, ACTION_FPS_60,  null));
                 v.addElement(new Command("90 FPS"  + ((curFps == global::NsoFPS.FPS_90)  ? " (Đang dùng)" : string.Empty), this, ACTION_FPS_90,  null));
                 v.addElement(new Command("120 FPS" + ((curFps == global::NsoFPS.FPS_120) ? " (Đang dùng)" : string.Empty), this, ACTION_FPS_120, null));
                 GameCanvas.menu.startAt(v, 0);
                 break;
             }
+
+            case ACTION_FPS_30:
+                global::X6Manager.ApplySharedFPS(global::NsoFPS.FPS_30);
+                GameCanvas.startOKDlg("Đã đổi FPS: 30 (Tiết kiệm CPU/Pin)");
+                break;
 
             case ACTION_FPS_60:
                 global::X6Manager.ApplySharedFPS(60);

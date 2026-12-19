@@ -4,6 +4,16 @@ using UnityEngine;
 
 public static partial class X6Manager
 {
+    public static void PrepareRenderCurrent()
+    {
+        int tab = currentTab;
+        if (tab < 0 || tab >= MAX_TAB || !booted[tab]) return;
+        using (GameContext.Enter(Tabs[tab]))
+        {
+            TileMap.PrepareStaticTileCacheIfNeeded();
+        }
+    }
+
     public static void PaintCurrent()
     {
         int tab = currentTab;

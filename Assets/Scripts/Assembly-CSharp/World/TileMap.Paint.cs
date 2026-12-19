@@ -6,13 +6,560 @@ using UnityEngine;
 
 public partial class TileMap
 {
+	private const byte DYN_NONE = 0;
+	private const byte DYN_WATERFALL_4 = 1;
+	private const byte DYN_WATERFALL_8 = 2;
+	private const byte DYN_TOP_WATERFALL_8 = 3;
+	private const byte DYN_TREE = 4;
+
+	private struct DynTile
+	{
+		public short X;
+		public short Y;
+		public short Num;
+		public byte Kind;
+	}
+
+	// Một RenderTexture duy nhất dùng chung cho tab đang hiển thị (không cấp phát mỗi tab)
+	private static RenderTexture _staticCacheRT;
+	private static bool _staticCacheValid;
+	private static int _cacheTabId = -1;
+	private static short _cacheMapId = -1;
+	private static sbyte _cacheTileId = -1;
+	private static int _cacheZoom = -1;
+	private static int _cacheTotalTileLoad = -1;
+	private static int _cacheTmw;
+	private static int _cacheTmh;
+	private static char[] _cacheMapsRef;
+	private static int[] _cacheTypesRef;
+	private static Image[] _cacheImgRef;
+	private static int _cacheStartX;
+	private static int _cacheStartY;
+	private static int _cacheEndX;
+	private static int _cacheEndY;
+
+	private static DynTile[] _dynTreeTiles = new DynTile[64];
+	private static int _dynTreeCount;
+	private static DynTile[] _dynWaterTiles = new DynTile[64];
+	private static int _dynWaterCount;
+
+	public static void InvalidateStaticTileCache()
+	{
+		_staticCacheValid = false;
+	}
+
+	public static void InvalidateStaticTileCacheIfActiveTab()
+	{
+		if (_staticCacheValid && (ReferenceEquals(_cacheImgRef, imgTileMap) || ReferenceEquals(_cacheMapsRef, maps)))
+		{
+			_staticCacheValid = false;
+		}
+	}
+
+	public static void ReleaseStaticTileCache()
+	{
+		_staticCacheValid = false;
+		_cacheMapsRef = null;
+		_cacheTypesRef = null;
+		_cacheImgRef = null;
+		_dynTreeCount = 0;
+		_dynWaterCount = 0;
+		if (_staticCacheRT != null)
+		{
+			try
+			{
+				if (RenderTexture.active == _staticCacheRT)
+				{
+					RenderTexture.active = null;
+				}
+				_staticCacheRT.Release();
+				UnityEngine.Object.Destroy(_staticCacheRT);
+			}
+			catch (Exception)
+			{
+			}
+			_staticCacheRT = null;
+		}
+	}
+
+	private static void AppendDynTile(ref DynTile[] arr, ref int count, int x, int y, int num, byte kind)
+	{
+		if (count >= arr.Length)
+		{
+			int nextLen = arr.Length * 2;
+			DynTile[] grown = new DynTile[nextLen];
+			Array.Copy(arr, grown, count);
+			arr = grown;
+		}
+		arr[count].X = (short)x;
+		arr[count].Y = (short)y;
+		arr[count].Num = (short)num;
+		arr[count].Kind = kind;
+		count++;
+	}
+
+	private static void ClassifyTile(int i, int j, out int staticIdx, out bool down1Pixel, out byte dynKind, out int dynNum)
+	{
+		staticIdx = -1;
+		down1Pixel = false;
+		dynKind = DYN_NONE;
+		dynNum = -1;
+
+		int idx = j * tmw + i;
+		if (idx < 0 || idx >= maps.Length)
+		{
+			return;
+		}
+		int num = maps[idx] - 1;
+		int tt = tileTypeAt(i, j);
+		if ((tt & T_OUTSIDE) == T_OUTSIDE)
+		{
+			return;
+		}
+		if (tileID == 4 && (tt & T_WATERFLOW) == T_WATERFLOW)
+		{
+			int num2 = j - 1;
+			if (num2 < 0)
+			{
+				return;
+			}
+			num = maps[num2 * tmw + i] - 1;
+			if (num == 15)
+			{
+				staticIdx = 17;
+				return;
+			}
+			if (num == 5)
+			{
+				staticIdx = 7;
+				return;
+			}
+			if (num == 18 || num == 22)
+			{
+				staticIdx = 17;
+				return;
+			}
+			if (num == 44 || num == 52 || num == 51)
+			{
+				staticIdx = 56;
+				return;
+			}
+			if (num == 24 || num == 23 || num == 20 || num == 21 || num == 19 || num == 12 || num == 13 || num == -1)
+			{
+				return;
+			}
+		}
+		if (tileID == 1)
+		{
+			if ((tt & T_WATERFALL) == T_WATERFALL)
+			{
+				dynKind = DYN_WATERFALL_4;
+				return;
+			}
+			if ((tt & T_WATERFLOW) == T_WATERFLOW || (tt & T_UNDERWATER) == T_UNDERWATER)
+			{
+				int ttUp = tileTypeAt(i, j - 1);
+				if ((ttUp & T_WATERFALL) == T_WATERFALL)
+				{
+					dynKind = DYN_WATERFALL_4;
+					return;
+				}
+				if ((ttUp & T_SOLIDGROUND) == T_SOLIDGROUND)
+				{
+					staticIdx = 21;
+					return;
+				}
+			}
+		}
+		if (tileID == 2)
+		{
+			if ((tt & T_WATERFALL) == T_WATERFALL)
+			{
+				dynKind = DYN_WATERFALL_8;
+				return;
+			}
+			if (num == 17)
+			{
+				dynKind = DYN_TOP_WATERFALL_8;
+				return;
+			}
+			if (num == 133)
+			{
+				staticIdx = 132;
+				return;
+			}
+			if ((tt & T_WATERFLOW) == T_WATERFLOW || (tt & T_UNDERWATER) == T_UNDERWATER)
+			{
+				int ttUp = tileTypeAt(i, j - 1);
+				if ((ttUp & T_WATERFALL) == T_WATERFALL)
+				{
+					dynKind = DYN_WATERFALL_4;
+					return;
+				}
+				if ((ttUp & T_SOLIDGROUND) == T_SOLIDGROUND)
+				{
+					int num3 = tileAt(i, j - 1);
+					if (num3 == 55)
+					{
+						num3 = 54;
+					}
+					else if (num3 != 19 && num3 != 35)
+					{
+						num3 = ((num3 >= 40) ? 110 : 21);
+					}
+					else
+					{
+						num3 = tileAt(i, j - 2);
+						if (num3 == 55)
+						{
+							num3 = 54;
+						}
+						else if (num3 < 40)
+						{
+							num3 = 21;
+						}
+					}
+					staticIdx = num3;
+					return;
+				}
+			}
+		}
+		if (tileID == 3)
+		{
+			if ((tt & T_WATERFALL) == T_WATERFALL)
+			{
+				dynKind = DYN_WATERFALL_8;
+				return;
+			}
+			if (num == 23)
+			{
+				dynKind = DYN_TOP_WATERFALL_8;
+				return;
+			}
+			if ((tt & T_WATERFLOW) == T_WATERFLOW || (tt & T_UNDERWATER) == T_UNDERWATER)
+			{
+				int ttUp = tileTypeAt(i, j - 1);
+				if ((ttUp & T_WATERFALL) == T_WATERFALL)
+				{
+					dynKind = DYN_WATERFALL_4;
+					return;
+				}
+				if ((ttUp & T_SOLIDGROUND) == T_SOLIDGROUND)
+				{
+					int num3 = tileAt(i, j - 1);
+					if (num3 == 25)
+					{
+						num3 = tileAt(i, j - 2);
+					}
+					if (num3 == 45)
+					{
+						num3 = 44;
+					}
+					num3--;
+					staticIdx = num3;
+					return;
+				}
+			}
+		}
+		if ((tt & T_TREE) == T_TREE)
+		{
+			if (num >= 0)
+			{
+				dynKind = DYN_TREE;
+				dynNum = num;
+			}
+			return;
+		}
+		if ((tt & T_DOWN1PIXEL) == T_DOWN1PIXEL)
+		{
+			if (num != -1)
+			{
+				staticIdx = num;
+				down1Pixel = true;
+			}
+			return;
+		}
+		if (num != -1)
+		{
+			staticIdx = num;
+		}
+	}
+
+	private static bool IsStaticCacheMatching(int visX0, int visX1, int visY0, int visY1)
+	{
+		return _staticCacheValid
+			&& _staticCacheRT != null
+			&& _staticCacheRT.IsCreated()
+			&& _cacheTabId == X6Manager.currentTab
+			&& _cacheMapId == mapID
+			&& _cacheTileId == tileID
+			&& _cacheZoom == mGraphics.zoomLevel
+			&& _cacheTotalTileLoad == totalTileLoad
+			&& _cacheTmw == tmw
+			&& _cacheTmh == tmh
+			&& ReferenceEquals(_cacheMapsRef, maps)
+			&& ReferenceEquals(_cacheTypesRef, types)
+			&& ReferenceEquals(_cacheImgRef, imgTileMap)
+			&& visX0 >= _cacheStartX
+			&& visX1 <= _cacheEndX
+			&& visY0 >= _cacheStartY
+			&& visY1 <= _cacheEndY;
+	}
+
+	public static void PrepareStaticTileCacheIfNeeded()
+	{
+		if (GameCanvas.lowGraphic
+			|| !(GameCanvas.currentScreen is GameScr)
+			|| Char.ischangingMap
+			|| maps == null
+			|| types == null
+			|| imgTileMap == null
+			|| tmw <= 0
+			|| tmh <= 0
+			|| size <= 0
+			|| mGraphics.zoomLevel <= 0)
+		{
+			return;
+		}
+
+		int visX0 = GameScr.gssx;
+		int visX1 = GameScr.gssxe;
+		int visY0 = GameScr.gssy;
+		int visY1 = GameScr.gssye;
+		if (visX0 < 0) visX0 = 0;
+		if (visY0 < 0) visY0 = 0;
+		if (visX1 > tmw) visX1 = tmw;
+		if (visY1 > tmh) visY1 = tmh;
+		if (visX1 <= visX0 || visY1 <= visY0)
+		{
+			return;
+		}
+
+		if (IsStaticCacheMatching(visX0, visX1, visY0, visY1))
+		{
+			return;
+		}
+
+		int zoom = mGraphics.zoomLevel;
+		int tilePx = size * zoom;
+		int maxTex = Mathf.Min(SystemInfo.maxTextureSize, 4096);
+		if (tilePx <= 0 || maxTex < tilePx)
+		{
+			_staticCacheValid = false;
+			return;
+		}
+
+		int pad = (zoom >= 4) ? 2 : 4;
+		int startX = Mathf.Max(0, visX0 - pad);
+		int endX = Mathf.Min(tmw, visX1 + pad);
+		int startY = Mathf.Max(0, visY0 - pad);
+		int endY = Mathf.Min(tmh, visY1 + pad);
+
+		if ((endX - startX) * tilePx > maxTex)
+		{
+			startX = visX0;
+			endX = visX1;
+		}
+		if ((endY - startY) * tilePx > maxTex)
+		{
+			startY = visY0;
+			endY = visY1;
+		}
+
+		int rtW = (endX - startX) * tilePx;
+		int rtH = (endY - startY) * tilePx;
+		if (rtW <= 0 || rtH <= 0 || rtW > maxTex || rtH > maxTex)
+		{
+			_staticCacheValid = false;
+			return;
+		}
+
+		try
+		{
+			if (_staticCacheRT == null || !_staticCacheRT.IsCreated() || _staticCacheRT.width != rtW || _staticCacheRT.height != rtH)
+			{
+				if (_staticCacheRT != null)
+				{
+					if (RenderTexture.active == _staticCacheRT)
+					{
+						RenderTexture.active = null;
+					}
+					_staticCacheRT.Release();
+					UnityEngine.Object.Destroy(_staticCacheRT);
+				}
+				_staticCacheRT = new RenderTexture(rtW, rtH, 0, RenderTextureFormat.ARGB32);
+				_staticCacheRT.filterMode = FilterMode.Point;
+				_staticCacheRT.wrapMode = TextureWrapMode.Clamp;
+				_staticCacheRT.useMipMap = false;
+				_staticCacheRT.autoGenerateMips = false;
+				_staticCacheRT.antiAliasing = 1;
+				if (!_staticCacheRT.Create())
+				{
+					_staticCacheValid = false;
+					return;
+				}
+			}
+
+			_dynTreeCount = 0;
+			_dynWaterCount = 0;
+
+			RenderTexture prevRT = RenderTexture.active;
+			RenderTexture.active = _staticCacheRT;
+			GL.PushMatrix();
+			try
+			{
+				GL.LoadPixelMatrix(0f, rtW, rtH, 0f);
+				GL.Clear(false, true, Color.clear);
+
+				int imgLen = imgTileMap.Length;
+				for (int i = startX; i < endX; i++)
+				{
+					int px = (i - startX) * tilePx;
+					for (int j = startY; j < endY; j++)
+					{
+						ClassifyTile(i, j, out int staticIdx, out bool down1Pixel, out byte dynKind, out int dynNum);
+						if (dynKind != DYN_NONE)
+						{
+							if (dynKind == DYN_TREE)
+							{
+								AppendDynTile(ref _dynTreeTiles, ref _dynTreeCount, i, j, dynNum, dynKind);
+							}
+							else
+							{
+								AppendDynTile(ref _dynWaterTiles, ref _dynWaterCount, i, j, dynNum, dynKind);
+							}
+							continue;
+						}
+						if (staticIdx >= 0 && staticIdx < imgLen)
+						{
+							Image img = imgTileMap[staticIdx];
+							if (img != null && img.texture != null)
+							{
+								int py = (j - startY) * tilePx;
+								Graphics.DrawTexture(new Rect(px, py, img.w, img.h), img.texture);
+								if (down1Pixel)
+								{
+									Graphics.DrawTexture(new Rect(px, py + zoom, img.w, img.h), img.texture);
+								}
+							}
+						}
+					}
+				}
+			}
+			finally
+			{
+				GL.PopMatrix();
+				RenderTexture.active = prevRT;
+			}
+
+			_cacheTabId = X6Manager.currentTab;
+			_cacheMapId = mapID;
+			_cacheTileId = tileID;
+			_cacheZoom = zoom;
+			_cacheTotalTileLoad = totalTileLoad;
+			_cacheTmw = tmw;
+			_cacheTmh = tmh;
+			_cacheMapsRef = maps;
+			_cacheTypesRef = types;
+			_cacheImgRef = imgTileMap;
+			_cacheStartX = startX;
+			_cacheStartY = startY;
+			_cacheEndX = endX;
+			_cacheEndY = endY;
+			_staticCacheValid = true;
+		}
+		catch (Exception)
+		{
+			_staticCacheValid = false;
+		}
+	}
 
 	public static void paintTilemap(mGraphics g)
-	{   
-		  if (GameCanvas.lowGraphic)
-        {
-            return;
-        }
+	{
+		if (GameCanvas.lowGraphic)
+		{
+			return;
+		}
+		if (maps == null || types == null || imgTileMap == null || tmw <= 0 || tmh <= 0)
+		{
+			return;
+		}
+
+		int visX0 = GameScr.gssx;
+		int visX1 = GameScr.gssxe;
+		int visY0 = GameScr.gssy;
+		int visY1 = GameScr.gssye;
+		if (visX0 < 0) visX0 = 0;
+		if (visY0 < 0) visY0 = 0;
+		if (visX1 > tmw) visX1 = tmw;
+		if (visY1 > tmh) visY1 = tmh;
+
+		if (visX1 > visX0 && visY1 > visY0 && IsStaticCacheMatching(visX0, visX1, visY0, visY1))
+		{
+			// 1. Vẽ cây parallax (T_TREE) phía sau lớp tile tĩnh
+			int imgLen = imgTileMap.Length;
+			for (int t = 0; t < _dynTreeCount; t++)
+			{
+				int i = _dynTreeTiles[t].X;
+				int j = _dynTreeTiles[t].Y;
+				if (i < visX0 || i >= visX1 || j < visY0 || j >= visY1) continue;
+				int num = _dynTreeTiles[t].Num;
+				if (num >= 0 && num < imgLen && imgTileMap[num] != null)
+				{
+					bx = i * size - GameScr.cmx;
+					dbx = bx - GameScr.gW2;
+					dfx = (size - 2) * dbx / size;
+					fx = dfx + GameScr.gW2;
+					g.drawImage(imgTileMap[num], fx + GameScr.cmx, j * size, 0);
+				}
+			}
+
+			// 2. Vẽ toàn bộ tile tĩnh của viewport bằng ĐÚNG 1 draw call
+			int tilePx = size * mGraphics.zoomLevel;
+			int srcPxX = (visX0 - _cacheStartX) * tilePx;
+			int srcPxY = (visY0 - _cacheStartY) * tilePx;
+			int srcPxW = (visX1 - visX0) * tilePx;
+			int srcPxH = (visY1 - visY0) * tilePx;
+			g.drawTextureRegion(_staticCacheRT, srcPxX, srcPxY, srcPxW, srcPxH, visX0 * size, visY0 * size);
+
+			// 3. Vẽ các ô thác nước động (T_WATERFALL / imgTopWaterfall)
+			int wfFrame4 = 24 * (GameCanvas.gameTick % 4);
+			int wfFrame8 = 24 * (GameCanvas.gameTick % 8 >> 1);
+			for (int w = 0; w < _dynWaterCount; w++)
+			{
+				int i = _dynWaterTiles[w].X;
+				int j = _dynWaterTiles[w].Y;
+				if (i < visX0 || i >= visX1 || j < visY0 || j >= visY1) continue;
+				byte kind = _dynWaterTiles[w].Kind;
+				if (kind == DYN_WATERFALL_4)
+				{
+					g.drawRegion(imgWaterfall, 0, wfFrame4, 24, 24, 0, i * size, j * size, 0);
+				}
+				else if (kind == DYN_WATERFALL_8)
+				{
+					g.drawRegion(imgWaterfall, 0, wfFrame8, 24, 24, 0, i * size, j * size, 0);
+				}
+				else if (kind == DYN_TOP_WATERFALL_8)
+				{
+					g.drawRegion(imgTopWaterfall, 0, wfFrame8, 24, 24, 0, i * size, j * size, 0);
+				}
+			}
+
+			if (mapID == 6 && Screen.width > pxw && mGraphics.zoomLevel != 3)
+			{
+				g.setColor(0);
+				g.fillRect(GameScr.cmx, 0, 80, pxh);
+				g.setColor(0);
+				g.fillRect(pxw - 24, 0, 50, pxh);
+			}
+			return;
+		}
+
+		paintTilemapDirect(g);
+	}
+
+	private static void paintTilemapDirect(mGraphics g)
+	{
 		try
 		{
 			for (int i = GameScr.gssx; i < GameScr.gssxe; i++)

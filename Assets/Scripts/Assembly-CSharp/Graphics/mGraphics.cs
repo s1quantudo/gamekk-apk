@@ -754,6 +754,58 @@ public class mGraphics
             GUI.matrix = matrixBackup;
     }
 
+    /// <summary>
+    /// Vẽ trực tiếp 1 vùng pixel (srcPxX, srcPxY, srcPxW, srcPxH) từ Texture/RenderTexture lên tọa độ logic (destX, destY).
+    /// Dùng cho TileMap static RenderTexture cache để giảm 300-600 draw calls xuống còn 1 lệnh vẽ duy nhất.
+    /// </summary>
+    public void drawTextureRegion(Texture tex, int srcPxX, int srcPxY, int srcPxW, int srcPxH, int destX, int destY)
+    {
+        if (tex == null || srcPxW <= 0 || srcPxH <= 0) return;
+
+        int x = destX * zoomLevel + (isTranslate ? translateX : 0);
+        int y = destY * zoomLevel + (isTranslate ? translateY : 0);
+        float dw = srcPxW;
+        float dh = srcPxH;
+        float srcOffX = 0f, srcOffY = 0f;
+        int w = srcPxW;
+        int h = srcPxH;
+
+        if (isClip)
+        {
+            int cx = clipX + (isTranslate ? clipTX : 0);
+            int cy = clipY + (isTranslate ? clipTY : 0);
+
+            float ix  = Mathf.Max(x,  cx);
+            float iy  = Mathf.Max(y,  cy);
+            float ix2 = Mathf.Min(x + dw, cx + clipW);
+            float iy2 = Mathf.Min(y + dh, cy + clipH);
+
+            if (ix2 <= ix || iy2 <= iy) return;
+
+            srcOffX = ix - x;
+            srcOffY = iy - y;
+            w  = (int)(ix2 - ix);
+            h  = (int)(iy2 - iy);
+            x  = (int)ix;
+            y  = (int)iy;
+            dw = ix2 - ix;
+            dh = iy2 - iy;
+        }
+
+        float texW = tex.width;
+        float texH = tex.height;
+        if (texW <= 0f || texH <= 0f) return;
+
+        _uvRect.Set(
+            (srcPxX + srcOffX) / texW,
+            (texH - h - srcPxY - srcOffY) / texH,
+            (float)w / texW,
+            (float)h / texH);
+
+        _drawRect.Set(x, y, dw, dh);
+        Graphics.DrawTexture(_drawRect, tex, _uvRect, 0, 0, 0, 0);
+    }
+
     // ─────────────────────────────────────────────
     // drawImageScale / drawImageSimple
     // ─────────────────────────────────────────────

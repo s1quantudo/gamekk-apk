@@ -592,6 +592,7 @@ public partial class TileMap
 
 	public static void resetDataImg()
 	{
+		InvalidateStaticTileCacheIfActiveTab();
 		if (imgTileMap != null)
 		{
 			mGraphics.cachedTextures.Clear();
@@ -680,6 +681,7 @@ public partial class TileMap
 
 	public static void loadMap(int tileId)
 	{
+		InvalidateStaticTileCacheIfActiveTab();
 		totalTileLoad = 0;
 		resetDataImg();
 		pxh = tmh * size;
