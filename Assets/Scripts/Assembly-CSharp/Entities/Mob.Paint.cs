@@ -391,17 +391,12 @@ public partial class Mob
 	{
 		hp = 0;
 		timeStartDie = mSystem.currentTimeMillis();
-		if (injureBy != null)
-		{
-			injureThenDie = true;
-			return;
-		}
 		injureThenDie = true;
-		hp = 0;
 		status = 1;
 		p1 = -5;
-		p2 = -dir << 2;
+		p2 = (injureBy != null) ? (injureBy.cdir << 3) : (-dir << 2);
 		p3 = 0;
+		injureBy = null;
 	}
 
 	public void attackOtherMob(Mob mobToAttack)

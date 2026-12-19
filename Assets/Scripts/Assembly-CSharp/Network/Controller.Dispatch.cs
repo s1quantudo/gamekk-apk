@@ -3176,6 +3176,10 @@ public partial class Controller
 					break;
 				}
 				mob.startDie();
+				if (Char.getMyChar() != null && Char.getMyChar().mobFocus == mob)
+				{
+					Char.getMyChar().mobFocus = null;
+				}
 				try
 				{
 					long num54 = msg.reader().readLong();
@@ -3326,12 +3330,21 @@ public partial class Controller
 			}
 			case -11:
 				GameCanvas.debug("SA88", 2);
+				GameScr.serverReviveLuongCost = -1;
 				Char.getMyChar().cPk = msg.reader().readByte();
 				Char.getMyChar().waitToDie(msg.reader().readShort(), msg.reader().readShort());
 				try
 				{
 					Char.getMyChar().cEXP = msg.reader().readLong();
 					GameScr.setLevel_Exp(Char.getMyChar().cEXP, true);
+					if (msg.reader().available() >= 4)
+					{
+						int srvReviveCost = msg.reader().readInt();
+						if (srvReviveCost >= 0)
+						{
+							GameScr.serverReviveLuongCost = srvReviveCost;
+						}
+					}
 				}
 				catch (Exception)
 				{
@@ -3340,11 +3353,26 @@ public partial class Controller
 				break;
 			case 72:
 				GameCanvas.debug("SA88", 2);
+				GameScr.serverReviveLuongCost = -1;
 				Char.getMyChar().cPk = msg.reader().readByte();
 				Char.getMyChar().waitToDie(msg.reader().readShort(), msg.reader().readShort());
 				Char.getMyChar().cEXP = GameScr.getMaxExp(Char.getMyChar().clevel - 1);
 				Char.getMyChar().cExpDown = msg.reader().readLong();
 				GameScr.setLevel_Exp(Char.getMyChar().cEXP, true);
+				try
+				{
+					if (msg.reader().available() >= 4)
+					{
+						int srvReviveCost2 = msg.reader().readInt();
+						if (srvReviveCost2 >= 0)
+						{
+							GameScr.serverReviveLuongCost = srvReviveCost2;
+						}
+					}
+				}
+				catch (Exception)
+				{
+				}
 				break;
 			case 0:
 			{

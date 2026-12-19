@@ -394,12 +394,43 @@ public partial class GameScr
 		GameCanvas.startYesNoDlg(mResources.DOYOUWANTEXIT2, new Command(mResources.YES, 1100041), new Command(mResources.NO, 1));
 	}
 
+	public static int ResolveReviveLuongCost()
+	{
+		if (serverReviveLuongCost >= 0)
+		{
+			return serverReviveLuongCost;
+		}
+		int mapId = TileMap.mapID;
+		if (mapId == 185 || mapId == 186)
+		{
+			return 1000;
+		}
+		if (mapId == 181 || mapId == 182 || mapId == 183 || mapId == 184 || mapId == 187 || mapId == 188)
+		{
+			return 500;
+		}
+		if (mapId >= 162 && mapId <= 165)
+		{
+			return 400;
+		}
+		if (mapId >= 134 && mapId <= 138)
+		{
+			return 200;
+		}
+		if (mapId >= 80 && mapId <= 90)
+		{
+			return 100;
+		}
+		return 5;
+	}
+
 	private void actDead()
 	{
 		MyVector myVector = new MyVector();
 		myVector.addElement(new Command(mResources.DIES[1], 110381));
 		myVector.addElement(new Command(mResources.DIES[2], 110382));
-		myVector.addElement(new Command((TileMap.mapID == 185 || TileMap.mapID == 186) ? "Hồi sinh tại chỗ (100 lượng)" : "Hồi sinh tại chỗ (5 lượng)", 110383)); // GKK-PATCH
+		int reviveCost = ResolveReviveLuongCost();
+		myVector.addElement(new Command("Hồi sinh tại chỗ (" + NinjaUtil.numberToString(reviveCost.ToString()) + " lượng)", 110383)); // GKK-PATCH
 		GameCanvas.menu.startAt(myVector, 3);
 	}
 }

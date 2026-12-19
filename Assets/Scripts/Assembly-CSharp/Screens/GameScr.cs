@@ -515,6 +515,7 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         public int _ldBtnCloseW;
         public int _ldBtnCloseH;
         public bool _ldBtnJoinVisible;
+        public int serverReviveLuongCost;
     }
 
     private static void _InitTabState(__TabState s)
@@ -582,6 +583,7 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         s._ldTabW = 50;
         s._ldTabH = 18;
         s._ldTabGap = 3;
+        s.serverReviveLuongCost = -1;
 		vMobSoul = new MyVector();
 		vClan = new MyVector();
 		vParty = new MyVector();

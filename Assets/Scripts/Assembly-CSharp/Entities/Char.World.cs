@@ -127,7 +127,7 @@ public partial class Char
 		int num4 = GameScr.cmy + GameCanvas.h - GameScr.cmdBarH + 10;
 		if (isManualFocus)
 		{
-			if ((mobFocus != null && mobFocus.status != 1 && mobFocus.status != 0 && num2 <= mobFocus.x && mobFocus.x <= num3 && cmy <= mobFocus.y && mobFocus.y <= num4) || (npcFocus != null && num2 <= npcFocus.cx && npcFocus.cx <= num3 && cmy <= npcFocus.cy && npcFocus.cy <= num4) || (charFocus != null && num2 <= charFocus.cx && charFocus.cx <= num3 && cmy <= charFocus.cy && charFocus.cy <= num4) || (itemFocus != null && num2 <= itemFocus.x && itemFocus.x <= num3 && cmy <= itemFocus.y && itemFocus.y <= num4))
+			if ((mobFocus != null && mobFocus.hp > 0 && mobFocus.status != 1 && mobFocus.status != 0 && global::System.Object.ReferenceEquals(Mob.get_Mob(mobFocus.mobId), mobFocus) && num2 <= mobFocus.x && mobFocus.x <= num3 && cmy <= mobFocus.y && mobFocus.y <= num4) || (npcFocus != null && num2 <= npcFocus.cx && npcFocus.cx <= num3 && cmy <= npcFocus.cy && npcFocus.cy <= num4) || (charFocus != null && num2 <= charFocus.cx && charFocus.cx <= num3 && cmy <= charFocus.cy && charFocus.cy <= num4) || (itemFocus != null && num2 <= itemFocus.x && itemFocus.x <= num3 && cmy <= itemFocus.y && itemFocus.y <= num4))
 			{
 				return;
 			}
@@ -239,7 +239,7 @@ public partial class Char
 					int num11 = Math.abs(getMyChar().cx - mob.x);
 					int num12 = Math.abs(getMyChar().cy - mob.y);
 					int num13 = ((num11 <= num12) ? num12 : num11);
-					if ((mob.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob.templateId != 202 || mob.status != 8 || mob.isPaint()) && (!GameScr.isUseitemAuto || mob.levelBoss != 3) && num2 <= mob.x && mob.x <= num3 && cmy <= mob.y && mob.y <= num4 && mob.status != 0 && mob.status != 1 && (mobFocus == null || num13 < array[0]))
+					if ((mob.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob.templateId != 202 || mob.status != 8 || mob.isPaint()) && (!GameScr.isUseitemAuto || mob.levelBoss != 3) && num2 <= mob.x && mob.x <= num3 && cmy <= mob.y && mob.y <= num4 && mob.hp > 0 && mob.status != 0 && mob.status != 1 && (mobFocus == null || num13 < array[0]))
 					{
 						mobFocus = mob;
 						array[0] = num13;
@@ -248,7 +248,7 @@ public partial class Char
 			}
 			else
 			{
-				if (mobFocus.status != 1 && mobFocus.status != 0 && num2 <= mobFocus.x && mobFocus.x <= num3 && cmy <= mobFocus.y && mobFocus.y <= num4)
+				if (mobFocus.hp > 0 && mobFocus.status != 1 && mobFocus.status != 0 && global::System.Object.ReferenceEquals(Mob.get_Mob(mobFocus.mobId), mobFocus) && num2 <= mobFocus.x && mobFocus.x <= num3 && cmy <= mobFocus.y && mobFocus.y <= num4)
 				{
 					clearFocus(0);
 					return;
@@ -260,7 +260,7 @@ public partial class Char
 					int num14 = Math.abs(getMyChar().cx - mob2.x);
 					int num15 = Math.abs(getMyChar().cy - mob2.y);
 					int num16 = ((num14 <= num15) ? num15 : num14);
-					if ((mob2.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob2.templateId != 202 || mob2.status != 8 || mob2.isPaint()) && (!GameScr.isUseitemAuto || mob2.levelBoss != 3) && num2 <= mob2.x && mob2.x <= num3 && cmy <= mob2.y && mob2.y <= num4 && mob2.status != 0 && mob2.status != 1 && (mobFocus == null || num16 < array[0]))
+					if ((mob2.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob2.templateId != 202 || mob2.status != 8 || mob2.isPaint()) && (!GameScr.isUseitemAuto || mob2.levelBoss != 3) && num2 <= mob2.x && mob2.x <= num3 && cmy <= mob2.y && mob2.y <= num4 && mob2.hp > 0 && mob2.status != 0 && mob2.status != 1 && (mobFocus == null || num16 < array[0]))
 					{
 						mobFocus = mob2;
 						array[0] = num16;
@@ -498,7 +498,7 @@ public partial class Char
 				int num34 = Math.abs(getMyChar().cx - mob3.x);
 				int num35 = Math.abs(getMyChar().cy - mob3.y);
 				int num36 = ((num34 <= num35) ? num35 : num34);
-				if ((mob3.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob3.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob3.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob3.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob3.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob3.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob3.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob3.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob3.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob3.templateId != 202 || mob3.status != 8 || mob3.isPaint()) && (!GameScr.isUseitemAuto || mob3.levelBoss != 3) && mob3.templateId != 202 && num2 <= mob3.x && mob3.x <= num3 && cmy <= mob3.y && mob3.y <= num4 && mob3.status != 0 && mob3.status != 1 && (mobFocus == null || num36 < array[0]))
+				if ((mob3.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob3.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob3.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob3.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob3.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob3.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob3.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob3.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob3.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob3.templateId != 202 || mob3.status != 8 || mob3.isPaint()) && (!GameScr.isUseitemAuto || mob3.levelBoss != 3) && mob3.templateId != 202 && num2 <= mob3.x && mob3.x <= num3 && cmy <= mob3.y && mob3.y <= num4 && mob3.hp > 0 && mob3.status != 0 && mob3.status != 1 && (mobFocus == null || num36 < array[0]))
 				{
 					mobFocus = mob3;
 					array[0] = num36;
@@ -507,7 +507,7 @@ public partial class Char
 		}
 		else
 		{
-			if (mobFocus.status != 1 && mobFocus.status != 0 && num2 <= mobFocus.x && mobFocus.x <= num3 && cmy <= mobFocus.y && mobFocus.y <= num4)
+			if (mobFocus.hp > 0 && mobFocus.status != 1 && mobFocus.status != 0 && global::System.Object.ReferenceEquals(Mob.get_Mob(mobFocus.mobId), mobFocus) && num2 <= mobFocus.x && mobFocus.x <= num3 && cmy <= mobFocus.y && mobFocus.y <= num4)
 			{
 				clearFocus(0);
 				return;
@@ -519,7 +519,7 @@ public partial class Char
 				int num38 = Math.abs(getMyChar().cx - mob4.x);
 				int num39 = Math.abs(getMyChar().cy - mob4.y);
 				int num40 = ((num38 <= num39) ? num39 : num38);
-				if ((mob4.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob4.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob4.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob4.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob4.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob4.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob4.templateId != 96 || getMyChar().cTypePk != PK_PHE3) && (mob4.templateId != 99 || getMyChar().cTypePk != PK_PHE3) && (mob4.templateId != 166 || getMyChar().cTypePk != PK_PHE3) && (mob4.templateId != 202 || mob4.status != 8 || mob4.isPaint()) && (!GameScr.isUseitemAuto || mob4.levelBoss != 3) && mob4.templateId != 202 && (!GameScr.isUseitemAuto || mob4.levelBoss != 3) && mob4.templateId != 202 && num2 <= mob4.x && mob4.x <= num3 && cmy <= mob4.y && mob4.y <= num4 && mob4.status != 0 && mob4.status != 1 && (mobFocus == null || num40 < array[0]))
+				if ((mob4.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob4.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob4.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob4.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob4.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob4.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob4.templateId != 96 || getMyChar().cTypePk != PK_PHE3) && (mob4.templateId != 99 || getMyChar().cTypePk != PK_PHE3) && (mob4.templateId != 166 || getMyChar().cTypePk != PK_PHE3) && (mob4.templateId != 202 || mob4.status != 8 || mob4.isPaint()) && (!GameScr.isUseitemAuto || mob4.levelBoss != 3) && mob4.templateId != 202 && (!GameScr.isUseitemAuto || mob4.levelBoss != 3) && mob4.templateId != 202 && num2 <= mob4.x && mob4.x <= num3 && cmy <= mob4.y && mob4.y <= num4 && mob4.hp > 0 && mob4.status != 0 && mob4.status != 1 && (mobFocus == null || num40 < array[0]))
 				{
 					mobFocus = mob4;
 					array[0] = num40;
@@ -818,7 +818,7 @@ public partial class Char
 				Mob mob = (Mob)GameScr.vMob.elementAt(l);
 				if (GameScr.cfgPriorityPlayer && !GameScr.cfgPriorityBoss) continue;
 				if (GameScr.cfgPriorityBoss && !mob.isBoss && mob.levelBoss != 3) continue;
-				if ((mob.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob.templateId != 202 || mob.status != 8 || mob.isPaint()) && mob.status != 1 && mob.status != 0 && num3 <= mob.x && mob.x <= num4 && num5 <= mob.y && mob.y <= num6)
+				if ((mob.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob.templateId != 202 || mob.status != 8 || mob.isPaint()) && mob.hp > 0 && mob.status != 1 && mob.status != 0 && num3 <= mob.x && mob.x <= num4 && num5 <= mob.y && mob.y <= num6)
 				{
 					focus.addElement(mob);
 					if (mobFocus != null && mob.Equals(mobFocus))
@@ -908,7 +908,7 @@ public partial class Char
 			Mob mob2 = (Mob)GameScr.vMob.elementAt(num7);
 			if (GameScr.cfgPriorityPlayer && !GameScr.cfgPriorityBoss) continue;
 			if (GameScr.cfgPriorityBoss && !mob2.isBoss && mob2.levelBoss != 3) continue;
-			if ((mob2.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob2.templateId != 202 || mob2.status != 8 || mob2.isPaint()) && mob2.status != 1 && mob2.status != 0 && num3 <= mob2.x && mob2.x <= num4 && num5 <= mob2.y && mob2.y <= num6)
+			if ((mob2.templateId != 97 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 96 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 98 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 167 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 99 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 166 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 200 || getMyChar().cTypePk != PK_PHE1) && (mob2.templateId != 199 || getMyChar().cTypePk != PK_PHE2) && (mob2.templateId != 198 || getMyChar().cTypePk != PK_PHE3) && (mob2.templateId != 202 || mob2.status != 8 || mob2.isPaint()) && mob2.hp > 0 && mob2.status != 1 && mob2.status != 0 && num3 <= mob2.x && mob2.x <= num4 && num5 <= mob2.y && mob2.y <= num6)
 			{
 				focus.addElement(mob2);
 				if (mobFocus != null && mob2.Equals(mobFocus))

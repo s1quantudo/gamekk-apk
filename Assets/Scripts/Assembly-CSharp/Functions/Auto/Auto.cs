@@ -510,7 +510,7 @@ namespace Functions.Auto
                     return;
                 }
             }
-            if (GameScr.HoiSinhLuong && isDie(Char.getMyChar()) && Char.getMyChar().luong > 0)
+            if (GameScr.HoiSinhLuong && isDie(Char.getMyChar()) && Char.getMyChar().luong >= GameScr.ResolveReviveLuongCost())
             {
                 Service.gI().wakeUpFromDead();
                 isHoiSinh = false;

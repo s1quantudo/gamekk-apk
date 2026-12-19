@@ -1042,7 +1042,7 @@ public partial class GameScr
 				}
 			}
 			num = 3;
-			if (Char.getMyChar().mobFocus != null)
+			if (Char.getMyChar().mobFocus != null && Char.getMyChar().mobFocus.hp > 0 && Char.getMyChar().mobFocus.status != 0 && Char.getMyChar().mobFocus.status != 1)
 			{
 				num = 4;
 				MobTemplate template = Char.getMyChar().mobFocus.getTemplate();

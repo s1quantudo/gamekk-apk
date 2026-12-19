@@ -30,7 +30,7 @@ public partial class Char
 		{
 			return;
 		}
-		if (skillPaint != null && mobFocus != null && mobFocus.status == 0)
+		if (skillPaint != null && mobFocus != null && (mobFocus.status == 0 || mobFocus.status == 1 || mobFocus.hp <= 0))
 		{
 			if (!me)
 			{
@@ -513,7 +513,7 @@ public partial class Char
 							}
 						}
 					}
-					else if (mobFocus != null && mobFocus.status != 1 && mobFocus.status != 0)
+					else if (mobFocus != null && mobFocus.hp > 0 && mobFocus.status != 1 && mobFocus.status != 0)
 					{
 						GameCanvas.debug("Sk6", 0);
 						myVector.addElement(mobFocus);
@@ -524,7 +524,7 @@ public partial class Char
 								break;
 							}
 							Mob mob2 = (Mob)GameScr.vMob.elementAt(k);
-							if (mob2.status != 1 && mob2.status != 0 && !mob2.Equals(mobFocus) && mobFocus.x - 100 <= mob2.x && mob2.x <= mobFocus.x + 100 && mobFocus.y - 50 <= mob2.y && mob2.y <= mobFocus.y + 50)
+							if (mob2.hp > 0 && mob2.status != 1 && mob2.status != 0 && !mob2.Equals(mobFocus) && mobFocus.x - 100 <= mob2.x && mob2.x <= mobFocus.x + 100 && mobFocus.y - 50 <= mob2.y && mob2.y <= mobFocus.y + 50)
 							{
 								myVector.addElement(mob2);
 							}

@@ -441,4 +441,5 @@ public partial class GameScr
     public static ref long TimeAk => ref _S.TimeAk;
     public static ref object objKhu => ref _S.objKhu;
     public static ref bool isLockKhu => ref _S.isLockKhu;
+    public static ref int serverReviveLuongCost => ref _S.serverReviveLuongCost;
 }

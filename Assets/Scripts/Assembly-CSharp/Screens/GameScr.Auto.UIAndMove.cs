@@ -174,8 +174,10 @@ public partial class GameScr
 
             bool WithinPrimaryRange(Mob mob)
             {
-                // Preserve the original AK primary-target range, rather than expanding it.
-                return IsCurrentLiveMob(mob) && global::System.Math.Abs((long)mob.x - actor.cx) < skill.dx * 1.5;
+                // Preserve the original AK primary-target X range and guard vertical distance to prevent firing across floors.
+                return IsCurrentLiveMob(mob)
+                    && global::System.Math.Abs((long)mob.x - actor.cx) < skill.dx * 1.5
+                    && global::System.Math.Abs((long)mob.y - actor.cy) <= skill.dy + 120;
             }
 
             if (!WithinPrimaryRange(focus)) return false;
@@ -322,7 +324,7 @@ public partial class GameScr
         long manualAge = mSystem.currentTimeMillis() - lastSkillUse;
         if (lastSkillUse > 0 && manualAge >= 0 && manualAge < minimumDelay) return;
         {
-            if (me.mobFocus != null && me.mobFocus.hp > 0 && me.mobFocus.status != 0 && me.mobFocus.status != 1 && (double)Math.abs(me.mobFocus.x - me.cx) < (double)myskill.dx * 1.5)
+            if (me.mobFocus != null && me.mobFocus.hp > 0 && me.mobFocus.status != 0 && me.mobFocus.status != 1 && global::System.Object.ReferenceEquals(Mob.get_Mob(me.mobFocus.mobId), me.mobFocus) && (double)Math.abs(me.mobFocus.x - me.cx) < (double)myskill.dx * 1.5 && Math.abs(me.mobFocus.y - me.cy) <= myskill.dy + 120)
             {
                 RememberAkAttack(now, minimumDelay);
                 bool attackQueued = TryTuDanhQuai();
@@ -1004,7 +1006,7 @@ public partial class GameScr
 			if (i != index && fardistandsX[i] < rangeSearch && fardistandsY[i] < rangeSearch && Char.getMyChar().mobFocus == null)
 			{
 				Mob mob = (Mob)vMob.elementAt(i);
-				if (mob.status != 0 && mob.status != 1 && ((!mob.isBoss && mob.levelBoss != 3) || cfgPriorityBoss))
+				if (mob.hp > 0 && mob.status != 0 && mob.status != 1 && ((!mob.isBoss && mob.levelBoss != 3) || cfgPriorityBoss))
 				{
 					ServerEffect.addServerEffect(141, Char.getMyChar().cx, Char.getMyChar().cy, 2);
 					Char.getMyChar().cx = mob.xFirst;

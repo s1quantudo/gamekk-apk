@@ -602,7 +602,7 @@ public partial class Controller
 				sbyte status = msg.reader().readByte();
 				sbyte levelBoss = msg.reader().readByte();
 				bool isBos = msg.reader().readBoolean();
-				Mob mob = new Mob(mobId, isDisable, isDontMove, isFire, isIce, isWind, templateId, sys, hp, level, maxhp, pointx, pointy, status, levelBoss, isBos, true);
+				Mob mob = new Mob(mobId, isDisable, isDontMove, isFire, isIce, isWind, templateId, sys, hp, level, maxhp, pointx, pointy, status, levelBoss, isBos, templateId != 81);
 				if (Mob.arrMobTemplate[mob.templateId].type != 0)
 				{
 					if (b % 3 == 0)
@@ -614,6 +614,18 @@ public partial class Controller
 						mob.dir = 1;
 					}
 					mob.x += 10 - b % 20;
+				}
+				for (int existingIdx = GameScr.vMob.size() - 1; existingIdx >= 0; existingIdx--)
+				{
+					Mob existingMob = GameScr.vMob.elementAt(existingIdx) as Mob;
+					if (existingMob != null && existingMob.mobId == mobId)
+					{
+						if (Char.getMyChar() != null && Char.getMyChar().mobFocus == existingMob)
+						{
+							Char.getMyChar().mobFocus = null;
+						}
+						GameScr.vMob.removeElementAt(existingIdx);
+					}
 				}
 				GameScr.vMob.addElement(mob);
 			}

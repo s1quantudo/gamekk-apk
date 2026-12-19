@@ -318,8 +318,12 @@ public partial class GameScr
 				InfoMe.addInfo(mResources.WEAPON_FAIL);
 				return false;
 			}
-			if (Char.getMyChar().mobFocus.status == 1 || Char.getMyChar().mobFocus.status == 0 || Char.getMyChar().myskill.template.type == 4)
+			if (Char.getMyChar().mobFocus.hp <= 0 || Char.getMyChar().mobFocus.status == 1 || Char.getMyChar().mobFocus.status == 0 || !global::System.Object.ReferenceEquals(Mob.get_Mob(Char.getMyChar().mobFocus.mobId), Char.getMyChar().mobFocus) || Char.getMyChar().myskill.template.type == 4)
 			{
+				if (Char.getMyChar().myskill.template.type != 4)
+				{
+					Char.getMyChar().mobFocus = null;
+				}
 				return false;
 			}
 			if (!checkSkillValid())

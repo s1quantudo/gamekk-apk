@@ -128,6 +128,7 @@ public partial class GameScr
 		vNpc.removeAllElements();
 		vBuNhin.removeAllElements();
 		Char.getMyChar().vMovePoints.removeAllElements();
+		serverReviveLuongCost = -1;
 	}
 
 	public void readPart()

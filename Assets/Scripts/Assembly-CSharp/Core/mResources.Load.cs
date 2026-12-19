@@ -570,7 +570,7 @@ public partial class mResources
 			};
 			ZONE_HERE = "Bạn đang ở khu vực này";
 			DES_TASK = new string[4] { "Hãy đi tìm ", " ở ", " để nhận nhiệm vụ.", "Bạn đã hoàn thành hết nhiệm vụ phiên bản này, vui lòng chờ cho đến khi ra phiên bản tiếp theo." };
-			DIES = new string[4] { "Kiệt sức", "Đứng nhìn", "Quay về", "Hồi sinh tại chỗ (1 lượng)" };
+			DIES = new string[4] { "Kiệt sức", "Đứng nhìn", "Quay về", "Hồi sinh tại chỗ (5 lượng)" };
 			TASK_INPUT_CLASS = "Sau khi gia nhập vào lớp học, thì có thể nhận nhiệm vụ từ hiệu trưởng";
 			CREATE_TEAM = "Tạo nhóm";
 			OUT_TEAM = "Rời nhóm";
