@@ -25,7 +25,7 @@ public partial class TileMap
 	private static bool _staticCacheValid;
 	private static int _cacheTabId = -1;
 	private static short _cacheMapId = -1;
-	private static sbyte _cacheTileId = -1;
+	private static int _cacheTileId = -1;
 	private static int _cacheZoom = -1;
 	private static int _cacheTotalTileLoad = -1;
 	private static int _cacheTmw;
