@@ -40,7 +40,10 @@ public static class GkkQuadBatcher
     // Frame viewport state
     private static bool _frameActive;
     private static bool _isSubViewport;
-    private static Rect _glViewportRect;
+    private static float _screenW;
+    private static float _screenH;
+    private static float _vpX;
+    private static float _vpY;
     private static float _vpW;
     private static float _vpH;
 
@@ -190,20 +193,25 @@ public static class GkkQuadBatcher
             return;
         }
 
+        _screenW = Screen.width;
+        _screenH = Screen.height;
         _isSubViewport = isSubViewport;
         if (isSubViewport)
         {
+            _vpX = vpRect.x;
+            _vpY = vpRect.y;
             _vpW = vpRect.width;
             _vpH = vpRect.height;
-            _glViewportRect = new Rect(vpRect.x, Screen.height - (vpRect.y + vpRect.height), vpRect.width, vpRect.height);
         }
         else
         {
-            _vpW = Screen.width;
-            _vpH = Screen.height;
+            _vpX = 0f;
+            _vpY = 0f;
+            _vpW = _screenW;
+            _vpH = _screenH;
         }
 
-        _frameActive = (_vpW > 0f && _vpH > 0f);
+        _frameActive = (_screenW > 0f && _screenH > 0f && _vpW > 0f && _vpH > 0f);
     }
 
     public static void EndFrame()
@@ -257,11 +265,7 @@ public static class GkkQuadBatcher
         if (mat == null) return;
 
         GL.PushMatrix();
-        if (_isSubViewport)
-        {
-            GL.Viewport(_glViewportRect);
-        }
-        GL.LoadPixelMatrix(0f, _vpW, _vpH, 0f);
+        GL.LoadPixelMatrix(0f, _screenW, _screenH, 0f);
         mat.SetPass(0);
         GL.Begin(GL.TRIANGLES);
 
@@ -297,7 +301,58 @@ public static class GkkQuadBatcher
         float ubr, float vbr, float ubl, float vbl,
         Color32 color)
     {
-        if (mat == null || color.a == 0) return;
+        if (mat == null || color.a == 0 || x1 <= x0 || y1 <= y0) return;
+
+        // Màn dọc J2ME: cắt clip thuần CPU theo khung sub-viewport [0.._vpW, 0.._vpH] rồi tịnh tiến
+        // sang tọa độ pixel toàn màn hình (+_vpX, +_vpY). Không gọi GL.Viewport() trong OnGUI vì
+        // GL.PopMatrix() không khôi phục GL.Viewport và làm lệch/nén các lệnh GUI.DrawTexture/GUI.Label sau đó.
+        if (_isSubViewport)
+        {
+            float ix0 = (x0 > 0f) ? x0 : 0f;
+            float iy0 = (y0 > 0f) ? y0 : 0f;
+            float ix1 = (x1 < _vpW) ? x1 : _vpW;
+            float iy1 = (y1 < _vpH) ? y1 : _vpH;
+            if (ix1 <= ix0 || iy1 <= iy0) return;
+
+            if (ix0 != x0 || iy0 != y0 || ix1 != x1 || iy1 != y1)
+            {
+                float invW = 1f / (x1 - x0);
+                float invH = 1f / (y1 - y0);
+                float fx0 = (ix0 - x0) * invW;
+                float fx1 = (ix1 - x0) * invW;
+                float fy0 = (iy0 - y0) * invH;
+                float fy1 = (iy1 - y0) * invH;
+
+                float topU0 = utl + (utr - utl) * fx0;
+                float topV0 = vtl + (vtr - vtl) * fx0;
+                float topU1 = utl + (utr - utl) * fx1;
+                float topV1 = vtl + (vtr - vtl) * fx1;
+
+                float botU0 = ubl + (ubr - ubl) * fx0;
+                float botV0 = vbl + (vbr - vbl) * fx0;
+                float botU1 = ubl + (ubr - ubl) * fx1;
+                float botV1 = vbl + (vbr - vbl) * fx1;
+
+                utl = topU0 + (botU0 - topU0) * fy0;
+                vtl = topV0 + (botV0 - topV0) * fy0;
+                utr = topU1 + (botU1 - topU1) * fy0;
+                vtr = topV1 + (botV1 - topV1) * fy0;
+                ubr = topU1 + (botU1 - topU1) * fy1;
+                vbr = topV1 + (botV1 - topV1) * fy1;
+                ubl = topU0 + (botU0 - topU0) * fy1;
+                vbl = topV0 + (botV0 - topV0) * fy1;
+
+                x0 = ix0;
+                y0 = iy0;
+                x1 = ix1;
+                y1 = iy1;
+            }
+
+            x0 += _vpX;
+            x1 += _vpX;
+            y0 += _vpY;
+            y1 += _vpY;
+        }
 
         if (_count > 0 && !ReferenceEquals(_currentMat, mat))
         {
