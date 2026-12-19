@@ -404,6 +404,16 @@ public static class GkkDamageFont
             _uvRect.Set(u0, v0, uSpan, vSpan);
         }
 
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushRectUV(
+                tex,
+                _drawRect.x, _drawRect.y, _drawRect.width, _drawRect.height,
+                _uvRect.x, _uvRect.y, _uvRect.x + _uvRect.width, _uvRect.y + _uvRect.height,
+                tint);
+            return;
+        }
+
         Color prev = GUI.color;
         GUI.color = tint;
         GUI.DrawTextureWithTexCoords(_drawRect, tex, _uvRect, true);

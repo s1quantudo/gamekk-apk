@@ -1,0 +1,570 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Bộ gom batch GPU immediate-mode cho lõi vẽ 2D mGraphics / GkkDamageFont / mFont.
+/// Gom liên tiếp các hình chữ nhật, sprite, số sát thương và ký tự chữ dùng chung Material/Texture
+/// thành 1 lệnh vẽ GL.Begin(GL.TRIANGLES) duy nhất, giữ nguyên 100% thứ tự lớp vẽ (Painter's Order),
+/// cắt clip thuần CPU (kể cả UV xoay 90 độ của font atlas) và hỗ trợ đầy đủ màn dọc J2ME.
+/// </summary>
+public static class GkkQuadBatcher
+{
+    private const int MAX_QUADS = 1024;
+    private const int MAX_MAT_CACHE = 512;
+
+    private struct Quad
+    {
+        public float X0, Y0, X1, Y1;
+        public float UTL, VTL, UTR, VTR, UBR, VBR, UBL, VBL;
+        public Color32 Color;
+    }
+
+    private struct MatEntry
+    {
+        public Texture Tex;
+        public Material Mat;
+    }
+
+    private static readonly Quad[] _quads = new Quad[MAX_QUADS];
+    private static int _count;
+    private static Material _currentMat;
+
+    private static bool _initAttempted;
+    private static bool _supported;
+    private static Shader _uiShader;
+    private static Material _whiteMat;
+    private static readonly Dictionary<int, MatEntry> _texMats = new Dictionary<int, MatEntry>(128);
+    private static readonly List<int> _evictKeys = new List<int>(64);
+
+    // Frame viewport state
+    private static bool _frameActive;
+    private static bool _isSubViewport;
+    private static Rect _glViewportRect;
+    private static float _vpW;
+    private static float _vpH;
+
+    // Dynamic TTF glyph tracking (ngăn stale UV khi Unity mở rộng font atlas giữa frame)
+    private static bool _fontCallbackHooked;
+    private static readonly HashSet<ulong> _bakedGlyphs = new HashSet<ulong>(512);
+    private static CharacterInfo[] _glyphBuf = new CharacterInfo[256];
+
+    public static bool IsActive => _frameActive && _supported;
+
+    private static bool EnsureInitialized()
+    {
+        if (_initAttempted) return _supported;
+        _initAttempted = true;
+
+        _uiShader = Shader.Find("UI/Default");
+        if (_uiShader == null)
+        {
+            _uiShader = Shader.Find("Sprites/Default");
+        }
+        if (_uiShader == null)
+        {
+            _supported = false;
+            return false;
+        }
+
+        _whiteMat = CreateSpriteMaterial(Texture2D.whiteTexture);
+        _supported = (_whiteMat != null);
+
+        if (_supported && !_fontCallbackHooked)
+        {
+            Font.textureRebuilt += OnFontTextureRebuilt;
+            _fontCallbackHooked = true;
+        }
+        return _supported;
+    }
+
+    private static Material CreateSpriteMaterial(Texture tex)
+    {
+        if (_uiShader == null || tex == null) return null;
+        Material m = new Material(_uiShader);
+        m.hideFlags = HideFlags.HideAndDontSave;
+        m.mainTexture = tex;
+        m.SetColor("_Color", Color.white);
+        if (m.HasProperty("_TextureSampleAdd"))
+        {
+            m.SetVector("_TextureSampleAdd", Vector4.zero);
+        }
+        if (m.HasProperty("_StencilComp"))
+        {
+            m.SetInt("_StencilComp", 8); // CompareFunction.Always
+        }
+        if (m.HasProperty("_ColorMask"))
+        {
+            m.SetInt("_ColorMask", 15); // RGBA
+        }
+        if (m.HasProperty("unity_GUIZTestMode"))
+        {
+            m.SetInt("unity_GUIZTestMode", 8); // CompareFunction.Always
+        }
+        return m;
+    }
+
+    private static Material GetMaterialForTexture(Texture tex)
+    {
+        if (tex == null) return null;
+        if (ReferenceEquals(tex, Texture2D.whiteTexture))
+        {
+            return _whiteMat;
+        }
+
+        int id = tex.GetInstanceID();
+        if (_texMats.TryGetValue(id, out MatEntry entry))
+        {
+            if (entry.Mat != null && ReferenceEquals(entry.Tex, tex))
+            {
+                return entry.Mat;
+            }
+            if (entry.Mat != null)
+            {
+                UnityEngine.Object.Destroy(entry.Mat);
+            }
+            _texMats.Remove(id);
+        }
+
+        if (_texMats.Count >= MAX_MAT_CACHE)
+        {
+            PruneMaterialCache();
+        }
+
+        Material mat = CreateSpriteMaterial(tex);
+        if (mat != null)
+        {
+            _texMats[id] = new MatEntry { Tex = tex, Mat = mat };
+        }
+        return mat;
+    }
+
+    private static void PruneMaterialCache()
+    {
+        // Flush trước khi dọn Material để không xóa Material đang nằm trong batch
+        Flush();
+        _evictKeys.Clear();
+        foreach (var kv in _texMats)
+        {
+            if (kv.Value.Tex == null || kv.Value.Mat == null)
+            {
+                _evictKeys.Add(kv.Key);
+            }
+        }
+        for (int i = 0; i < _evictKeys.Count; i++)
+        {
+            int k = _evictKeys[i];
+            if (_texMats.TryGetValue(k, out MatEntry e) && e.Mat != null)
+            {
+                UnityEngine.Object.Destroy(e.Mat);
+            }
+            _texMats.Remove(k);
+        }
+
+        if (_texMats.Count >= MAX_MAT_CACHE)
+        {
+            foreach (var kv in _texMats)
+            {
+                if (kv.Value.Mat != null)
+                {
+                    UnityEngine.Object.Destroy(kv.Value.Mat);
+                }
+            }
+            _texMats.Clear();
+        }
+    }
+
+    private static void OnFontTextureRebuilt(Font rebuiltFont)
+    {
+        // Xóa cache ký tự đã bake để frame/chuỗi sau tự RequestCharactersInTexture lại an toàn
+        _bakedGlyphs.Clear();
+    }
+
+    public static void BeginFrame(bool isSubViewport, Rect vpRect)
+    {
+        _count = 0;
+        _currentMat = null;
+        if (Event.current == null || Event.current.type != EventType.Repaint || !EnsureInitialized())
+        {
+            _frameActive = false;
+            return;
+        }
+
+        _isSubViewport = isSubViewport;
+        if (isSubViewport)
+        {
+            _vpW = vpRect.width;
+            _vpH = vpRect.height;
+            _glViewportRect = new Rect(vpRect.x, Screen.height - (vpRect.y + vpRect.height), vpRect.width, vpRect.height);
+        }
+        else
+        {
+            _vpW = Screen.width;
+            _vpH = Screen.height;
+        }
+
+        _frameActive = (_vpW > 0f && _vpH > 0f);
+    }
+
+    public static void EndFrame()
+    {
+        Flush();
+        _frameActive = false;
+    }
+
+    public static void ReleaseAll()
+    {
+        _count = 0;
+        _currentMat = null;
+        _frameActive = false;
+        _bakedGlyphs.Clear();
+
+        if (_fontCallbackHooked)
+        {
+            Font.textureRebuilt -= OnFontTextureRebuilt;
+            _fontCallbackHooked = false;
+        }
+
+        if (_whiteMat != null)
+        {
+            UnityEngine.Object.Destroy(_whiteMat);
+            _whiteMat = null;
+        }
+        foreach (var kv in _texMats)
+        {
+            if (kv.Value.Mat != null)
+            {
+                UnityEngine.Object.Destroy(kv.Value.Mat);
+            }
+        }
+        _texMats.Clear();
+        _initAttempted = false;
+        _supported = false;
+    }
+
+    public static void Flush()
+    {
+        int count = _count;
+        if (count <= 0)
+        {
+            _currentMat = null;
+            return;
+        }
+
+        Material mat = _currentMat;
+        _count = 0;
+        _currentMat = null;
+        if (mat == null) return;
+
+        GL.PushMatrix();
+        if (_isSubViewport)
+        {
+            GL.Viewport(_glViewportRect);
+        }
+        GL.LoadPixelMatrix(0f, _vpW, _vpH, 0f);
+        mat.SetPass(0);
+        GL.Begin(GL.TRIANGLES);
+
+        Color32 lastCol = default(Color32);
+        for (int i = 0; i < count; i++)
+        {
+            ref Quad q = ref _quads[i];
+            if (i == 0 || q.Color.r != lastCol.r || q.Color.g != lastCol.g || q.Color.b != lastCol.b || q.Color.a != lastCol.a)
+            {
+                lastCol = q.Color;
+                GL.Color(lastCol);
+            }
+
+            // Tam giác 1: TL -> TR -> BR
+            GL.TexCoord2(q.UTL, q.VTL); GL.Vertex3(q.X0, q.Y0, 0f);
+            GL.TexCoord2(q.UTR, q.VTR); GL.Vertex3(q.X1, q.Y0, 0f);
+            GL.TexCoord2(q.UBR, q.VBR); GL.Vertex3(q.X1, q.Y1, 0f);
+
+            // Tam giác 2: TL -> BR -> BL
+            GL.TexCoord2(q.UTL, q.VTL); GL.Vertex3(q.X0, q.Y0, 0f);
+            GL.TexCoord2(q.UBR, q.VBR); GL.Vertex3(q.X1, q.Y1, 0f);
+            GL.TexCoord2(q.UBL, q.VBL); GL.Vertex3(q.X0, q.Y1, 0f);
+        }
+
+        GL.End();
+        GL.PopMatrix();
+    }
+
+    private static void PushRawQuad(
+        Material mat,
+        float x0, float y0, float x1, float y1,
+        float utl, float vtl, float utr, float vtr,
+        float ubr, float vbr, float ubl, float vbl,
+        Color32 color)
+    {
+        if (mat == null || color.a == 0) return;
+
+        if (_count > 0 && !ReferenceEquals(_currentMat, mat))
+        {
+            Flush();
+        }
+        _currentMat = mat;
+
+        ref Quad q = ref _quads[_count++];
+        q.X0 = x0;
+        q.Y0 = y0;
+        q.X1 = x1;
+        q.Y1 = y1;
+        q.UTL = utl; q.VTL = vtl;
+        q.UTR = utr; q.VTR = vtr;
+        q.UBR = ubr; q.VBR = vbr;
+        q.UBL = ubl; q.VBL = vbl;
+        q.Color = color;
+
+        if (_count >= MAX_QUADS)
+        {
+            Flush();
+        }
+    }
+
+    public static void PushWhiteRect(float x, float y, float w, float h, Color color)
+    {
+        if (!_frameActive || !_supported || w <= 0f || h <= 0f) return;
+        Color32 c32 = color;
+        if (c32.a == 0) return;
+        PushRawQuad(_whiteMat, x, y, x + w, y + h, 0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f, c32);
+    }
+
+    public static void PushRectUV(
+        Texture tex,
+        float x, float y, float w, float h,
+        float uLeft, float vBottom, float uRight, float vTop,
+        Color color)
+    {
+        if (!_frameActive || !_supported || tex == null || w <= 0f || h <= 0f) return;
+        Color32 c32 = color;
+        if (c32.a == 0) return;
+        Material mat = GetMaterialForTexture(tex);
+        if (mat == null) return;
+        PushRawQuad(mat, x, y, x + w, y + h, uLeft, vTop, uRight, vTop, uRight, vBottom, uLeft, vBottom, c32);
+    }
+
+    public static void PushRectUV(
+        Texture tex,
+        float x, float y, float w, float h,
+        float uLeft, float vBottom, float uRight, float vTop,
+        Color32 c32)
+    {
+        if (!_frameActive || !_supported || tex == null || w <= 0f || h <= 0f || c32.a == 0) return;
+        Material mat = GetMaterialForTexture(tex);
+        if (mat == null) return;
+        PushRawQuad(mat, x, y, x + w, y + h, uLeft, vTop, uRight, vTop, uRight, vBottom, uLeft, vBottom, c32);
+    }
+
+    private static void PushClipped4UV(
+        Material mat,
+        float x0, float y0, float x1, float y1,
+        Vector2 uvTL, Vector2 uvTR, Vector2 uvBR, Vector2 uvBL,
+        Color32 color,
+        bool hasClip, float cx0, float cy0, float cx1, float cy1)
+    {
+        if (!hasClip)
+        {
+            PushRawQuad(mat, x0, y0, x1, y1, uvTL.x, uvTL.y, uvTR.x, uvTR.y, uvBR.x, uvBR.y, uvBL.x, uvBL.y, color);
+            return;
+        }
+
+        float ix0 = (x0 > cx0) ? x0 : cx0;
+        float iy0 = (y0 > cy0) ? y0 : cy0;
+        float ix1 = (x1 < cx1) ? x1 : cx1;
+        float iy1 = (y1 < cy1) ? y1 : cy1;
+        if (ix1 <= ix0 || iy1 <= iy0) return;
+
+        if (ix0 == x0 && iy0 == y0 && ix1 == x1 && iy1 == y1)
+        {
+            PushRawQuad(mat, x0, y0, x1, y1, uvTL.x, uvTL.y, uvTR.x, uvTR.y, uvBR.x, uvBR.y, uvBL.x, uvBL.y, color);
+            return;
+        }
+
+        // Nội suy song tuyến (bilinear) cho 4 góc UV — chính xác cả khi glyph trong dynamic font atlas bị xoay 90 độ
+        float invW = 1f / (x1 - x0);
+        float invH = 1f / (y1 - y0);
+        float fx0 = (ix0 - x0) * invW;
+        float fx1 = (ix1 - x0) * invW;
+        float fy0 = (iy0 - y0) * invH;
+        float fy1 = (iy1 - y0) * invH;
+
+        Vector2 top0 = Vector2.LerpUnclamped(uvTL, uvTR, fx0);
+        Vector2 top1 = Vector2.LerpUnclamped(uvTL, uvTR, fx1);
+        Vector2 bot0 = Vector2.LerpUnclamped(uvBL, uvBR, fx0);
+        Vector2 bot1 = Vector2.LerpUnclamped(uvBL, uvBR, fx1);
+
+        Vector2 cTL = Vector2.LerpUnclamped(top0, bot0, fy0);
+        Vector2 cTR = Vector2.LerpUnclamped(top1, bot1, fy0);
+        Vector2 cBR = Vector2.LerpUnclamped(top1, bot1, fy1);
+        Vector2 cBL = Vector2.LerpUnclamped(top0, bot0, fy1);
+
+        PushRawQuad(mat, ix0, iy0, ix1, iy1, cTL.x, cTL.y, cTR.x, cTR.y, cBR.x, cBR.y, cBL.x, cBL.y, color);
+    }
+
+    /// <summary>
+    /// Vẽ chuỗi chữ đơn dòng trực tiếp bằng glyph atlas của Unity Font (gộp vào GkkQuadBatcher).
+    /// Trả về false nếu gặp ký tự xuống dòng, thẻ rich-text hoặc ký tự ngoài font (tự fallback sang GUI.Label).
+    /// </summary>
+    public static bool TryDrawString(
+        Font font, string st, int reqSize, Color color,
+        float rectX, float rectY, float rectW, int align,
+        bool isVCenter, float boxH, float padLeft, float padRight, float padTop,
+        bool hasClip, float cx0, float cy0, float cx1, float cy1)
+    {
+        if (!_frameActive || !_supported || font == null || string.IsNullOrEmpty(st))
+        {
+            return false;
+        }
+
+        int len = st.Length;
+        // Bỏ qua chuỗi nhiều dòng, tab hoặc có khả năng chứa rich-text (<color=...>) -> fallback GUI.Label
+        for (int i = 0; i < len; i++)
+        {
+            char c = st[i];
+            if (c == '\n' || c == '\r' || c == '\t' || c == '<')
+            {
+                return false;
+            }
+        }
+
+        Material fontMat = font.material;
+        if (fontMat == null)
+        {
+            return false;
+        }
+
+        if (len > _glyphBuf.Length)
+        {
+            int newSize = _glyphBuf.Length;
+            while (newSize < len) newSize *= 2;
+            _glyphBuf = new CharacterInfo[newSize];
+        }
+
+        bool isDynamic = font.dynamic;
+        int querySize = isDynamic ? ((reqSize > 0) ? reqSize : font.fontSize) : 0;
+
+        if (isDynamic)
+        {
+            ulong keyPrefix = ((ulong)(uint)font.GetInstanceID() << 32) | ((ulong)(uint)(querySize & 0xFFFF) << 16);
+            bool needRequest = false;
+            for (int i = 0; i < len; i++)
+            {
+                if (!_bakedGlyphs.Contains(keyPrefix | st[i]))
+                {
+                    needRequest = true;
+                    break;
+                }
+            }
+            if (needRequest)
+            {
+                // Flush trước khi RequestCharactersInTexture phòng trường hợp Unity mở rộng/tái tạo texture atlas
+                Flush();
+                font.RequestCharactersInTexture(st, querySize, FontStyle.Normal);
+                if (_bakedGlyphs.Count > 8192)
+                {
+                    _bakedGlyphs.Clear();
+                }
+                for (int i = 0; i < len; i++)
+                {
+                    _bakedGlyphs.Add(keyPrefix | st[i]);
+                }
+            }
+        }
+
+        int totalAdvance = 0;
+        for (int i = 0; i < len; i++)
+        {
+            if (!font.GetCharacterInfo(st[i], out _glyphBuf[i], querySize, FontStyle.Normal))
+            {
+                // Ký tự không có trong font (VD: emoji, ký tự đặc biệt cần OS fallback font) -> fallback GUI.Label
+                return false;
+            }
+            totalAdvance += _glyphBuf[i].advance;
+        }
+
+        float scale = (isDynamic && querySize > 0 && font.fontSize > 0)
+            ? ((float)querySize / (float)font.fontSize)
+            : 1f;
+        float scaledAscent = font.ascent * scale;
+        float scaledLineH = font.lineHeight * scale;
+        if (scaledAscent <= 0f)
+        {
+            scaledAscent = ((querySize > 0) ? querySize : font.fontSize) * 0.85f;
+        }
+        if (scaledLineH <= 0f)
+        {
+            scaledLineH = scaledAscent * 1.2f;
+        }
+
+        float baselineY;
+        float penX;
+        if (isVCenter)
+        {
+            float lineTopY = rectY + (boxH - scaledLineH) * 0.5f;
+            baselineY = Mathf.Round(lineTopY + scaledAscent);
+            switch (align)
+            {
+                case 0:
+                    penX = rectX;
+                    break;
+                case 1:
+                    penX = rectX + rectW - totalAdvance;
+                    break;
+                default:
+                    penX = rectX + (rectW - totalAdvance) * 0.5f;
+                    break;
+            }
+        }
+        else
+        {
+            baselineY = Mathf.Round(rectY + padTop + scaledAscent);
+            switch (align)
+            {
+                case 0:
+                    penX = rectX + padLeft;
+                    break;
+                case 1:
+                    penX = rectX + rectW - padRight - totalAdvance;
+                    break;
+                default:
+                    penX = rectX + padLeft + (rectW - padLeft - padRight - totalAdvance) * 0.5f;
+                    break;
+            }
+        }
+        penX = Mathf.Round(penX);
+
+        // Bỏ nhanh toàn bộ chuỗi nếu nằm hoàn toàn ngoài vùng clip
+        if (hasClip)
+        {
+            if (penX + totalAdvance + 4f <= cx0
+                || penX - 4f >= cx1
+                || baselineY + scaledLineH <= cy0
+                || baselineY - scaledAscent - 4f >= cy1)
+            {
+                return true;
+            }
+        }
+
+        Color32 c32 = color;
+        if (c32.a == 0) return true;
+
+        for (int i = 0; i < len; i++)
+        {
+            ref CharacterInfo ci = ref _glyphBuf[i];
+            if (ci.maxX > ci.minX && ci.maxY > ci.minY)
+            {
+                float gx0 = penX + ci.minX;
+                float gx1 = penX + ci.maxX;
+                float gy0 = baselineY - ci.maxY;
+                float gy1 = baselineY - ci.minY;
+                PushClipped4UV(
+                    fontMat, gx0, gy0, gx1, gy1,
+                    ci.uvTopLeft, ci.uvTopRight, ci.uvBottomRight, ci.uvBottomLeft,
+                    c32, hasClip, cx0, cy0, cx1, cy1);
+            }
+            penX += ci.advance;
+        }
+        return true;
+    }
+}

@@ -31,7 +31,9 @@ public static partial class X6Manager
                             new Rect(0f, 0f, Screen.width, J2meKeypadOverlay.GameViewportTopPx),
                             Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, Color.black, Vector4.zero, 0f);
                     }
-                    GUI.BeginGroup(J2meKeypadOverlay.GameViewportRect);
+                    Rect vpRect = J2meKeypadOverlay.GameViewportRect;
+                    GUI.BeginGroup(vpRect);
+                    GkkQuadBatcher.BeginFrame(true, vpRect);
                     try
                     {
                         Main.canvas.paint(Main.g);
@@ -39,13 +41,22 @@ public static partial class X6Manager
                     }
                     finally
                     {
+                        GkkQuadBatcher.EndFrame();
                         GUI.EndGroup();
                     }
                 }
                 else
                 {
-                    Main.canvas.paint(Main.g);
-                    Main.g.reset();
+                    GkkQuadBatcher.BeginFrame(false, default(Rect));
+                    try
+                    {
+                        Main.canvas.paint(Main.g);
+                        Main.g.reset();
+                    }
+                    finally
+                    {
+                        GkkQuadBatcher.EndFrame();
+                    }
                 }
             }
         }

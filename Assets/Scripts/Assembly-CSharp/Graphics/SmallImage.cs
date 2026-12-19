@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class SmallImage
@@ -10,11 +11,13 @@ public class SmallImage
         public int[][] smallImg;
         public SmallImage instance;
         public mHashtable imgNew;
+        public Dictionary<int, MyImage> imgNewById;
     }
 
     private static void _InitTabState(__TabState s)
     {
         s.imgNew = new mHashtable();
+        s.imgNewById = new Dictionary<int, MyImage>(128);
     }
 
     private static __TabState _S
@@ -37,6 +40,29 @@ public class SmallImage
 
 	public static Image[] imgbig;
     public static ref mHashtable imgNew => ref _S.imgNew;
+    private static Dictionary<int, MyImage> imgNewById => _S.imgNewById;
+
+    private static MyImage GetImgNewFast(int id)
+    {
+        Dictionary<int, MyImage> dict = imgNewById;
+        if (dict.TryGetValue(id, out MyImage cached))
+        {
+            return cached;
+        }
+        object raw = imgNew.get(id.ToString());
+        if (raw is MyImage existing)
+        {
+            dict[id] = existing;
+            return existing;
+        }
+        return null;
+    }
+
+    private static void PutImgNewFast(int id, MyImage myImage)
+    {
+        imgNewById[id] = myImage;
+        imgNew.put(id.ToString(), myImage);
+    }
 
 	public static Image imgEmpty = null;
 
@@ -72,7 +98,8 @@ public class SmallImage
 	{
 		string path = "/x" + mGraphics.zoomLevel + "/Small" + id;
 		MyImage myImage = new MyImage();
-		imgNew.put(id + string.Empty, myImage);
+		myImage.idImage = id;
+		PutImgNewFast(id, myImage);
 		myImage.img = GameCanvas.loadImage(path);
 		if (myImage != null)
 		{
@@ -83,21 +110,29 @@ public class SmallImage
 
 	public static void checkTimeUseImg()
 	{
+		long now = mSystem.currentTimeMillis();
 		IDictionaryEnumerator enumerator = imgNew.GetEnumerator();
-		MyVector myVector = new MyVector();
+		MyVector myVector = null;
 		while (enumerator.MoveNext())
 		{
-			string text = enumerator.Key.ToString();
-			MyImage myImage = (MyImage)imgNew.get(text);
-			if (mSystem.currentTimeMillis() - myImage.timeUse > 180000)
+			if (enumerator.Value is MyImage myImage && now - myImage.timeUse > 180000)
 			{
-				myVector.addElement(text);
+				if (myVector == null) myVector = new MyVector();
+				myVector.addElement(enumerator.Key.ToString());
 			}
 		}
-		for (int i = 0; i < myVector.size(); i++)
+		if (myVector != null)
 		{
-			string k = (string)myVector.elementAt(i);
-			imgNew.remove(k);
+			Dictionary<int, MyImage> dict = imgNewById;
+			for (int i = 0; i < myVector.size(); i++)
+			{
+				string k = (string)myVector.elementAt(i);
+				imgNew.remove(k);
+				if (int.TryParse(k, out int parsedId))
+				{
+					dict.Remove(parsedId);
+				}
+			}
 		}
 	}
 
@@ -164,12 +199,12 @@ public class SmallImage
 
 	public static void reciveImage(int id, sbyte[] data)
 	{
-		MyImage myImage = (MyImage)imgNew.get(id + string.Empty);
+		MyImage myImage = GetImgNewFast(id);
 		if (myImage == null)
 		{
 			myImage = new MyImage();
 			myImage.idImage = id;
-			imgNew.put(id + string.Empty, myImage);
+			PutImgNewFast(id, myImage);
 		}
 		else
 		{
@@ -178,7 +213,7 @@ public class SmallImage
 		myImage.img = Controller.createImage(data);
 		if (GameMidlet.CLIENT_TYPE != 1)
 		{
-			RMS.saveRMSImage(id + string.Empty, data);
+			RMS.saveRMSImage(id.ToString(), data);
 		}
 	}
 
@@ -188,16 +223,16 @@ public class SmallImage
 		{
 			if (id >= smallImg.Length || smallImg[id][1] >= imgbig[smallImg[id][0]].getWidth() || smallImg[id][3] >= imgbig[smallImg[id][0]].getWidth() || smallImg[id][2] >= imgbig[smallImg[id][0]].getHeight() || smallImg[id][4] >= imgbig[smallImg[id][0]].getHeight())
 			{
-				MyImage myImage = (MyImage)imgNew.get(id + string.Empty);
+				MyImage myImage = GetImgNewFast(id);
 				if (myImage == null || myImage.Equals(imgEmpty))
 				{
 					myImage = new MyImage();
 					myImage.idImage = id;
-					imgNew.put(myImage.idImage + string.Empty, myImage);
+					PutImgNewFast(myImage.idImage, myImage);
 					myImage.img = checkloadImageres(id);
 					if (myImage.img == null)
 					{
-						myImage.img = Controller.createImage(RMS.loadRMS(id + string.Empty));
+						myImage.img = Controller.createImage(RMS.loadRMS(id.ToString()));
 					}
 					if (myImage.img == null)
 					{
@@ -236,16 +271,16 @@ public class SmallImage
 			}
 			if (id >= smallImg.Length || smallImg[id][1] >= imgbig[smallImg[id][0]].getWidth() || smallImg[id][3] >= imgbig[smallImg[id][0]].getWidth() || smallImg[id][2] >= imgbig[smallImg[id][0]].getHeight() || smallImg[id][4] >= imgbig[smallImg[id][0]].getHeight())
 			{
-				MyImage myImage = (MyImage)imgNew.get(id + string.Empty);
+				MyImage myImage = GetImgNewFast(id);
 				if (myImage == null)
 				{
 					myImage = new MyImage();
 					myImage.idImage = id;
-					imgNew.put(myImage.idImage + string.Empty, myImage);
+					PutImgNewFast(myImage.idImage, myImage);
 					myImage.img = checkloadImageres(id);
 					if (myImage.img == null)
 					{
-						myImage.img = Controller.createImage(RMS.loadRMS(id + string.Empty));
+						myImage.img = Controller.createImage(RMS.loadRMS(id.ToString()));
 						if (myImage.img == null)
 						{
 							myImage.timerequest = mSystem.currentTimeMillis();
@@ -298,16 +333,16 @@ public class SmallImage
 			}
 			if (id >= smallImg.Length || smallImg[id][1] >= imgbig[smallImg[id][0]].getWidth() || smallImg[id][3] >= imgbig[smallImg[id][0]].getWidth() || smallImg[id][2] >= imgbig[smallImg[id][0]].getHeight() || smallImg[id][4] >= imgbig[smallImg[id][0]].getHeight())
 			{
-				MyImage myImage = (MyImage)imgNew.get(id + string.Empty);
+				MyImage myImage = GetImgNewFast(id);
 				if (myImage == null)
 				{
 					myImage = new MyImage();
 					myImage.idImage = id;
-					imgNew.put(myImage.idImage + string.Empty, myImage);
+					PutImgNewFast(myImage.idImage, myImage);
 					myImage.img = checkloadImageres(id);
 					if (myImage.img == null)
 					{
-						myImage.img = Controller.createImage(RMS.loadRMS(id + string.Empty));
+						myImage.img = Controller.createImage(RMS.loadRMS(id.ToString()));
 						if (myImage.img == null)
 						{
 							myImage.timerequest = mSystem.currentTimeMillis();

@@ -648,8 +648,7 @@ public class mFont
 			_vcenterStyleDefaultSize = _vcenterStyle.fontSize;
 		}
 		_vcenterStyle.font = myFont;
-		_vcenterStyle.fontSize = (customSize > 0f) ? getDynamicSize() : _vcenterStyleDefaultSize;
-		_vcenterStyle.normal.textColor = textColor;
+		int reqSize = (customSize > 0f) ? getDynamicSize() : _vcenterStyleDefaultSize;
 		int boxW = 400;
 		int bx = x;
 		switch (align)
@@ -667,6 +666,13 @@ public class mFont
 			_vcenterStyle.alignment = TextAnchor.MiddleCenter;
 			break;
 		}
+		int z = (mGraphics.zoomLevel > 0) ? mGraphics.zoomLevel : 1;
+		if (g.tryDrawBatchedText(myFont, st, reqSize, textColor, bx, boxY, boxW * z, align, true, boxH * z, 0f, 0f, 0f))
+		{
+			return;
+		}
+		_vcenterStyle.fontSize = reqSize;
+		_vcenterStyle.normal.textColor = textColor;
 		g.drawStringBox(st, bx, boxY, boxW, boxH, _vcenterStyle);
 	}
 
@@ -1083,7 +1089,7 @@ public class mFont
 			_drawStyleDefaultSize = _drawStyle.fontSize;
 		}
 		_drawStyle.font = myFont;
-		_drawStyle.fontSize = (customSize > 0f) ? getDynamicSize() : _drawStyleDefaultSize;
+		int reqSize = (customSize > 0f) ? getDynamicSize() : _drawStyleDefaultSize;
 		float num = 0f;
 		float num2 = 0f;
 		switch (align)
@@ -1105,6 +1111,12 @@ public class mFont
 			_drawStyle.alignment = TextAnchor.UpperCenter;
 			break;
 		}
+		if (g.tryDrawBatchedText(myFont, st, reqSize, color1, num, num2, ScaleGUI.WIDTH, align, false, 0f,
+			_drawStyle.padding.left, _drawStyle.padding.right, _drawStyle.padding.top))
+		{
+			return;
+		}
+		_drawStyle.fontSize = reqSize;
 		_drawStyle.normal.textColor = color1;
 		if (!g.isClipActive())
 		{

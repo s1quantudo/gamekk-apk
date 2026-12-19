@@ -772,6 +772,7 @@ public partial class GameScr
 		float rx = cx * z + tx - sz * 0.5f;
 		float ry = cy * z + ty - sz * 0.5f;
 
+		GkkQuadBatcher.Flush();
 		GUI.DrawTexture(new Rect(rx, ry + Mathf.Max(0.8f, 0.35f * z), sz, sz), tex, ScaleMode.StretchToFill, true, 0f,
 			new Color(0f, 0f, 0f, 0.45f), Vector4.zero, 0f);
 		GUI.DrawTexture(new Rect(rx, ry, sz, sz), tex, ScaleMode.StretchToFill, true, 0f,

@@ -84,11 +84,12 @@ public partial class Char
 		{
 			return null;
 		}
-		DataSkillEff dataSkillEff = (DataSkillEff)ALL_PART_EFF.get(id + string.Empty);
-		if (dataSkillEff == null)
+		var fast = ALL_PART_EFF_FAST;
+		if (!fast.TryGetValue(id, out DataSkillEff dataSkillEff) || dataSkillEff == null)
 		{
 			dataSkillEff = new DataSkillEff(id, ishorse);
-			ALL_PART_EFF.put(id + string.Empty, dataSkillEff);
+			fast[id] = dataSkillEff;
+			ALL_PART_EFF.put(id.ToString(), dataSkillEff);
 			dataSkillEff.timeRemove = (int)(mSystem.currentTimeMillis() / 1000);
 		}
 		else
@@ -100,20 +101,29 @@ public partial class Char
 
 	public static void SetRemove()
 	{
-		IDictionaryEnumerator enumerator = ALL_PART_EFF.GetEnumerator();
-		MyVector myVector = new MyVector();
-		while (enumerator.MoveNext())
+		long nowSec = mSystem.currentTimeMillis() / 1000;
+		var fast = ALL_PART_EFF_FAST;
+		if (fast.Count == 0)
 		{
-			string text = enumerator.Key.ToString();
-			DataSkillEff dataSkillEff = (DataSkillEff)ALL_PART_EFF.get(text);
-			if (mSystem.currentTimeMillis() / 1000 - dataSkillEff.timeRemove > 60)
+			return;
+		}
+		System.Collections.Generic.List<short> expired = null;
+		foreach (var kv in fast)
+		{
+			DataSkillEff eff = kv.Value;
+			if (eff == null || nowSec - eff.timeRemove > 60)
 			{
-				myVector.addElement(text);
+				if (expired == null) expired = new System.Collections.Generic.List<short>(4);
+				expired.Add(kv.Key);
 			}
-			for (int i = 0; i < myVector.size(); i++)
+		}
+		if (expired != null)
+		{
+			for (int i = 0; i < expired.Count; i++)
 			{
-				string k = (string)myVector.elementAt(i);
-				ALL_PART_EFF.remove(k);
+				short k = expired[i];
+				fast.Remove(k);
+				ALL_PART_EFF.remove(k.ToString());
 			}
 		}
 	}

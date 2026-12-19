@@ -905,6 +905,7 @@ public class Main : MonoBehaviour
         GameCanvas.bRun = false;
         X6Manager.CloseAll();
         TileMap.ReleaseStaticTileCache();
+        GkkQuadBatcher.ReleaseAll();
         GkkAssetPackManager.DisposeAll();
         Application.Quit();
     }

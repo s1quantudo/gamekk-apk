@@ -60,6 +60,8 @@ public class mGraphics
     private Vector2 pivot           = Vector2.zero;
     private Matrix4x4 matrixBackup;
 
+    private static readonly Color32 ColorWhite32 = new Color32(255, 255, 255, 255);
+
     private int currentBGColor = -1;
 
     // ─────────────────────────────────────────────
@@ -253,6 +255,12 @@ public class mGraphics
             x = ix; y = iy; w = ix2 - ix; h = iy2 - iy;
         }
 
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushWhiteRect(x, y, w, h, new Color(r, g, b, a));
+            return;
+        }
+
         _drawRect.Set(x, y, w, h);
         GUI.DrawTexture(_drawRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(r, g, b, a), Vector4.zero, 0f);
     }
@@ -276,6 +284,12 @@ public class mGraphics
             int iy2 = (y + h < cy + clipH) ? (y + h) : (cy + clipH);
             if (ix2 <= ix || iy2 <= iy) return;
             x = ix; y = iy; w = ix2 - ix; h = iy2 - iy;
+        }
+
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushWhiteRect(x, y, w, h, new Color(r, g, b, a));
+            return;
         }
 
         _drawRect.Set(x, y, w, h);
@@ -306,6 +320,7 @@ public class mGraphics
 
         float rx = x * zoomLevel + (isTranslate ? translateX : 0);
         float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+        GkkQuadBatcher.Flush();
         int clipState = BeginClipSmart(rx, ry, rw, rh, out int cx, out int cy);
         if (clipState < 0) return;
 
@@ -325,6 +340,7 @@ public class mGraphics
 
         float rx = x * zoomLevel + (isTranslate ? translateX : 0);
         float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+        GkkQuadBatcher.Flush();
         int clipState = BeginClipSmart(rx, ry, rw, rh, out int cx, out int cy);
         if (clipState < 0) return;
 
@@ -343,6 +359,7 @@ public class mGraphics
 
         float rx = x * zoomLevel + (isTranslate ? translateX : 0);
         float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+        GkkQuadBatcher.Flush();
         int clipState = BeginClipSmart(rx, ry, rw, rh, out int cx, out int cy);
         if (clipState < 0) return;
 
@@ -363,6 +380,31 @@ public class mGraphics
 
         float rx = x * zoomLevel + (isTranslate ? translateX : 0);
         float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+
+        if (GkkQuadBatcher.IsActive)
+        {
+            if (isClip)
+            {
+                int cx = clipX + (isTranslate ? clipTX : 0);
+                int cy = clipY + (isTranslate ? clipTY : 0);
+                float ix = Mathf.Max(rx, cx);
+                float iy = Mathf.Max(ry, cy);
+                float ix2 = Mathf.Min(rx + rw, cx + clipW);
+                float iy2 = Mathf.Min(ry + rh, cy + clipH);
+                if (ix2 <= ix || iy2 <= iy) return;
+                float u0 = (ix - rx) / rw;
+                float u1 = (ix2 - rx) / rw;
+                float vTop = 1f - (iy - ry) / rh;
+                float vBot = 1f - (iy2 - ry) / rh;
+                GkkQuadBatcher.PushRectUV(tex, ix, iy, ix2 - ix, iy2 - iy, u0, vBot, u1, vTop, tint);
+            }
+            else
+            {
+                GkkQuadBatcher.PushRectUV(tex, rx, ry, rw, rh, 0f, 0f, 1f, 1f, tint);
+            }
+            return;
+        }
+
         int clipState = BeginClipSmart(rx, ry, rw, rh, out int gcx, out int gcy);
         if (clipState < 0) return;
 
@@ -409,6 +451,11 @@ public class mGraphics
             float cvBottom = v0 + (1f - fvTop1) * vSpan;
             float cvSpan = (fvTop1 - fvTop0) * vSpan;
 
+            if (GkkQuadBatcher.IsActive)
+            {
+                GkkQuadBatcher.PushRectUV(tex, ix, iy, ix2 - ix, iy2 - iy, cu0, cvBottom, cu0 + cuSpan, cvBottom + cvSpan, tint);
+                return;
+            }
             _drawRect.Set(ix, iy, ix2 - ix, iy2 - iy);
             _uvRect.Set(cu0, cvBottom, cuSpan, cvSpan);
             Color prev = GUI.color;
@@ -418,6 +465,11 @@ public class mGraphics
         }
         else
         {
+            if (GkkQuadBatcher.IsActive)
+            {
+                GkkQuadBatcher.PushRectUV(tex, rx, ry, rw, rh, u0, v0, u0 + uSpan, v0 + vSpan, tint);
+                return;
+            }
             _drawRect.Set(rx, ry, rw, rh);
             _uvRect.Set(u0, v0, uSpan, vSpan);
             Color prev = GUI.color;
@@ -454,9 +506,16 @@ public class mGraphics
             float vTop = (iy - ry) / tilePxH;
             float vSpan = (iy2 - iy) / tilePxH;
             float vShift = Mathf.Ceil(vTop + vSpan);
+            float vBot = vShift - (vTop + vSpan);
+
+            if (GkkQuadBatcher.IsActive)
+            {
+                GkkQuadBatcher.PushRectUV(tex, ix, iy, ix2 - ix, iy2 - iy, u0, vBot, u0 + uSpan, vBot + vSpan, tint);
+                return;
+            }
 
             _drawRect.Set(ix, iy, ix2 - ix, iy2 - iy);
-            _uvRect.Set(u0, vShift - (vTop + vSpan), uSpan, vSpan);
+            _uvRect.Set(u0, vBot, uSpan, vSpan);
             Color prev = GUI.color;
             GUI.color = tint;
             GUI.DrawTextureWithTexCoords(_drawRect, tex, _uvRect, true);
@@ -467,9 +526,16 @@ public class mGraphics
             float uSpan = rw / tilePxW;
             float vSpan = rh / tilePxH;
             float vShift = Mathf.Ceil(vSpan);
+            float vBot = vShift - vSpan;
+
+            if (GkkQuadBatcher.IsActive)
+            {
+                GkkQuadBatcher.PushRectUV(tex, rx, ry, rw, rh, 0f, vBot, uSpan, vBot + vSpan, tint);
+                return;
+            }
 
             _drawRect.Set(rx, ry, rw, rh);
-            _uvRect.Set(0f, vShift - vSpan, uSpan, vSpan);
+            _uvRect.Set(0f, vBot, uSpan, vSpan);
             Color prev = GUI.color;
             GUI.color = tint;
             GUI.DrawTextureWithTexCoords(_drawRect, tex, _uvRect, true);
@@ -497,6 +563,7 @@ public class mGraphics
         }
 
         // Đường chéo: vẫn cần rotate
+        GkkQuadBatcher.Flush();
         x1 = x1 * zoomLevel + (isTranslate ? translateX : 0);
         y1 = y1 * zoomLevel + (isTranslate ? translateY : 0);
         x2 = x2 * zoomLevel + (isTranslate ? translateX : 0);
@@ -520,9 +587,34 @@ public class mGraphics
     // ─────────────────────────────────────────────
     // drawString
     // ─────────────────────────────────────────────
+    public bool tryDrawBatchedText(
+        Font font, string st, int reqSize, Color color,
+        float logicalRectX, float logicalRectY, float pixelRectW, int align,
+        bool isVCenter, float pixelBoxH, float padLeft, float padRight, float padTop)
+    {
+        if (!GkkQuadBatcher.IsActive) return false;
+        int z = zoomLevel;
+        float rx = logicalRectX * z + (isTranslate ? translateX : 0);
+        float ry = logicalRectY * z + (isTranslate ? translateY : 0);
+        if (isClip)
+        {
+            float cx0 = clipX + (isTranslate ? clipTX : 0);
+            float cy0 = clipY + (isTranslate ? clipTY : 0);
+            return GkkQuadBatcher.TryDrawString(
+                font, st, reqSize, color, rx, ry, pixelRectW, align,
+                isVCenter, pixelBoxH, padLeft, padRight, padTop,
+                true, cx0, cy0, cx0 + clipW, cy0 + clipH);
+        }
+        return GkkQuadBatcher.TryDrawString(
+            font, st, reqSize, color, rx, ry, pixelRectW, align,
+            isVCenter, pixelBoxH, padLeft, padRight, padTop,
+            false, 0f, 0f, 0f, 0f);
+    }
+
     public void drawStringSmart(string s, int x, int y, int boxLeft, int boxW, int boxH, GUIStyle style)
     {
         if (string.IsNullOrEmpty(s)) return;
+        GkkQuadBatcher.Flush();
         int z = zoomLevel;
         int tx = isTranslate ? translateX : 0;
         int ty = isTranslate ? translateY : 0;
@@ -560,6 +652,7 @@ public class mGraphics
     public void drawString(string s, int x, int y, GUIStyle style)
     {
         if (string.IsNullOrEmpty(s)) return;
+        GkkQuadBatcher.Flush();
         x = x * zoomLevel + (isTranslate ? translateX : 0);
         y = y * zoomLevel + (isTranslate ? translateY : 0);
 
@@ -590,6 +683,7 @@ public class mGraphics
     public void drawString(string s, int x, int y, GUIStyle style, int w)
     {
         if (string.IsNullOrEmpty(s)) return;
+        GkkQuadBatcher.Flush();
         x = x * zoomLevel + (isTranslate ? translateX : 0);
         y = y * zoomLevel + (isTranslate ? translateY : 0);
 
@@ -608,6 +702,7 @@ public class mGraphics
     public void drawStringBox(string s, int boxX, int boxY, int boxW, int boxH, GUIStyle style)
     {
         if (string.IsNullOrEmpty(s)) return;
+        GkkQuadBatcher.Flush();
         float rx = boxX * zoomLevel + (isTranslate ? translateX : 0);
         float ry = boxY * zoomLevel + (isTranslate ? translateY : 0);
         float rw = boxW * zoomLevel;
@@ -721,6 +816,26 @@ public class mGraphics
 
         bool needRotate = transform == TRANS_ROT90 || transform == TRANS_ROT270
                        || transform == TRANS_MIRROR_ROT270 || transform == TRANS_MIRROR_ROT90;
+
+        float texW = image.texture.width;
+        float texH = image.texture.height;
+
+        if (!needRotate && GkkQuadBatcher.IsActive)
+        {
+            float u0 = (x0 + srcOffX) / texW;
+            float v0 = (texH - h - y0 - srcOffY) / texH;
+            float u1 = u0 + (float)w / texW;
+            float v1 = v0 + (float)h / texH;
+            float uL = (flipX < 0f) ? u1 : u0;
+            float uR = (flipX < 0f) ? u0 : u1;
+            float vB = (flipY < 0f) ? v1 : v0;
+            float vT = (flipY < 0f) ? v0 : v1;
+            GkkQuadBatcher.PushRectUV(image.texture, x, y, dw, dh, uL, vB, uR, vT, ColorWhite32);
+            return;
+        }
+
+        GkkQuadBatcher.Flush();
+
         if (needRotate)
         {
             matrixBackup      = GUI.matrix;
@@ -736,9 +851,6 @@ public class mGraphics
                 case TRANS_MIRROR_ROT90:     GUIUtility.RotateAroundPivot(270f, pivot); fOffY = dh; flipY = -1f; break;
             }
         }
-
-        float texW = image.texture.width;
-        float texH = image.texture.height;
 
         _uvRect.Set(
             (x0 + srcOffX) / texW,
@@ -796,12 +908,18 @@ public class mGraphics
         float texH = tex.height;
         if (texW <= 0f || texH <= 0f) return;
 
-        _uvRect.Set(
-            (srcPxX + srcOffX) / texW,
-            (texH - h - srcPxY - srcOffY) / texH,
-            (float)w / texW,
-            (float)h / texH);
+        float u0 = (srcPxX + srcOffX) / texW;
+        float v0 = (texH - h - srcPxY - srcOffY) / texH;
+        float uW = (float)w / texW;
+        float vH = (float)h / texH;
 
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushRectUV(tex, x, y, dw, dh, u0, v0, u0 + uW, v0 + vH, ColorWhite32);
+            return;
+        }
+
+        _uvRect.Set(u0, v0, uW, vH);
         _drawRect.Set(x, y, dw, dh);
         Graphics.DrawTexture(_drawRect, tex, _uvRect, 0, 0, 0, 0);
     }
@@ -816,6 +934,14 @@ public class mGraphics
         w *= zoomLevel; h *= zoomLevel;
         int tx = isTranslate ? translateX : 0;
         int ty = isTranslate ? translateY : 0;
+
+        if (!isClip && transform == 0 && GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushRectUV(image.texture, x + tx, y + ty, w, h, 0f, 0f, 1f, 1f, ColorWhite32);
+            return;
+        }
+
+        GkkQuadBatcher.Flush();
         float fw = (transform != 0) ? -w : w;
 
         if (isClip)
@@ -838,6 +964,11 @@ public class mGraphics
     public void drawImageSimple(Image image, int x, int y)
     {
         if (image == null) return;
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushRectUV(image.texture, x * zoomLevel, y * zoomLevel, image.w, image.h, 0f, 0f, 1f, 1f, ColorWhite32);
+            return;
+        }
         _drawRect.Set(x * zoomLevel, y * zoomLevel, image.w, image.h);
         Graphics.DrawTexture(_drawRect, image.texture);
     }

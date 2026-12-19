@@ -43,6 +43,7 @@ public partial class Char : MainObject
         public sbyte[] locate;
         public short delaySendmove;
         public mHashtable ALL_PART_EFF;
+        public System.Collections.Generic.Dictionary<short, DataSkillEff> ALL_PART_EFF_FAST;
         public mFont[] color_font_name;
         public bool isManualFocus;
         public Image imgNo;
@@ -286,6 +287,7 @@ public partial class Char : MainObject
 	};
         s.delaySendmove = 250;
         s.ALL_PART_EFF = new mHashtable();
+        s.ALL_PART_EFF_FAST = new System.Collections.Generic.Dictionary<short, DataSkillEff>(64);
         s.color_font_name = new mFont[4]
 	{
 		mFont.tahoma_7_white,
@@ -844,6 +846,7 @@ public partial class Char : MainObject
 
 	public sbyte isInjure;
     public static ref mHashtable ALL_PART_EFF => ref _S.ALL_PART_EFF;
+    private static System.Collections.Generic.Dictionary<short, DataSkillEff> ALL_PART_EFF_FAST => _S.ALL_PART_EFF_FAST;
 
 	private int heightCharName;
 

@@ -785,6 +785,7 @@ public static partial class TinNhan
             float thick = Mathf.Max(2f, 2.0f * z);
             float rad = thick * 0.5f;
             Color plusCol = new Color(1f, 0.96f, 0.80f, 1f);
+            GkkQuadBatcher.Flush();
             GUI.DrawTexture(new Rect(fcx - armLen * 0.5f, fcy - thick * 0.5f, armLen, thick),
                 Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, plusCol, Vector4.zero, rad);
             GUI.DrawTexture(new Rect(fcx - thick * 0.5f, fcy - armLen * 0.5f, thick, armLen),
