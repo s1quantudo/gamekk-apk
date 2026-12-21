@@ -31,8 +31,8 @@ namespace Functions.Auto
                 Hoisinh(isWait: true);
                 return;
             }
-            if (Actions.reMap && !TileMap.isHD(TileMap.mapID) && !TileMap.isHD(mapID) &&
-                (TileMap.mapID != mapID || TileMap.zoneID != zoneID))
+            if ((Actions.reMap || isGroup) && !TileMap.isHD(TileMap.mapID) && !TileMap.isHD(mapID) &&
+                (TileMap.mapID != mapID || (zoneID >= 0 && TileMap.zoneID != zoneID)))
             {
                 Go(mapID, zoneID);
                 return;
@@ -45,11 +45,12 @@ namespace Functions.Auto
 
         public override string ToString()
         {
+            string prefix = isGroup ? (isTaThuGroup ? "[Nhóm TT] " : "[Nhóm] ") : "";
             if (templateId == -1)
             {
-                return "Tàn sát + HS lượng: " + (GameScr.HoiSinhLuong ? "Bật" : "Tắt");
+                return prefix + "Tàn sát + HS lượng: " + (GameScr.HoiSinhLuong ? "Bật" : "Tắt");
             }
-            return "Tàn sát: " + Mob.MobName(templateId) + " + HS lượng: " + (GameScr.HoiSinhLuong ? "Bật" : "Tắt");
+            return prefix + "Tàn sát: " + Mob.MobName(templateId) + " + HS lượng: " + (GameScr.HoiSinhLuong ? "Bật" : "Tắt");
         }
 
         public void update(int temlpateId, int mobId = -1)

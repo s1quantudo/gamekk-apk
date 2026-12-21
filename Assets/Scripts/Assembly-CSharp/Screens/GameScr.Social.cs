@@ -203,7 +203,16 @@ public partial class GameScr
 
 	private static bool tryAutoAcceptPartyRequest(Party request)
 	{
-		if (!isAutoAcceptPartyRequest || request == null || !isMyPartyLeader())
+		if (request == null || !isMyPartyLeader())
+		{
+			return false;
+		}
+		if (global::Functions.Auto.Handle.IsSavedMemberPartyRequest(request.name))
+		{
+			Service.gI().acceptPleaseParty(request.name);
+			return true;
+		}
+		if (!isAutoAcceptPartyRequest)
 		{
 			return false;
 		}

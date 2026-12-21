@@ -684,10 +684,10 @@ public partial class GameScr : mScreen, IChatable, IActionListener
 		isPaintAuctionBuy = false;
 		isPaintLucky_Draw = false;
 		isPaintGiaoDo = false;
-		coinGotngoc = new int[11]
+		coinGotngoc = new int[12]
 		{
-			0, 5000, 40000, 135000, 320000, 625000, 1080000, 1715000, 2560000, 3645000,
-			5000000
+			10000000, 10000000, 10000000, 10000000, 10000000, 10000000, 10000000, 10000000, 10000000, 10000000,
+			10000000, 10000000
 		};
 		typeViewInfo = 0;
 		typeActive = 0;

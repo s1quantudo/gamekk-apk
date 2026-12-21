@@ -268,6 +268,7 @@ public partial class Controller
 				{
 					ChatManager.isMessagePt = true;
 				}
+				global::Functions.Auto.Handle.OnPartyOrPrivateChat(whoChat, text14, true);
 				break;
 			}
 
@@ -356,6 +357,7 @@ public partial class Controller
 				{
 					ChatManager.gI().addWaitList(text10);
 				}
+				global::Functions.Auto.Handle.OnPartyOrPrivateChat(text10, text11, false);
 				break;
 			}
 			case -19:
@@ -571,7 +573,10 @@ public partial class Controller
 				GameCanvas.debug("SA4888888", 2);
 				int num68 = msg.reader().readInt();
 				string text12 = msg.reader().readUTF();
-				GameCanvas.startYesNoDlg(text12 + " " + mResources.INVITEPARTY, 8887, num68, 8888, num68);
+				if (!global::Functions.Auto.Handle.TryAutoAcceptSavedPartyInvite(num68, text12))
+				{
+					GameCanvas.startYesNoDlg(text12 + " " + mResources.INVITEPARTY, 8887, num68, 8888, num68);
+				}
 				break;
 			}
 			case 82:

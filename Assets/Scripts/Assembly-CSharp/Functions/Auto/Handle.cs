@@ -28,6 +28,13 @@ namespace Functions.Auto
         public AutoNVHN autoNVHN;
         public AutoTimBoss autoTimBoss;
         public AutoPKBoss autoPKBoss;
+        public AutoBuffGroup autoBuffGroup;
+        public bool partyConfigLoaded;
+        public long loadedPartyConfigVersion;
+        public string savedPartyLeader;
+        public System.Collections.Generic.List<string> savedPartyMembers;
+        public long lastPartyMaintainMs;
+        public System.Collections.Generic.Dictionary<string, long> partyInviteCooldowns;
         public int ccc;
         public int CharIDSave;
         public bool isHackGiay;
@@ -90,6 +97,13 @@ namespace Functions.Auto
             autoNVHN = new AutoNVHN();
             autoTimBoss = new AutoTimBoss();
             autoPKBoss = new AutoPKBoss();
+            autoBuffGroup = new AutoBuffGroup();
+            __ts.partyConfigLoaded = false;
+            __ts.loadedPartyConfigVersion = -1L;
+            __ts.savedPartyLeader = string.Empty;
+            __ts.savedPartyMembers = new System.Collections.Generic.List<string>();
+            __ts.lastPartyMaintainMs = 0L;
+            __ts.partyInviteCooldowns = new System.Collections.Generic.Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
             tanSat = new TanSat();
             __ts.s = new MyVector();
             for (int i = 0; i < arrItemDell.Length; ++i)
@@ -129,6 +143,7 @@ namespace Functions.Auto
     public static ref AutoNVHN autoNVHN => ref _S.autoNVHN;
     public static ref AutoTimBoss autoTimBoss => ref _S.autoTimBoss;
     public static ref AutoPKBoss autoPKBoss => ref _S.autoPKBoss;
+    public static ref AutoBuffGroup autoBuffGroup => ref _S.autoBuffGroup;
     public static ref int ccc => ref _S.ccc;
     public static ref int CharIDSave => ref _S.CharIDSave;
     public static ref bool isHackGiay => ref _S.isHackGiay;
@@ -212,6 +227,15 @@ namespace Functions.Auto
                     Paint("Mã VP: " + found.ToString());
                 }
                 return true;
+            }
+            if (rawLower.StartsWith("addn "))
+            {
+                string targetName = rawTrim.Substring(5).Trim();
+                if (targetName.Length > 0)
+                {
+                    AddSavedPartyMember(targetName);
+                    return true;
+                }
             }
             if (rawLower.StartsWith("pt "))
             {
@@ -510,6 +534,70 @@ namespace Functions.Auto
                 }
                 return true;
             }
+            if (text.Equals("tsn"))
+            {
+                if (!RequirePartyLeaderForCommand("tsn"))
+                {
+                    return true;
+                }
+                int tplId = -1;
+                if (hasNum && num > 0)
+                {
+                    for (int mIdx = 0; mIdx < GameScr.vMob.size(); mIdx++)
+                    {
+                        Mob m = GameScr.vMob.elementAt(mIdx) as Mob;
+                        if (m != null && m.level == num)
+                        {
+                            tplId = m.templateId;
+                            break;
+                        }
+                    }
+                    if (tplId < 0 && Mob.MobContain(num))
+                    {
+                        tplId = num;
+                    }
+                }
+                Paint(tplId >= 0 ? ("Tàn sát nhóm: " + Mob.MobName(tplId)) : "Tàn sát nhóm: all");
+                StartGroupTanSat(tplId, false, TileMap.mapID, TileMap.zoneID, true);
+                return true;
+            }
+            if (text.Equals("tsan"))
+            {
+                if (!RequirePartyLeaderForCommand("tsan"))
+                {
+                    return true;
+                }
+                Paint("Tàn sát nhóm: all");
+                StartGroupTanSat(-1, false, TileMap.mapID, TileMap.zoneID, true);
+                return true;
+            }
+            if (text.Equals("tsnx"))
+            {
+                if (!RequirePartyLeaderForCommand("tsnx"))
+                {
+                    return true;
+                }
+                int tplId = (hasNum && Mob.MobContain(num)) ? num : -1;
+                Paint(tplId >= 0 ? ("Tàn sát nhóm id " + tplId + ": " + Mob.MobName(tplId)) : "Tàn sát nhóm: all");
+                StartGroupTanSat(tplId, false, TileMap.mapID, TileMap.zoneID, true);
+                return true;
+            }
+            if (text.Equals("attn"))
+            {
+                if (!RequirePartyLeaderForCommand("attn"))
+                {
+                    return true;
+                }
+                Char myChar = Char.getMyChar();
+                TaskOrder ttTask = Char.FindTask(1);
+                int targetMap = (ttTask != null && ttTask.mapId > 0) ? ttTask.mapId : TileMap.mapID;
+                int targetMobTpl = (ttTask != null && ttTask.killId >= 0)
+                    ? ttTask.killId
+                    : ((myChar != null && myChar.mobFocus != null) ? myChar.mobFocus.templateId : -1);
+                Paint("Tà thú nhóm (Map " + targetMap + " K" + TileMap.zoneID + ")");
+                StartGroupTanSat(targetMobTpl, true, targetMap, TileMap.zoneID, true);
+                return true;
+            }
             if (text.Equals("anv"))
             {
                 Paint("Auto Nhiệm Vụ Hằng Ngày");
@@ -524,6 +612,7 @@ namespace Functions.Auto
             if (text.Equals("pkb"))
             {
                 PKBoss(-2);
+                SyncPartyPkBossStart(TileMap.mapID, -2);
                 return true;
             }
             if (text.Equals("pkk"))
@@ -532,10 +621,12 @@ namespace Functions.Auto
                 {
                     Paint("PK Boss khu " + num);
                     PKBoss(num);
+                    SyncPartyPkBossStart(TileMap.mapID, num);
                 }
                 else
                 {
                     PKBoss(-2);
+                    SyncPartyPkBossStart(TileMap.mapID, -2);
                 }
                 return true;
             }
@@ -547,11 +638,19 @@ namespace Functions.Auto
             }
             if (text.Equals("e") || text.Equals("pe"))
             {
+                bool shouldSyncStop = IsCurrentPartyLeader()
+                    && GameScr.vParty != null
+                    && GameScr.vParty.size() > 1
+                    && (text.Equals("pe") || (T != null && T.isGroup));
                 Paint("End Auto");
                 GameScr.isTudanh = false;
                 GameScr.auto = 0;
                 AutoLatHinh.Stop();
                 Abort();
+                if (shouldSyncStop)
+                {
+                    Service.gI().chatParty("pe", false, -1, -1);
+                }
                 return true;
             }
 
@@ -758,9 +857,46 @@ namespace Functions.Auto
             }
             if (text.Equals("buff"))
             {
-                Char.isABuff = !Char.isABuff;
-                GameScr.SaveAutoSettings();
-                Paint("Dùng chiêu hỗ trợ: " + (Char.isABuff ? "Bật" : "Tắt"));
+                Char myChar = Char.getMyChar();
+                if (myChar != null && myChar.nClass != null && myChar.nClass.classId == 6)
+                {
+                    StartBuffGroup(true, true, TileMap.mapID, TileMap.zoneID);
+                    Paint("Quạt nhóm: Buff + Hồi sinh");
+                }
+                else
+                {
+                    Char.isABuff = !Char.isABuff;
+                    GameScr.SaveAutoSettings();
+                    Paint("Dùng chiêu hỗ trợ: " + (Char.isABuff ? "Bật" : "Tắt"));
+                }
+                return true;
+            }
+            if (text.Equals("bux"))
+            {
+                Char myChar = Char.getMyChar();
+                if (myChar != null && myChar.nClass != null && myChar.nClass.classId == 6)
+                {
+                    StartBuffGroup(true, false, TileMap.mapID, TileMap.zoneID);
+                    Paint("Quạt nhóm: Chỉ Buff");
+                }
+                else
+                {
+                    Paint("Chỉ phái Quạt mới dùng được lệnh bux");
+                }
+                return true;
+            }
+            if (text.Equals("hsx"))
+            {
+                Char myChar = Char.getMyChar();
+                if (myChar != null && myChar.nClass != null && myChar.nClass.classId == 6)
+                {
+                    StartBuffGroup(false, true, TileMap.mapID, TileMap.zoneID);
+                    Paint("Quạt nhóm: Chỉ Hồi sinh");
+                }
+                else
+                {
+                    Paint("Chỉ phái Quạt mới dùng được lệnh hsx");
+                }
                 return true;
             }
             if (text.Equals("hp"))
@@ -1051,18 +1187,32 @@ namespace Functions.Auto
                 Paint("Không nhặt: " + (Char.isANoPick ? "Bật" : "Tắt"));
                 return true;
             }
-            if (text.Equals("pt"))
+            if (text.Equals("addn"))
             {
                 Char myChar = Char.getMyChar();
                 if (myChar != null && myChar.charFocus != null)
                 {
-                    Service.gI().addParty(myChar.charFocus.cName);
-                    Paint("Mời nhóm: " + myChar.charFocus.cName);
+                    AddSavedPartyMember(myChar.charFocus.cName);
                 }
                 else
                 {
-                    Paint("Chọn người chơi hoặc gõ: pt <tên>");
+                    Paint("Chọn người chơi hoặc gõ: addn <tên>");
                 }
+                return true;
+            }
+            if (text.Equals("sn"))
+            {
+                SaveCurrentPartyGroup();
+                return true;
+            }
+            if (text.Equals("cn"))
+            {
+                ClearSavedPartyGroup();
+                return true;
+            }
+            if (text.Equals("pt"))
+            {
+                SendPartyInviteOrPull();
                 return true;
             }
             if (text.Equals("opt"))
@@ -1202,7 +1352,7 @@ namespace Functions.Auto
             }
             if (text.Equals("cmd") || text.Equals("lenh"))
             {
-                InfoMe.addInfo("Lệnh: ts/tsa/tsx, tb, pkb, ak, anv, e, hsl, rm, z, bang/pbang, k<khu>, gm<map>, ruong, ta, sw, ld, dg <tên>, lb, cy, clv, lh<số>, h, info, attb", 80, mFont.tahoma_7_yellow);
+                InfoMe.addInfo("Lệnh: ts/tsa/tsx, addn/sn/cn/pt/opt, tsn/tsan/tsnx/attn, buff/bux/hsx, tb, pkb/pkk, ak, anv, e/pe, hsl, rm, z, bang/pbang, k<khu>, gm<map>, ruong, ta, sw, ld, dg <tên>, lb, cy, clv, lh<số>, h, info, attb", 80, mFont.tahoma_7_yellow);
                 Paint("Đã in danh sách lệnh nhanh (xem mục Hệ Thống)");
                 return true;
             }

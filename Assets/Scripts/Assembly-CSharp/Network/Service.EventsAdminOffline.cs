@@ -750,10 +750,25 @@ public partial class Service
 			message.writer().writeUTF(OfflineAutoScr.cfgLootItemIds ?? string.Empty);
 			if (OfflineAutoScr.serverSupportsV2)
 			{
-				message.writer().writeByte(2);
-				message.writer().writeShort(2);
-				message.writer().writeByte(0);
-				message.writer().writeByte(0);
+				int[] farmZones;
+				if (OfflineAutoScr.TryGetValidatedFarmZonesForSend(out farmZones))
+				{
+					message.writer().writeByte(2);
+					message.writer().writeShort((short)(farmZones.Length + 2));
+					message.writer().writeByte(1);
+					message.writer().writeByte((sbyte)farmZones.Length);
+					for (int i = 0; i < farmZones.Length; i++)
+					{
+						message.writer().writeByte((sbyte)farmZones[i]);
+					}
+				}
+				else
+				{
+					message.writer().writeByte(2);
+					message.writer().writeShort(2);
+					message.writer().writeByte(0);
+					message.writer().writeByte(0);
+				}
 			}
 			session.sendMessage(message);
 		}

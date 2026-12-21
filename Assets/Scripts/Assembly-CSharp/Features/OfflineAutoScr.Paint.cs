@@ -68,6 +68,8 @@ public partial class OfflineAutoScr
 				if (!_canStartHere) { GameCanvas.startOKDlg(string.IsNullOrEmpty(_mapErrorMsg) ? "Không thể Treo OFF tại bản đồ này." : _mapErrorMsg); return; }
 				if (!cfgHitNormal && !cfgHitElite && !cfgHitChief && !cfgHitTaThu && !cfgHitBoss) { GameCanvas.startOKDlg("Vui lòng tích chọn ít nhất 1 loại quái để đánh."); return; }
 				if (_linhKhiRemainSec <= 0 && _freeRemainSec <= 0 && _paidRemainSec <= 0) { GameCanvas.startOKDlg("Bạn đã hết thời gian Treo OFF! Hãy bấm 'Mua thêm giờ' (10.000 Lượng/giờ)."); return; }
+				string zoneStartErr;
+				if (!ValidateFarmZonesBeforeStart(out zoneStartErr)) { GameCanvas.startOKDlg(zoneStartErr); return; }
 				SaveRms();
 				GameCanvas.startYesNoDlg(
 					"Bạn chắc chứ!!!\nBắt đầu Treo OFF tại bản đồ này? Game sẽ thoát về màn hình đăng nhập.",
@@ -172,7 +174,33 @@ public partial class OfflineAutoScr
 			}
 			break;
 		}
-		case 10:
+		case 9:
+		{
+			ClearPointer();
+			if (!serverSupportsV2)
+			{
+				GameCanvas.startOKDlg("Máy chủ hiện chưa hỗ trợ chọn khu Treo OFF.");
+				break;
+			}
+			if (!_mapCanChangeZone)
+			{
+				GameCanvas.startOKDlg("Bản đồ này không cho phép chuyển khu.");
+				break;
+			}
+			int zBtnX = rx - 74;
+			if (tx >= zBtnX - 2)
+			{
+				GameCanvas.inputDlg.show(BuildZoneHelpPrompt(), new Command(mResources.OK, _listener, CMD_INPUT_FARM_ZONES_OK, null), TField.INPUT_TYPE_ANY);
+				GameCanvas.inputDlg.tfInput.setText(cfgFarmZones ?? string.Empty);
+			}
+			else
+			{
+				cfgUseFarmZones = !cfgUseFarmZones;
+				SaveRms();
+			}
+			break;
+		}
+		case 11:
 		{
 			int mobBtnX = rx - 52;
 			ClearPointer();
@@ -188,38 +216,38 @@ public partial class OfflineAutoScr
 			}
 			break;
 		}
-		case 11:
+		case 12:
 			ClearPointer();
 			if (tx >= midX - 4) cfgHitElite = !cfgHitElite;
 			else cfgHitNormal = !cfgHitNormal;
 			SaveRms();
 			break;
-		case 12:
+		case 13:
 			ClearPointer();
 			if (tx >= midX - 4) cfgHitTaThu = !cfgHitTaThu;
 			else cfgHitChief = !cfgHitChief;
 			SaveRms();
 			break;
-		case 13:
+		case 14:
 			ClearPointer();
 			cfgHitBoss = !cfgHitBoss;
 			SaveRms();
 			break;
-		case 15:
+		case 16:
 			ClearPointer();
 			cfgLootNothing = !cfgLootNothing;
 			if (cfgLootNothing) { cfgLootGood = false; cfgLootAll = false; cfgLootById = false; }
 			else if (!cfgLootGood && !cfgLootAll && !cfgLootById) cfgLootGood = true;
 			SaveRms();
 			break;
-		case 16:
+		case 17:
 			ClearPointer();
 			cfgLootNothing = false;
 			if (tx >= midX - 4) { cfgLootAll = !cfgLootAll; if (cfgLootAll) cfgLootGood = false; }
 			else { cfgLootGood = !cfgLootGood; if (cfgLootGood) cfgLootAll = false; }
 			SaveRms();
 			break;
-		case 17:
+		case 18:
 		{
 			int lootBtnX = rx - 52;
 			ClearPointer();
@@ -283,9 +311,9 @@ public partial class OfflineAutoScr
 		Paint.paintSubFrame(g, leftX, boxY, colW, boxH, 6);
 		Paint.paintSubFrame(g, rightX, boxY, colW, boxH, 6);
 
-		// === LEFT COLUMN: Survival & Skills (8 clean rows @ 20px) ===
-		int rowStep = 20;
-		int ly = boxY + 6;
+		// === LEFT COLUMN: Survival, Skills & Farm Zones (9 clean rows @ 18px) ===
+		int rowStep = 18;
+		int ly = boxY + 5;
 
 		// Row 0: Hồi Sinh Lượng (always checked & locked)
 		GameCanvas.paintz.paintCheckPass(g, leftX + 6, ly + 1, true, false);
@@ -359,6 +387,18 @@ public partial class OfflineAutoScr
 		{
 			mFont.tahoma_7_green.drawString(g, "(" + aiCount + ")", autoItBtnX + autoItBtnW + 4, r7Y + 1, mFont.LEFT);
 		}
+
+		// Row 8: Chọn khu + [5 8 12 / Nhập khu]
+		int r8Y = ly + rowStep * 8;
+		bool zoneCtrlEnabled = serverSupportsV2 && _mapCanChangeZone;
+		string zChkLbl = zoneCtrlEnabled ? "Chọn khu" : "Khu cố định";
+		DrawCheckbox(g, leftX + 6, r8Y, zChkLbl, zoneCtrlEnabled && cfgUseFarmZones, 78, zoneCtrlEnabled);
+		int zBtnX = leftX + 86;
+		int zBtnW = colW - 94;
+		bool zHold = zoneCtrlEnabled && GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(zBtnX, r8Y - 1, zBtnW, 16);
+		Paint.PaintObsidianButton(g, zBtnX, r8Y - 1, zBtnW, 15, zHold, 4, zoneCtrlEnabled && cfgUseFarmZones);
+		string zBtnTxt = string.IsNullOrEmpty(cfgFarmZones) ? "Nhập khu" : TrimToWidth(mFont.tahoma_7_yellow, cfgFarmZones, zBtnW - 6);
+		((zoneCtrlEnabled && cfgUseFarmZones) ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, zBtnTxt, zBtnX + zBtnW / 2, r8Y - 1, 15, mFont.CENTER);
 
 		// === RIGHT COLUMN: Combat (Part 1 + Part 2 AND) + Loot (4 modes) ===
 		int ry = boxY + 5;
@@ -542,6 +582,12 @@ public partial class OfflineAutoScr
 				GameCanvas.startOKDlg("Bạn đã hết thời gian Treo OFF! Hãy bấm 'Mua thêm giờ' (10.000 Lượng/giờ).");
 				return;
 			}
+			string zoneStartErr;
+			if (!ValidateFarmZonesBeforeStart(out zoneStartErr))
+			{
+				GameCanvas.startOKDlg(zoneStartErr);
+				return;
+			}
 			SaveRms();
 			GameCanvas.startYesNoDlg(
 				"Bạn chắc chứ!!!\nBắt đầu Treo OFF tại bản đồ này? Game sẽ thoát về màn hình đăng nhập.",
@@ -555,8 +601,8 @@ public partial class OfflineAutoScr
 		int colW = (pw - 16 - gap) / 2;
 		int leftX = px + 8;
 		int rightX = leftX + colW + gap;
-		int rowStep = 20;
-		int ly = boxY + 6;
+		int rowStep = 18;
+		int ly = boxY + 5;
 
 		// Left Row 0 (HSL locked) & Row 1 (Max deaths locked disabled) -> ignore clicks cleanly!
 
@@ -669,6 +715,46 @@ public partial class OfflineAutoScr
 			Command ok = new Command(mResources.OK, _listener, CMD_INPUT_AUTO_ITEM_OK, null);
 			GameCanvas.inputDlg.show("Nhập danh sách ID vật phẩm tự dùng (cách nhau dấu phẩy, vd: 275,276,538):", ok, TField.INPUT_TYPE_ANY);
 			GameCanvas.inputDlg.tfInput.setText(cfgAutoUseItemIds ?? string.Empty);
+			return;
+		}
+
+		// Left Row 8: Chọn khu + [Nhập khu]
+		int r8Y = ly + rowStep * 8;
+		if (GameCanvas.isPointerHoldIn(leftX + 4, r8Y - 2, 80, 17))
+		{
+			ClearPointer();
+			if (!serverSupportsV2)
+			{
+				GameCanvas.startOKDlg("Máy chủ hiện chưa hỗ trợ chọn khu Treo OFF.");
+				return;
+			}
+			if (!_mapCanChangeZone)
+			{
+				GameCanvas.startOKDlg("Bản đồ này không cho phép chuyển khu.");
+				return;
+			}
+			cfgUseFarmZones = !cfgUseFarmZones;
+			SaveRms();
+			return;
+		}
+		int zBtnX = leftX + 86;
+		int zBtnW = colW - 94;
+		if (GameCanvas.isPointerHoldIn(zBtnX, r8Y - 2, zBtnW, 17))
+		{
+			ClearPointer();
+			if (!serverSupportsV2)
+			{
+				GameCanvas.startOKDlg("Máy chủ hiện chưa hỗ trợ chọn khu Treo OFF.");
+				return;
+			}
+			if (!_mapCanChangeZone)
+			{
+				GameCanvas.startOKDlg("Bản đồ này không cho phép chuyển khu.");
+				return;
+			}
+			Command ok = new Command(mResources.OK, _listener, CMD_INPUT_FARM_ZONES_OK, null);
+			GameCanvas.inputDlg.show(BuildZoneHelpPrompt(), ok, TField.INPUT_TYPE_ANY);
+			GameCanvas.inputDlg.tfInput.setText(cfgFarmZones ?? string.Empty);
 			return;
 		}
 
@@ -1092,6 +1178,118 @@ public partial class OfflineAutoScr
 		else
 		{
 			sb.Append("\nKhông có quái trong map này.");
+		}
+		return sb.ToString();
+	}
+
+	private static string BuildZoneHelpPrompt()
+	{
+		StringBuilder sb = new StringBuilder("Nhập các khu muốn treo cách nhau bằng dấu cách (vd: 5 8 12):");
+		if (_mapZoneCount > 0)
+		{
+			sb.Append("\nMap này có khu 0..").Append(_mapZoneCount - 1).Append(" (đang ở khu ").Append(TileMap.zoneID).Append(").");
+		}
+		else
+		{
+			sb.Append("\nĐang ở khu ").Append(TileMap.zoneID).Append(".");
+		}
+		return sb.ToString();
+	}
+
+	public static bool TryParseFarmZones(string raw, out int[] zones, out string error)
+	{
+		zones = new int[0];
+		error = string.Empty;
+		if (string.IsNullOrEmpty(raw) || raw.Trim().Length == 0)
+		{
+			error = "Vui lòng nhập ít nhất 1 khu (vd: 5 8 12) hoặc bỏ tích 'Chọn khu'.";
+			return false;
+		}
+		string[] tokens = raw.Trim().Split(new char[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+		if (tokens.Length == 0)
+		{
+			error = "Vui lòng nhập ít nhất 1 khu (vd: 5 8 12) hoặc bỏ tích 'Chọn khu'.";
+			return false;
+		}
+		System.Collections.Generic.List<int> list = new System.Collections.Generic.List<int>();
+		for (int i = 0; i < tokens.Length; i++)
+		{
+			string tk = tokens[i].Trim();
+			int z;
+			if (!int.TryParse(tk, out z) || z < 0 || z > 127)
+			{
+				error = "Khu không hợp lệ: '" + tk + "'. Chỉ nhập các số khu hợp lệ cách nhau bởi dấu cách (vd: 5 8 12).";
+				return false;
+			}
+			if (_mapZoneCount > 0 && z >= _mapZoneCount)
+			{
+				error = "Khu " + z + " không tồn tại ở map này (chỉ có khu 0.." + (_mapZoneCount - 1) + ").";
+				return false;
+			}
+			if (!_mapCanChangeZone && z != TileMap.zoneID)
+			{
+				error = "Bản đồ này không cho phép chuyển khu (chỉ được chọn khu " + TileMap.zoneID + " hoặc bỏ tích).";
+				return false;
+			}
+			if (!list.Contains(z))
+			{
+				list.Add(z);
+				if (list.Count > 128)
+				{
+					error = "Danh sách khu quá dài (tối đa 128 khu).";
+					return false;
+				}
+			}
+		}
+		if (list.Count == 0)
+		{
+			error = "Vui lòng nhập ít nhất 1 khu hợp lệ.";
+			return false;
+		}
+		zones = list.ToArray();
+		return true;
+	}
+
+	public static bool ValidateFarmZonesBeforeStart(out string error)
+	{
+		error = string.Empty;
+		if (!cfgUseFarmZones)
+		{
+			return true;
+		}
+		if (!serverSupportsV2)
+		{
+			error = "Máy chủ hiện chưa hỗ trợ chọn khu Treo OFF. Hãy bỏ tích 'Chọn khu'.";
+			return false;
+		}
+		int[] parsed;
+		if (!TryParseFarmZones(cfgFarmZones, out parsed, out error))
+		{
+			return false;
+		}
+		cfgFarmZones = FormatZoneList(parsed);
+		return true;
+	}
+
+	public static bool TryGetValidatedFarmZonesForSend(out int[] zones)
+	{
+		zones = new int[0];
+		if (!cfgUseFarmZones || !serverSupportsV2)
+		{
+			return false;
+		}
+		string err;
+		return TryParseFarmZones(cfgFarmZones, out zones, out err) && zones.Length > 0;
+	}
+
+	private static string FormatZoneList(int[] zones)
+	{
+		if (zones == null || zones.Length == 0) return string.Empty;
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < zones.Length; i++)
+		{
+			if (i > 0) sb.Append(' ');
+			sb.Append(zones[i]);
 		}
 		return sb.ToString();
 	}

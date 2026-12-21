@@ -227,9 +227,13 @@ public partial class GameScr
 		{
 			left = new Command(mResources.SALE, 15002);
 		}
-		if (isPaintGotNgoc && indexMenu == 0 && itemSplit != null && Char.getMyChar().xu >= coinGotngoc[itemSplit.upgrade])
+		if (isPaintGotNgoc && indexMenu == 0 && itemSplit != null)
 		{
-			left = new Command(mResources.BEGIN, 111031);
+			int gotIdx = itemSplit.upgrade < 0 ? 0 : (itemSplit.upgrade >= coinGotngoc.Length ? coinGotngoc.Length - 1 : itemSplit.upgrade);
+			if (Char.getMyChar().xu >= coinGotngoc[gotIdx])
+			{
+				left = new Command(mResources.BEGIN, 111031);
+			}
 		}
 		if (isPaintConvert && indexMenu == 0 && indexTitle == 0)
 		{

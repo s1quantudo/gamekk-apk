@@ -354,6 +354,10 @@ namespace Functions.Auto
 
         private void StopSelf()
         {
+            if (isGroup && Handle.IsCurrentPartyLeader() && GameScr.vParty != null && GameScr.vParty.size() > 1)
+            {
+                Service.gI().chatParty("pke", false, -1, -1);
+            }
             if (Handle.T == this)
             {
                 Handle.T = null;
@@ -516,6 +520,10 @@ namespace Functions.Auto
 
         private void StopSelf()
         {
+            if (isGroup && Handle.IsCurrentPartyLeader() && GameScr.vParty != null && GameScr.vParty.size() > 1)
+            {
+                Service.gI().chatParty("pke", false, -1, -1);
+            }
             if (Handle.T == this)
             {
                 Handle.T = null;
@@ -575,6 +583,19 @@ namespace Functions.Auto
             // Giai đoạn 1: Quét khu giảm dần từ min(29, maxZone) về k0
             if (zoneID == -2)
             {
+                if (IsGroupMember())
+                {
+                    Mob hereBossMember = BossScanHelper.FindAliveBoss();
+                    if (hereBossMember != null)
+                    {
+                        zoneID = TileMap.zoneID;
+                        lockedBossName = BossScanHelper.GetMobName(hereBossMember);
+                        foughtBossInZone = true;
+                        bossDeadSinceMs = 0L;
+                        AttackBoss(hereBossMember);
+                    }
+                    return;
+                }
                 if (!checkedStartZone)
                 {
                     checkedStartZone = true;
@@ -586,6 +607,10 @@ namespace Functions.Auto
                         foughtBossInZone = true;
                         bossDeadSinceMs = 0L;
                         Handle.Paint("PK Boss: " + lockedBossName + " (k" + zoneID + ")");
+                        if (isGroup && Handle.IsCurrentPartyLeader())
+                        {
+                            Handle.BroadcastPartyPkBossZone(zoneID);
+                        }
                         AttackBoss(hereBoss);
                         return;
                     }
@@ -663,6 +688,10 @@ namespace Functions.Auto
                     foughtBossInZone = true;
                     bossDeadSinceMs = 0L;
                     Handle.Paint("PK Boss: " + lockedBossName + " (k" + zoneID + ")");
+                    if (isGroup && Handle.IsCurrentPartyLeader())
+                    {
+                        Handle.BroadcastPartyPkBossZone(zoneID);
+                    }
                     AttackBoss(boss);
                     return;
                 }
@@ -909,18 +938,232 @@ namespace Functions.Auto
 
         public override string ToString()
         {
+            string prefix = isGroup ? "[Nhóm] " : "";
             if (zoneID >= 0)
             {
                 string label = string.IsNullOrEmpty(lockedBossName)
                     ? ("k" + zoneID)
                     : (lockedBossName + " (k" + zoneID + ")");
-                return "PK Boss: " + label + " | HS: " + (GameScr.HoiSinhLuong ? "Bật" : "Tắt");
+                return prefix + "PK Boss: " + label + " | HS: " + (GameScr.HoiSinhLuong ? "Bật" : "Tắt");
+            }
+            if (IsGroupMember())
+            {
+                return prefix + "PK Boss: chờ nhóm trưởng...";
             }
             if (!scanInitialized)
             {
-                return "PK Boss: chuẩn bị...";
+                return prefix + "PK Boss: chuẩn bị...";
             }
-            return "PK Boss (k" + currentScanZone + " -> k0) [" + (sweepsDone + 1) + "/" + MAX_SWEEPS + "]";
+            return prefix + "PK Boss (k" + currentScanZone + " -> k0) [" + (sweepsDone + 1) + "/" + MAX_SWEEPS + "]";
+        }
+    }
+
+    /// <summary>
+    /// Auto Quạt nhóm: hỗ trợ buff (buff/bux) và hồi sinh đồng đội (buff/hsx), bám theo nhóm trưởng.
+    /// </summary>
+    public class AutoBuffGroup : Auto
+    {
+        public bool canBuff;
+        public bool canRevive;
+        private long lastTeamBuffMs;
+
+        public void Start(bool buff, bool revive, int targetMapId, int targetZoneId)
+        {
+            Update();
+            isGroup = true;
+            canBuff = buff;
+            canRevive = revive;
+            mapID = targetMapId;
+            zoneID = targetZoneId;
+            lastTeamBuffMs = 0L;
+        }
+
+        private Char FindPartyMemberChar(Party p)
+        {
+            if (p == null)
+            {
+                return null;
+            }
+            if (p.c != null)
+            {
+                return p.c;
+            }
+            Char found = GameScr.findCharInMap(p.charId);
+            if (found != null)
+            {
+                p.c = found;
+            }
+            return found;
+        }
+
+        public override void Run()
+        {
+            Char myChar = Char.getMyChar();
+            if (myChar == null)
+            {
+                return;
+            }
+            if (isDie(myChar))
+            {
+                Hoisinh(isWait: true);
+                return;
+            }
+            if (!TileMap.isHD(TileMap.mapID) && !TileMap.isHD(mapID) &&
+                (TileMap.mapID != mapID || (zoneID >= 0 && TileMap.zoneID != zoneID)))
+            {
+                Go(mapID, zoneID);
+                return;
+            }
+
+            Default();
+            PickByTab3();
+
+            if (myChar.nClass == null || myChar.nClass.classId != 6 || myChar.vSkill == null)
+            {
+                return;
+            }
+
+            // 1. Ưu tiên hồi sinh đồng đội đã chết
+            if (canRevive && GameScr.vParty != null && GameScr.vParty.size() > 0)
+            {
+                Skill reviveSkill = null;
+                for (int i = 0; i < myChar.vSkill.size(); i++)
+                {
+                    Skill sk = myChar.vSkill.elementAt(i) as Skill;
+                    if (sk != null && sk.template != null && sk.template.type == 4)
+                    {
+                        reviveSkill = sk;
+                        break;
+                    }
+                }
+                if (reviveSkill != null && !reviveSkill.isCooldown(100L))
+                {
+                    for (int i = 0; i < GameScr.vParty.size(); i++)
+                    {
+                        Party pt = GameScr.vParty.elementAt(i) as Party;
+                        if (pt == null || pt.charId == myChar.charID)
+                        {
+                            continue;
+                        }
+                        Char mate = FindPartyMemberChar(pt);
+                        if (mate == null || mate.isNhanbanz() || !isDie(mate))
+                        {
+                            continue;
+                        }
+                        if (myChar.cMP < reviveSkill.manaUse)
+                        {
+                            if (Char.isAMP) GameScr.gI().doUseMP();
+                            if (myChar.cMP < reviveSkill.manaUse) return;
+                        }
+                        int rangeX = (reviveSkill.dx > 30) ? (reviveSkill.dx - 15) : 40;
+                        int rangeY = (reviveSkill.dy > 30) ? (reviveSkill.dy - 15) : 40;
+                        if (global::Math.abs(myChar.cx - mate.cx) > rangeX || global::Math.abs(myChar.cy - mate.cy) > rangeY)
+                        {
+                            Char.Move(mate.cx, mate.cy);
+                            Handle.Sleep(60);
+                        }
+                        Service.gI().selectSkill(reviveSkill.template.id);
+                        Service.gI().buffLive(mate.charID);
+                        reviveSkill.lastTimeUseThisSkill = mSystem.currentTimeMillis();
+                        reviveSkill.paintCanNotUseSkill = true;
+                        Handle.Sleep(250);
+                        return;
+                    }
+                }
+            }
+
+            // 2. Bám gần nhóm trưởng / thành viên còn sống & buff hỗ trợ
+            if (canBuff)
+            {
+                Char anchor = GetGroupLeaderChar();
+                bool anyLowHp = false;
+                if (GameScr.vParty != null)
+                {
+                    for (int i = 0; i < GameScr.vParty.size(); i++)
+                    {
+                        Party pt = GameScr.vParty.elementAt(i) as Party;
+                        if (pt == null) continue;
+                        Char mate = FindPartyMemberChar(pt);
+                        if (mate != null && !isDie(mate))
+                        {
+                            if (anchor == null && mate != myChar)
+                            {
+                                anchor = mate;
+                            }
+                            if (mate.cMaxHP > 0 && mate.cHP < mate.cMaxHP * 85 / 100)
+                            {
+                                anyLowHp = true;
+                            }
+                        }
+                    }
+                }
+                if (anchor != null && anchor != myChar && !isDie(anchor))
+                {
+                    if (global::Math.abs(myChar.cx - anchor.cx) > 110 || global::Math.abs(myChar.cy - anchor.cy) > 70)
+                    {
+                        Char.Move(anchor.cx, anchor.cy);
+                        Handle.Sleep(50);
+                    }
+                }
+                long nowMs = mSystem.currentTimeMillis();
+                int nowSec = (int)(nowMs / 1000L);
+                for (int i = 0; i < myChar.vSkill.size(); i++)
+                {
+                    Skill sk = myChar.vSkill.elementAt(i) as Skill;
+                    if (sk == null || sk.template == null || sk.template.type != 2)
+                    {
+                        continue;
+                    }
+                    int tid = sk.template.id;
+                    if ((tid >= 67 && tid <= 72) || tid == 6 || tid == 15 || tid == 31)
+                    {
+                        continue;
+                    }
+                    if (sk.isCooldown(100L))
+                    {
+                        continue;
+                    }
+                    if (myChar.cMP < sk.manaUse)
+                    {
+                        if (Char.isAMP) GameScr.gI().doUseMP();
+                        if (myChar.cMP < sk.manaUse) continue;
+                    }
+                    bool hasActiveEff = false;
+                    if (myChar.vEff != null)
+                    {
+                        for (int e = 0; e < myChar.vEff.size(); e++)
+                        {
+                            Effect eff = myChar.vEff.elementAt(e) as Effect;
+                            if (eff != null && eff.template != null && eff.template.iconId == sk.template.iconId)
+                            {
+                                if (eff.timeLenght - (nowSec - eff.timeStart) >= 4)
+                                {
+                                    hasActiveEff = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    bool periodicTeamRefresh = (GameScr.vParty != null && GameScr.vParty.size() > 1 && nowMs - lastTeamBuffMs >= 15000L);
+                    if (!hasActiveEff || anyLowHp || periodicTeamRefresh)
+                    {
+                        Service.gI().selectSkill(tid);
+                        Service.gI().sendUseSkillMyBuff();
+                        sk.lastTimeUseThisSkill = nowMs;
+                        sk.paintCanNotUseSkill = true;
+                        lastTeamBuffMs = nowMs;
+                        Handle.Sleep(250);
+                        break;
+                    }
+                }
+            }
+        }
+
+        public override string ToString()
+        {
+            if (canBuff && canRevive) return "[Nhóm] Quạt Buff + HS";
+            if (canBuff) return "[Nhóm] Quạt Buff";
+            return "[Nhóm] Quạt HS";
         }
     }
 }

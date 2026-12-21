@@ -45,6 +45,10 @@ public partial class OfflineAutoScr : IActionListener
         public bool cfgLootAll;
         public bool cfgLootById;
         public string cfgLootItemIds;
+        public bool cfgUseFarmZones;
+        public string cfgFarmZones;
+        public int _mapZoneCount;
+        public bool _mapCanChangeZone;
         public int _pendingBuyHours;
         public long _repDurationSec;
         public string _repStopReason;
@@ -97,6 +101,10 @@ public partial class OfflineAutoScr : IActionListener
         s.cfgLootAll = false;
         s.cfgLootById = false;
         s.cfgLootItemIds = string.Empty;
+        s.cfgUseFarmZones = false;
+        s.cfgFarmZones = string.Empty;
+        s._mapZoneCount = 0;
+        s._mapCanChangeZone = true;
         s._repStopReason = string.Empty;
         s._repItems = new ReportItem[0];
         s._repScroll = new Scroll();
@@ -142,6 +150,7 @@ public partial class OfflineAutoScr : IActionListener
 	private const int CMD_INPUT_AUTO_ITEM_OK = 98409;
 	private const int CMD_INPUT_MOB_IDS_OK = 98410;
 	private const int CMD_INPUT_LOOT_IDS_OK = 98411;
+	private const int CMD_INPUT_FARM_ZONES_OK = 98412;
     private static OfflineAutoScr _listener => _S._listener;
 	private static readonly int[] FOOD_LEVELS = new int[] { 1, 10, 20, 30, 40, 50, 60, 70 };
     public static ref string pendingLoginNotice => ref _S.pendingLoginNotice;
@@ -203,6 +212,10 @@ public partial class OfflineAutoScr : IActionListener
     public static ref bool cfgLootAll => ref _S.cfgLootAll;
     public static ref bool cfgLootById => ref _S.cfgLootById;
     public static ref string cfgLootItemIds => ref _S.cfgLootItemIds;
+    public static ref bool cfgUseFarmZones => ref _S.cfgUseFarmZones;
+    public static ref string cfgFarmZones => ref _S.cfgFarmZones;
+    private static ref int _mapZoneCount => ref _S._mapZoneCount;
+    private static ref bool _mapCanChangeZone => ref _S._mapCanChangeZone;
     private static ref int _pendingBuyHours => ref _S._pendingBuyHours;
     private static ref long _repDurationSec => ref _S._repDurationSec;
     private static ref string _repStopReason => ref _S._repStopReason;
@@ -265,7 +278,7 @@ public partial class OfflineAutoScr : IActionListener
 			}
 			DataInputStream dis = new DataInputStream(data);
 			int ver = dis.readByte();
-			if (ver != 1)
+			if (ver != 1 && ver != 2)
 			{
 				return;
 			}
@@ -295,6 +308,16 @@ public partial class OfflineAutoScr : IActionListener
 			cfgLootAll = dis.readBoolean();
 			cfgLootById = dis.readBoolean();
 			cfgLootItemIds = dis.readUTF() ?? string.Empty;
+			if (ver >= 2)
+			{
+				cfgUseFarmZones = dis.readBoolean();
+				cfgFarmZones = dis.readUTF() ?? string.Empty;
+			}
+			else
+			{
+				cfgUseFarmZones = false;
+				cfgFarmZones = string.Empty;
+			}
 			if (cfgLootNothing)
 			{
 				cfgLootGood = false;
@@ -312,7 +335,7 @@ public partial class OfflineAutoScr : IActionListener
 		try
 		{
 			DataOutputStream dos = new DataOutputStream();
-			dos.writeByte(1);
+			dos.writeByte(2);
 			dos.writeBoolean(cfgAutoHpMp);
 			dos.writeByte((sbyte)Clamp(cfgHpPercent, 1, 99));
 			dos.writeByte((sbyte)Clamp(cfgMpPercent, 1, 99));
@@ -338,6 +361,8 @@ public partial class OfflineAutoScr : IActionListener
 			dos.writeBoolean(cfgLootAll);
 			dos.writeBoolean(cfgLootById);
 			dos.writeUTF(cfgLootItemIds ?? string.Empty);
+			dos.writeBoolean(cfgUseFarmZones);
+			dos.writeUTF(cfgFarmZones ?? string.Empty);
 			RMS.saveRMS(RMS_CONFIG_KEY, dos.toByteArray());
 			dos.close();
 		}
@@ -383,6 +408,18 @@ public partial class OfflineAutoScr : IActionListener
 						point = msg.reader().readUnsignedByte(),
 						maxPoint = msg.reader().readUnsignedByte()
 					};
+				}
+				_mapZoneCount = (GameScr.gI().zones != null && GameScr.gI().zones.Length > 0) ? GameScr.gI().zones.Length : 0;
+				_mapCanChangeZone = true;
+				if (msg.reader().available() >= 3)
+				{
+					int extVer = msg.reader().readUnsignedByte();
+					int extLen = msg.reader().readUnsignedShort();
+					if (extVer == 2 && extLen >= 2 && msg.reader().available() >= 2)
+					{
+						_mapZoneCount = msg.reader().readUnsignedByte();
+						_mapCanChangeZone = msg.reader().readBoolean();
+					}
 				}
 				_loadedFromServer = true;
 			}
@@ -586,6 +623,29 @@ public partial class OfflineAutoScr : IActionListener
 				SaveRms();
 				GameCanvas.endDlg();
 				break;
+			case CMD_INPUT_FARM_ZONES_OK:
+			{
+				string rawZones = (GameCanvas.inputDlg.tfInput.getText() ?? string.Empty).Trim();
+				GameCanvas.endDlg();
+				if (string.IsNullOrEmpty(rawZones))
+				{
+					cfgFarmZones = string.Empty;
+					cfgUseFarmZones = false;
+					SaveRms();
+					break;
+				}
+				int[] parsedZones;
+				string zoneErr;
+				if (!TryParseFarmZones(rawZones, out parsedZones, out zoneErr))
+				{
+					GameCanvas.startOKDlg(zoneErr);
+					break;
+				}
+				cfgFarmZones = FormatZoneList(parsedZones);
+				cfgUseFarmZones = true;
+				SaveRms();
+				break;
+			}
 		}
 	}
 
@@ -619,7 +679,7 @@ public partial class OfflineAutoScr : IActionListener
 		}
 	}
 
-	private const int PORTRAIT_OFFLINE_ROWS = 18;
+	private const int PORTRAIT_OFFLINE_ROWS = 19;
 	private const int PORTRAIT_OFFLINE_STEP = 20;
 
 	private static void paintOfflineAutoPortrait(mGraphics g)
@@ -733,54 +793,65 @@ public partial class OfflineAutoScr : IActionListener
 		Paint.PaintObsidianButton(g, aiBtnX, r8 - 1, aiBtnW, 15, false, 4, cfgAutoUseItems);
 		(cfgAutoUseItems ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, "Nhập ID", aiBtnX + aiBtnW / 2, r8 - 1, 15, mFont.CENTER);
 
-		// Row 9: Divider + Header ĐÁNH QUÁI
-		int r9 = y0 + 9 * PORTRAIT_OFFLINE_STEP;
-		g.setColor(Paint.OBSIDIAN_SUB_BORDER);
-		g.fillRect(lx, r9 + 1, rx - lx, 1);
-		mFont.tahoma_7b_yellow.drawString(g, "ĐÁNH QUÁI", lx + 2, r9 + 5, mFont.LEFT);
-		mFont.tahoma_7_silver.drawString(g, "(ID và Loại)", lx + 62, r9 + 5, mFont.LEFT);
+		// Row 9: Chọn khu + [5 8 12 / Nhập khu]
+		int r9z = y0 + 9 * PORTRAIT_OFFLINE_STEP;
+		bool zoneCtrlEnabled = serverSupportsV2 && _mapCanChangeZone;
+		int zBtnW = 74;
+		int zBtnX = rx - zBtnW;
+		string zChkLbl = zoneCtrlEnabled ? "Chọn khu" : "Khu cố định";
+		DrawCheckbox(g, lx, r9z, zChkLbl, zoneCtrlEnabled && cfgUseFarmZones, zBtnX - lx - 4, zoneCtrlEnabled);
+		Paint.PaintObsidianButton(g, zBtnX, r9z - 1, zBtnW, 15, false, 4, zoneCtrlEnabled && cfgUseFarmZones);
+		string zBtnTxt = string.IsNullOrEmpty(cfgFarmZones) ? "Nhập khu" : TrimToWidth(mFont.tahoma_7_yellow, cfgFarmZones, zBtnW - 6);
+		((zoneCtrlEnabled && cfgUseFarmZones) ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, zBtnTxt, zBtnX + zBtnW / 2, r9z - 1, 15, mFont.CENTER);
 
-		// Row 10: ID quái + [Nhập ID] + hint
-		int r10 = y0 + 10 * PORTRAIT_OFFLINE_STEP;
+		// Row 10: Divider + Header ĐÁNH QUÁI
+		int r10h = y0 + 10 * PORTRAIT_OFFLINE_STEP;
+		g.setColor(Paint.OBSIDIAN_SUB_BORDER);
+		g.fillRect(lx, r10h + 1, rx - lx, 1);
+		mFont.tahoma_7b_yellow.drawString(g, "ĐÁNH QUÁI", lx + 2, r10h + 5, mFont.LEFT);
+		mFont.tahoma_7_silver.drawString(g, "(ID và Loại)", lx + 62, r10h + 5, mFont.LEFT);
+
+		// Row 11: ID quái + [Nhập ID] + hint
+		int r11m = y0 + 11 * PORTRAIT_OFFLINE_STEP;
 		int mobBtnW = 52;
 		int mobBtnX = rx - mobBtnW;
 		int mobCnt = CountIdTokens(cfgMobIds);
 		string mobLbl = (!cfgUseMobIdFilter || mobCnt == 0) ? "ID quái (Full map)" : ("ID quái (" + mobCnt + " ID)");
-		DrawCheckbox(g, lx, r10, mobLbl, cfgUseMobIdFilter, mobBtnX - lx - 4, true);
-		Paint.PaintObsidianButton(g, mobBtnX, r10 - 1, mobBtnW, 15, false, 4, true);
-		mFont.tahoma_7_yellow.drawStringVCenter(g, "Nhập ID", mobBtnX + mobBtnW / 2, r10 - 1, 15, mFont.CENTER);
+		DrawCheckbox(g, lx, r11m, mobLbl, cfgUseMobIdFilter, mobBtnX - lx - 4, true);
+		Paint.PaintObsidianButton(g, mobBtnX, r11m - 1, mobBtnW, 15, false, 4, true);
+		mFont.tahoma_7_yellow.drawStringVCenter(g, "Nhập ID", mobBtnX + mobBtnW / 2, r11m - 1, 15, mFont.CENTER);
 
-		// Row 11..13: 5 loại quái (2 cột rộng thoáng)
-		int r11 = y0 + 11 * PORTRAIT_OFFLINE_STEP;
-		DrawCheckbox(g, lx, r11, "Quái thường", cfgHitNormal, midX - lx - 4, true);
-		DrawCheckbox(g, midX, r11, "Tinh anh", cfgHitElite, rx - midX, true);
-		int r12 = y0 + 12 * PORTRAIT_OFFLINE_STEP;
-		DrawCheckbox(g, lx, r12, "Thủ lĩnh", cfgHitChief, midX - lx - 4, true);
-		DrawCheckbox(g, midX, r12, "Tà thú", cfgHitTaThu, rx - midX, true);
-		int r13 = y0 + 13 * PORTRAIT_OFFLINE_STEP;
-		DrawCheckbox(g, lx, r13, "Boss", cfgHitBoss, midX - lx - 4, true);
+		// Row 12..14: 5 loại quái (2 cột rộng thoáng)
+		int r12t = y0 + 12 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r12t, "Quái thường", cfgHitNormal, midX - lx - 4, true);
+		DrawCheckbox(g, midX, r12t, "Tinh anh", cfgHitElite, rx - midX, true);
+		int r13t = y0 + 13 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r13t, "Thủ lĩnh", cfgHitChief, midX - lx - 4, true);
+		DrawCheckbox(g, midX, r13t, "Tà thú", cfgHitTaThu, rx - midX, true);
+		int r14t = y0 + 14 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r14t, "Boss", cfgHitBoss, midX - lx - 4, true);
 
-		// Row 14: Divider + Header NHẶT ĐỒ
-		int r14 = y0 + 14 * PORTRAIT_OFFLINE_STEP;
+		// Row 15: Divider + Header NHẶT ĐỒ
+		int r15d = y0 + 15 * PORTRAIT_OFFLINE_STEP;
 		g.setColor(Paint.OBSIDIAN_SUB_BORDER);
-		g.fillRect(lx, r14 + 1, rx - lx, 1);
-		mFont.tahoma_7b_yellow.drawString(g, "NHẶT ĐỒ", lx + 2, r14 + 5, mFont.LEFT);
+		g.fillRect(lx, r15d + 1, rx - lx, 1);
+		mFont.tahoma_7b_yellow.drawString(g, "NHẶT ĐỒ", lx + 2, r15d + 5, mFont.LEFT);
 
-		// Row 15..17: Nhặt đồ
-		int r15 = y0 + 15 * PORTRAIT_OFFLINE_STEP;
-		DrawCheckbox(g, lx, r15, "Không nhặt gì", cfgLootNothing, rx - lx, true);
-		int r16 = y0 + 16 * PORTRAIT_OFFLINE_STEP;
-		DrawCheckbox(g, lx, r16, "Nhặt đồ Xịn", cfgLootGood, midX - lx - 4, !cfgLootNothing);
-		DrawCheckbox(g, midX, r16, "Nhặt tất cả", cfgLootAll, rx - midX, !cfgLootNothing);
-		int r17 = y0 + 17 * PORTRAIT_OFFLINE_STEP;
+		// Row 16..18: Nhặt đồ
+		int r16l = y0 + 16 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r16l, "Không nhặt gì", cfgLootNothing, rx - lx, true);
+		int r17l = y0 + 17 * PORTRAIT_OFFLINE_STEP;
+		DrawCheckbox(g, lx, r17l, "Nhặt đồ Xịn", cfgLootGood, midX - lx - 4, !cfgLootNothing);
+		DrawCheckbox(g, midX, r17l, "Nhặt tất cả", cfgLootAll, rx - midX, !cfgLootNothing);
+		int r18l = y0 + 18 * PORTRAIT_OFFLINE_STEP;
 		int lootBtnW = 52;
 		int lootBtnX = rx - lootBtnW;
 		bool lootBtnEnabled = !cfgLootNothing && cfgLootById;
 		int lootCnt = CountIdTokens(cfgLootItemIds);
 		string lootLbl = (lootBtnEnabled && lootCnt > 0) ? ("Nhặt theo ID (" + lootCnt + ")") : "Nhặt theo ID";
-		DrawCheckbox(g, lx, r17, lootLbl, cfgLootById, lootBtnX - lx - 4, !cfgLootNothing);
-		Paint.PaintObsidianButton(g, lootBtnX, r17 - 1, lootBtnW, 15, false, 4, lootBtnEnabled);
-		(lootBtnEnabled ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, "Nhập ID", lootBtnX + lootBtnW / 2, r17 - 1, 15, mFont.CENTER);
+		DrawCheckbox(g, lx, r18l, lootLbl, cfgLootById, lootBtnX - lx - 4, !cfgLootNothing);
+		Paint.PaintObsidianButton(g, lootBtnX, r18l - 1, lootBtnW, 15, false, 4, lootBtnEnabled);
+		(lootBtnEnabled ? mFont.tahoma_7_yellow : mFont.tahoma_7_silver).drawStringVCenter(g, "Nhập ID", lootBtnX + lootBtnW / 2, r18l - 1, 15, mFont.CENTER);
 
 		// --- Footer 2 tầng tách bạch: dòng trạng thái/cảnh báo ở trên + nút Bắt đầu TREO căn giữa ở dưới ---
 		GameScr.resetTranslate(g);

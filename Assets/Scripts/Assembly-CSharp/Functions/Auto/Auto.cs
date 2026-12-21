@@ -122,6 +122,10 @@ namespace Functions.Auto
 
         public int zoneID;
 
+        public bool isGroup;
+
+        public bool isTaThuGroup;
+
         public long timecall;
 
         public long timeUseHp;
@@ -262,7 +266,49 @@ namespace Functions.Auto
             }
         }
 
-        protected static bool IsValidTargetMob(Mob mob, int templateId, int mobID)
+        protected bool IsGroupMember()
+        {
+            return isGroup && GameScr.vParty != null && GameScr.vParty.size() > 0 && !Handle.IsCurrentPartyLeader();
+        }
+
+        protected Char GetGroupLeaderChar()
+        {
+            if (GameScr.vParty == null || GameScr.vParty.size() <= 0)
+            {
+                return null;
+            }
+            Party leaderPt = GameScr.vParty.elementAt(0) as Party;
+            if (leaderPt == null)
+            {
+                return null;
+            }
+            if (leaderPt.c != null)
+            {
+                return leaderPt.c;
+            }
+            Char byId = GameScr.findCharInMap(leaderPt.charId);
+            if (byId != null)
+            {
+                leaderPt.c = byId;
+                return byId;
+            }
+            string leaderNorm = Handle.NormalizePartyName(leaderPt.name);
+            if (!string.IsNullOrEmpty(leaderNorm) && GameScr.vCharInMap != null)
+            {
+                for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+                {
+                    Char ch = GameScr.vCharInMap.elementAt(i) as Char;
+                    if (ch != null && string.Equals(Handle.NormalizePartyName(ch.cName), leaderNorm, StringComparison.OrdinalIgnoreCase))
+                    {
+                        leaderPt.c = ch;
+                        return ch;
+                    }
+                }
+            }
+            return null;
+        }
+
+        protected static bool IsValidTargetMob(Mob mob, int templateId, int mobID, bool allowBoss = false)
         {
             if (mob == null || mob.hp <= 0 || mob.status == 0 || mob.status == 1)
             {
@@ -278,7 +324,7 @@ namespace Functions.Auto
             }
             if (mob.isBoss || mob.levelBoss == 3)
             {
-                return Actions.PriorityBoss;
+                return allowBoss || Actions.PriorityBoss;
             }
             if (Actions.SanBoss && mob.levelBoss <= 0)
             {
@@ -304,7 +350,7 @@ namespace Functions.Auto
             for (int i = 0; i < GameScr.vMob.size(); i++)
             {
                 Mob mob = (Mob)GameScr.vMob.elementAt(i);
-                if (mob != null && mob.xFirst == X && mob.yFirst == Y && IsValidTargetMob(mob, templateID, mobID))
+                if (mob != null && mob.xFirst == X && mob.yFirst == Y && IsValidTargetMob(mob, templateID, mobID, isTaThuGroup))
                 {
                     return mob;
                 }
@@ -320,6 +366,22 @@ namespace Functions.Auto
             {
                 return null;
             }
+            int refX = myChar.cx;
+            int refY = myChar.cy;
+            Mob leaderFocus = null;
+            if (IsGroupMember())
+            {
+                myChar.charFocus = null;
+                Char leader = GetGroupLeaderChar();
+                if (leader == null)
+                {
+                    EndMob();
+                    return null;
+                }
+                refX = leader.cx;
+                refY = leader.cy;
+                leaderFocus = leader.mobFocus;
+            }
             int maxFight = (myChar.myskill != null && myChar.myskill.maxFight > 1) ? myChar.myskill.maxFight : 1;
             int totalMobs = GameScr.vMob.size();
             for (int pass = 0; pass < 2; pass++)
@@ -330,7 +392,7 @@ namespace Functions.Auto
                 for (int i = 0; i < totalMobs; i++)
                 {
                     Mob mob = (Mob)GameScr.vMob.elementAt(i);
-                    if (!IsValidTargetMob(mob, templateId, mobID))
+                    if (!IsValidTargetMob(mob, templateId, mobID, isTaThuGroup))
                     {
                         continue;
                     }
@@ -338,8 +400,9 @@ namespace Functions.Auto
                     {
                         continue;
                     }
-                    int dist = Math.abs(myChar.cx - mob.xFirst) + Math.abs(myChar.cy - mob.yFirst);
+                    int dist = Math.abs(refX - mob.xFirst) + Math.abs(refY - mob.yFirst);
                     int bossBonus = (mob.isBoss || mob.levelBoss == 3) ? 6000 : ((mob.levelBoss > 0) ? (mob.levelBoss * 2000) : 0);
+                    int leaderBonus = (leaderFocus != null && mob == leaderFocus) ? 1500 : 0;
                     int clusterBonus = 0;
                     if (maxFight > 1)
                     {
@@ -351,14 +414,14 @@ namespace Functions.Auto
                                 continue;
                             }
                             Mob other = (Mob)GameScr.vMob.elementAt(k);
-                            if (IsValidTargetMob(other, templateId, mobID) && Math.abs(other.xFirst - mob.xFirst) <= 100 && Math.abs(other.yFirst - mob.yFirst) <= 50)
+                            if (IsValidTargetMob(other, templateId, mobID, isTaThuGroup) && Math.abs(other.xFirst - mob.xFirst) <= 100 && Math.abs(other.yFirst - mob.yFirst) <= 50)
                             {
                                 nearCount++;
                             }
                         }
                         clusterBonus = nearCount * 120;
                     }
-                    int score = bossBonus + clusterBonus - dist;
+                    int score = bossBonus + leaderBonus + clusterBonus - dist;
                     if (bestMob == null || score > bestScore)
                     {
                         bestScore = score;
@@ -396,7 +459,7 @@ namespace Functions.Auto
             {
                 mob = mobMobFirst(jdField_c_of_type_Int, jdField_d_of_type_Int, templateId, mobID);
             }
-            if (mob != null && !IsValidTargetMob(mob, templateId, mobID))
+            if (mob != null && !IsValidTargetMob(mob, templateId, mobID, isTaThuGroup))
             {
                 mob = null;
                 myChar.mobFocus = null;
@@ -405,14 +468,14 @@ namespace Functions.Auto
             {
                 mob = Fight(templateId, mobID);
             }
-            if (mob != null && !IsValidTargetMob(mob, templateId, mobID))
+            if (mob != null && !IsValidTargetMob(mob, templateId, mobID, isTaThuGroup))
             {
                 mob = null;
                 myChar.mobFocus = null;
             }
             Q(mob);
             Check(templateId, mobID);
-            if (!IsValidTargetMob(mob, templateId, mobID))
+            if (!IsValidTargetMob(mob, templateId, mobID, isTaThuGroup))
             {
                 return;
             }
@@ -427,7 +490,7 @@ namespace Functions.Auto
                 if (Quai.size() + Nguoi.size() < myskill.maxFight)
                 {
                     Mob mob2 = (Mob)GameScr.vMob.elementAt(i);
-                    if (mob2 != null && !mob2.Equals(mob) && IsValidTargetMob(mob2, templateId, mobID) && mob.xFirst - 100 <= mob2.xFirst && mob2.xFirst <= mob.xFirst + 100 && mob.yFirst - 50 <= mob2.yFirst && mob2.yFirst <= mob.yFirst + 50)
+                    if (mob2 != null && !mob2.Equals(mob) && IsValidTargetMob(mob2, templateId, mobID, isTaThuGroup) && mob.xFirst - 100 <= mob2.xFirst && mob2.xFirst <= mob.xFirst + 100 && mob.yFirst - 50 <= mob2.yFirst && mob2.yFirst <= mob.yFirst + 50)
                     {
                         Quai.addElement(mob2);
                     }
@@ -565,6 +628,10 @@ namespace Functions.Auto
         
         protected void RandomZone()
         {
+            if (IsGroupMember())
+            {
+                return;
+            }
             int startMap = TileMap.mapID;
             if (!CanAutoRequestZone(startMap)) return;
             if (mSystem.currentTimeMillis() - Handle.timeChangeZone < 150L)
@@ -661,6 +728,10 @@ namespace Functions.Auto
                     zoneID = bestZone;
                     Handle.s.addElement(bestZone);
                     Handle.timeChangeZone = mSystem.currentTimeMillis();
+                    if (isGroup && Handle.IsCurrentPartyLeader())
+                    {
+                        Handle.BroadcastPartyZoneChange(bestZone);
+                    }
                 }
             }
         }
@@ -762,17 +833,19 @@ namespace Functions.Auto
         {
             mapID = -1;
             zoneID = -1;
+            isGroup = false;
+            isTaThuGroup = false;
             Handle.s.removeAllElements();
         }
 
         protected void Check(int templateId, int mobID)
         {
-            if (TileMap.isHD(TileMap.mapID)) return;
+            if (TileMap.isHD(TileMap.mapID) || IsGroupMember()) return;
             bool flag = false;
             for (int i = 0; i < GameScr.vMob.size(); i++)
             {
                 Mob mob = (Mob)GameScr.vMob.elementAt(i);
-                if (IsValidTargetMob(mob, templateId, mobID))
+                if (IsValidTargetMob(mob, templateId, mobID, isTaThuGroup))
                 {
                     flag = true;
                     break;

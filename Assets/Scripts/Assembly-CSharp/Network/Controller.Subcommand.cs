@@ -1362,8 +1362,14 @@ public partial class Controller
 				GameScr.gI().refreshFindTeam();
 				break;
 			case -76:
-				((Party)GameScr.vParty.firstElement()).isLock = msg.reader().readBoolean();
+			{
+				bool isPartyLocked = msg.reader().readBoolean();
+				if (GameScr.vParty != null && GameScr.vParty.size() > 0)
+				{
+					((Party)GameScr.vParty.firstElement()).isLock = isPartyLocked;
+				}
 				break;
+			}
 			case -75:
 				Char.getMyChar().arrItemBox[msg.reader().readByte()] = null;
 				break;

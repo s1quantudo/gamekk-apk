@@ -1336,7 +1336,8 @@ public partial class GameScr
 			if (typemoney == 0)
 			{
 				st = mResources.MONEY_SELL;
-				text = coinGotngoc[itemSplit.upgrade] + mResources.XU;
+				int gotIdx = itemSplit.upgrade < 0 ? 0 : (itemSplit.upgrade >= coinGotngoc.Length ? coinGotngoc.Length - 1 : itemSplit.upgrade);
+				text = coinGotngoc[gotIdx] + mResources.XU;
 				src = mResources.HELP_GOTNGOC;
 			}
 			mFont.tahoma_7_white.drawString(g, st, num + indexSize / 2, num2 + 3 * indexSize / 2 + 2, mFont.CENTER);

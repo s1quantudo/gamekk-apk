@@ -155,6 +155,7 @@ namespace Functions.Auto
         public static void Fixed()
         {
             FlushPendingPaintQueue();
+            EnsurePartyGroupLoaded();
             dem = new System.Random().Next(0, 7);
             global::Functions.Auto.CaveFarmPort.Local.AfterPhysics(T as TanSat);
             if (Auto.isDie(Char.getMyChar()) && (TileMap.IsDangGoMap || TileMap.MapMod != TileMap.mapID))
@@ -575,6 +576,7 @@ namespace Functions.Auto
 
                             T.Run();
                         }
+                        MaintainPartyGroup();
                         autoDell();
                     }
                     catch (Exception)
@@ -784,6 +786,7 @@ namespace Functions.Auto
         {
             bagshort = false;
             global::GameScr.LoadAutoSettings();
+            EnsurePartyGroupLoaded();
         }
 
         public static void SaveAuto()
@@ -952,6 +955,821 @@ namespace Functions.Auto
                 if (st.autoUseRunToken == myToken)
                 {
                     st.acUse = false;
+                }
+            }
+        }
+
+        // ==================== CORE PARTY GROUP SYSTEM ====================
+        private const string RMS_PARTY_GROUP_KEY = "GameKK_V6Group";
+        private static long s_partyConfigVersion = 0L;
+
+        public static string NormalizePartyName(string raw)
+        {
+            if (string.IsNullOrEmpty(raw))
+            {
+                return string.Empty;
+            }
+            string s = raw.Trim();
+            while (s.StartsWith("["))
+            {
+                int closeIdx = s.IndexOf(']');
+                if (closeIdx < 0)
+                {
+                    break;
+                }
+                s = s.Substring(closeIdx + 1).Trim();
+            }
+            return s;
+        }
+
+        public static string GetMyNormalizedName()
+        {
+            Char me = Char.getMyChar();
+            return (me != null) ? NormalizePartyName(me.cName) : string.Empty;
+        }
+
+        public static bool IsCurrentPartyLeader()
+        {
+            Char me = Char.getMyChar();
+            if (me == null || GameScr.vParty == null || GameScr.vParty.size() <= 0)
+            {
+                return false;
+            }
+            Party leader = GameScr.vParty.elementAt(0) as Party;
+            if (leader == null)
+            {
+                return false;
+            }
+            if (leader.charId == me.charID)
+            {
+                return true;
+            }
+            string myNorm = NormalizePartyName(me.cName);
+            string leaderNorm = NormalizePartyName(leader.name);
+            return !string.IsNullOrEmpty(myNorm) && string.Equals(myNorm, leaderNorm, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string GetCurrentPartyLeaderNormalized()
+        {
+            if (GameScr.vParty == null || GameScr.vParty.size() <= 0)
+            {
+                return string.Empty;
+            }
+            Party leader = GameScr.vParty.elementAt(0) as Party;
+            return (leader != null) ? NormalizePartyName(leader.name) : string.Empty;
+        }
+
+        public static bool IsNameInCurrentParty(string normName)
+        {
+            if (string.IsNullOrEmpty(normName) || GameScr.vParty == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < GameScr.vParty.size(); i++)
+            {
+                Party pt = GameScr.vParty.elementAt(i) as Party;
+                if (pt != null && string.Equals(NormalizePartyName(pt.name), normName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static void EnsurePartyGroupLoaded()
+        {
+            __TabState st = _S;
+            long ver = System.Threading.Interlocked.Read(ref s_partyConfigVersion);
+            if (st.partyConfigLoaded && st.loadedPartyConfigVersion == ver)
+            {
+                return;
+            }
+            st.partyConfigLoaded = true;
+            st.loadedPartyConfigVersion = ver;
+            try
+            {
+                string raw = RMS.loadRMSString(RMS_PARTY_GROUP_KEY);
+                lock (st.savedPartyMembers)
+                {
+                    st.savedPartyLeader = string.Empty;
+                    st.savedPartyMembers.Clear();
+                    if (!string.IsNullOrEmpty(raw))
+                    {
+                        string[] parts = raw.Split('|');
+                        if (parts.Length >= 1)
+                        {
+                            st.savedPartyLeader = NormalizePartyName(parts[0]);
+                        }
+                        if (parts.Length >= 2 && !string.IsNullOrEmpty(parts[1]))
+                        {
+                            string[] mems = parts[1].Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                            for (int i = 0; i < mems.Length; i++)
+                            {
+                                string mn = NormalizePartyName(mems[i]);
+                                if (!string.IsNullOrEmpty(mn) && !ContainsIgnoreCase(st.savedPartyMembers, mn))
+                                {
+                                    st.savedPartyMembers.Add(mn);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private static bool ContainsIgnoreCase(System.Collections.Generic.List<string> list, string target)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(list[i], target, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static void SavePartyGroupConfig()
+        {
+            __TabState st = _S;
+            string payload;
+            lock (st.savedPartyMembers)
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append(st.savedPartyLeader ?? string.Empty).Append('|');
+                for (int i = 0; i < st.savedPartyMembers.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    sb.Append(st.savedPartyMembers[i]);
+                }
+                payload = sb.ToString();
+            }
+            try
+            {
+                RMS.saveRMSString(RMS_PARTY_GROUP_KEY, payload);
+            }
+            catch (Exception)
+            {
+            }
+            long newVer = System.Threading.Interlocked.Increment(ref s_partyConfigVersion);
+            st.partyConfigLoaded = true;
+            st.loadedPartyConfigVersion = newVer;
+        }
+
+        public static bool IsSavedPartyLeader(string rawName)
+        {
+            EnsurePartyGroupLoaded();
+            string norm = NormalizePartyName(rawName);
+            __TabState st = _S;
+            return !string.IsNullOrEmpty(norm)
+                && !string.IsNullOrEmpty(st.savedPartyLeader)
+                && string.Equals(norm, st.savedPartyLeader, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsSavedPartyMember(string rawName)
+        {
+            EnsurePartyGroupLoaded();
+            string norm = NormalizePartyName(rawName);
+            if (string.IsNullOrEmpty(norm))
+            {
+                return false;
+            }
+            __TabState st = _S;
+            lock (st.savedPartyMembers)
+            {
+                return ContainsIgnoreCase(st.savedPartyMembers, norm);
+            }
+        }
+
+        public static bool AmISavedLeader()
+        {
+            string myNorm = GetMyNormalizedName();
+            return !string.IsNullOrEmpty(myNorm) && IsSavedPartyLeader(myNorm);
+        }
+
+        public static void AddSavedPartyMember(string rawName)
+        {
+            EnsurePartyGroupLoaded();
+            string norm = NormalizePartyName(rawName);
+            string myNorm = GetMyNormalizedName();
+            if (string.IsNullOrEmpty(norm))
+            {
+                Paint("Tên thành viên không hợp lệ");
+                return;
+            }
+            if (string.Equals(norm, myNorm, StringComparison.OrdinalIgnoreCase))
+            {
+                Paint("Không thể tự thêm chính mình vào danh sách nhóm");
+                return;
+            }
+            __TabState st = _S;
+            lock (st.savedPartyMembers)
+            {
+                if (string.IsNullOrEmpty(st.savedPartyLeader))
+                {
+                    st.savedPartyLeader = myNorm;
+                }
+                if (!ContainsIgnoreCase(st.savedPartyMembers, norm))
+                {
+                    if (st.savedPartyMembers.Count >= 5)
+                    {
+                        Paint("Danh sách nhóm đã đủ 5 thành viên");
+                        return;
+                    }
+                    st.savedPartyMembers.Add(norm);
+                }
+            }
+            SavePartyGroupConfig();
+            Service.gI().addParty(norm);
+            Paint("Đã thêm & mời nhóm: " + norm);
+        }
+
+        public static void SaveCurrentPartyGroup()
+        {
+            EnsurePartyGroupLoaded();
+            __TabState st = _S;
+            if (GameScr.vParty != null && GameScr.vParty.size() > 0)
+            {
+                Party leader = GameScr.vParty.elementAt(0) as Party;
+                string leaderNorm = (leader != null) ? NormalizePartyName(leader.name) : GetMyNormalizedName();
+                int count = 0;
+                lock (st.savedPartyMembers)
+                {
+                    st.savedPartyLeader = leaderNorm;
+                    st.savedPartyMembers.Clear();
+                    for (int i = 1; i < GameScr.vParty.size(); i++)
+                    {
+                        Party pt = GameScr.vParty.elementAt(i) as Party;
+                        if (pt == null) continue;
+                        string mn = NormalizePartyName(pt.name);
+                        if (!string.IsNullOrEmpty(mn) && !string.Equals(mn, leaderNorm, StringComparison.OrdinalIgnoreCase) && !ContainsIgnoreCase(st.savedPartyMembers, mn))
+                        {
+                            st.savedPartyMembers.Add(mn);
+                        }
+                    }
+                    count = st.savedPartyMembers.Count;
+                }
+                SavePartyGroupConfig();
+                Paint("Đã lưu nhóm: NT " + leaderNorm + " (" + count + " TV)");
+                return;
+            }
+            int savedCount = 0;
+            string savedLeader;
+            lock (st.savedPartyMembers)
+            {
+                if (string.IsNullOrEmpty(st.savedPartyLeader) && st.savedPartyMembers.Count > 0)
+                {
+                    st.savedPartyLeader = GetMyNormalizedName();
+                }
+                savedLeader = st.savedPartyLeader;
+                savedCount = st.savedPartyMembers.Count;
+            }
+            if (!string.IsNullOrEmpty(savedLeader) && savedCount > 0)
+            {
+                SavePartyGroupConfig();
+                Paint("Đã lưu lại nhóm: NT " + savedLeader + " (" + savedCount + " TV)");
+            }
+            else
+            {
+                Paint("Chưa có nhóm để lưu (dùng addn để thêm TV trước)");
+            }
+        }
+
+        public static void ClearSavedPartyGroup()
+        {
+            EnsurePartyGroupLoaded();
+            __TabState st = _S;
+            lock (st.savedPartyMembers)
+            {
+                st.savedPartyLeader = string.Empty;
+                st.savedPartyMembers.Clear();
+            }
+            SavePartyGroupConfig();
+            Paint("Đã xóa danh sách nhóm đã lưu");
+        }
+
+        public static void SendPartyInviteOrPull()
+        {
+            EnsurePartyGroupLoaded();
+            __TabState st = _S;
+            System.Collections.Generic.List<string> membersCopy;
+            lock (st.savedPartyMembers)
+            {
+                membersCopy = new System.Collections.Generic.List<string>(st.savedPartyMembers);
+            }
+            if (membersCopy.Count > 0 && (IsCurrentPartyLeader() || AmISavedLeader()))
+            {
+                if (GameScr.vParty == null || GameScr.vParty.size() == 0)
+                {
+                    Service.gI().createParty();
+                }
+                bool isPkBoss = (T is AutoPKBoss);
+                int targetZone = isPkBoss ? T.zoneID : TileMap.zoneID;
+                for (int i = 0; i < membersCopy.Count; i++)
+                {
+                    string mem = membersCopy[i];
+                    if (!IsNameInCurrentParty(mem))
+                    {
+                        Service.gI().addParty(mem);
+                    }
+                    if (isPkBoss)
+                    {
+                        Service.gI().chatPrivate(mem, "pkm " + TileMap.mapID, false, -1, -1);
+                        if (targetZone >= 0)
+                        {
+                            Service.gI().chatPrivate(mem, "pkk " + targetZone, false, -1, -1);
+                        }
+                    }
+                    else
+                    {
+                        Service.gI().chatPrivate(mem, "map " + TileMap.mapID, false, -1, -1);
+                        Service.gI().chatPrivate(mem, "khu " + TileMap.zoneID, false, -1, -1);
+                    }
+                }
+                Paint("Đã mời & kéo nhóm (" + membersCopy.Count + " TV) về Map " + TileMap.mapID + " K" + TileMap.zoneID);
+                return;
+            }
+            Char myChar = Char.getMyChar();
+            if (myChar != null && myChar.charFocus != null)
+            {
+                Service.gI().addParty(myChar.charFocus.cName);
+                Paint("Mời nhóm: " + myChar.charFocus.cName);
+            }
+            else
+            {
+                Paint("Chọn người chơi, dùng addn/sn, hoặc gõ: pt <tên>");
+            }
+        }
+
+        public static bool RequirePartyLeaderForCommand(string cmdName)
+        {
+            if (GameScr.vParty == null || GameScr.vParty.size() <= 0)
+            {
+                Paint("Bạn chưa có nhóm để dùng lệnh " + cmdName);
+                return false;
+            }
+            if (!IsCurrentPartyLeader())
+            {
+                Paint("Chỉ nhóm trưởng mới được dùng lệnh " + cmdName);
+                return false;
+            }
+            return true;
+        }
+
+        public static void StartGroupTanSat(int templateId, bool isTaThu, int targetMapId, int targetZoneId, bool broadcast)
+        {
+            GameScr.isTudanh = false;
+            GameScr.auto = 0;
+            AutoLatHinh.Stop();
+            DkChay = true;
+            Abort();
+            if (tanSat == null)
+            {
+                tanSat = new TanSat();
+            }
+            tanSat.update(templateId, -1);
+            tanSat.mapID = targetMapId;
+            tanSat.zoneID = targetZoneId;
+            tanSat.isGroup = true;
+            tanSat.isTaThuGroup = isTaThu;
+            tanSat.T = null;
+            T = tanSat;
+            EnsureWorkerRunning();
+            if (broadcast && IsCurrentPartyLeader() && GameScr.vParty != null && GameScr.vParty.size() > 1)
+            {
+                if (isTaThu)
+                {
+                    Service.gI().chatParty("att " + targetMapId + " " + targetZoneId + " " + templateId, false, -1, -1);
+                }
+                else if (templateId == -1)
+                {
+                    Service.gI().chatParty("tsa " + targetMapId + " " + targetZoneId, false, -1, -1);
+                }
+                else
+                {
+                    Service.gI().chatParty("ts " + targetMapId + " " + targetZoneId + " " + templateId, false, -1, -1);
+                }
+            }
+        }
+
+        public static void StartBuffGroup(bool canBuff, bool canRevive, int targetMapId, int targetZoneId)
+        {
+            GameScr.isTudanh = false;
+            GameScr.auto = 0;
+            AutoLatHinh.Stop();
+            DkChay = true;
+            Abort();
+            if (autoBuffGroup == null)
+            {
+                autoBuffGroup = new AutoBuffGroup();
+            }
+            autoBuffGroup.Start(canBuff, canRevive, targetMapId, targetZoneId);
+            autoBuffGroup.T = null;
+            T = autoBuffGroup;
+            EnsureWorkerRunning();
+        }
+
+        public static void SyncPartyPkBossStart(int mapId, int zoneId)
+        {
+            if (!IsCurrentPartyLeader() || GameScr.vParty == null || GameScr.vParty.size() <= 1)
+            {
+                return;
+            }
+            if (autoPKBoss != null)
+            {
+                autoPKBoss.isGroup = true;
+            }
+            Service.gI().chatParty("pkm " + mapId, false, -1, -1);
+            if (zoneId >= 0)
+            {
+                Service.gI().chatParty("pkk " + zoneId, false, -1, -1);
+            }
+        }
+
+        public static void BroadcastPartyZoneChange(int newZone)
+        {
+            if (newZone < 0 || !IsCurrentPartyLeader() || GameScr.vParty == null || GameScr.vParty.size() <= 1)
+            {
+                return;
+            }
+            Service.gI().chatParty("khu " + newZone, false, -1, -1);
+        }
+
+        public static void BroadcastPartyPkBossZone(int newZone)
+        {
+            if (newZone < 0 || !IsCurrentPartyLeader() || GameScr.vParty == null || GameScr.vParty.size() <= 1)
+            {
+                return;
+            }
+            Service.gI().chatParty("pkk " + newZone, false, -1, -1);
+        }
+
+        public static bool TryAutoAcceptSavedPartyInvite(int charId, string inviterName)
+        {
+            try
+            {
+                EnsurePartyGroupLoaded();
+                if (IsSavedPartyLeader(inviterName))
+                {
+                    Service.gI().addPartyAccept(charId);
+                    Paint("Tự nhận lời mời nhóm từ " + NormalizePartyName(inviterName));
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return false;
+        }
+
+        public static bool IsSavedMemberPartyRequest(string requesterName)
+        {
+            try
+            {
+                EnsurePartyGroupLoaded();
+                return IsSavedPartyMember(requesterName);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        public static void OnPartyOrPrivateChat(string whoChat, string text, bool isPartyChat)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(whoChat) || string.IsNullOrEmpty(text))
+                {
+                    return;
+                }
+                EnsurePartyGroupLoaded();
+                string senderNorm = NormalizePartyName(whoChat);
+                string myNorm = GetMyNormalizedName();
+                if (string.IsNullOrEmpty(senderNorm) || string.Equals(senderNorm, myNorm, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+                string curLeader = GetCurrentPartyLeaderNormalized();
+                bool isCurLeader = !string.IsNullOrEmpty(curLeader) && string.Equals(senderNorm, curLeader, StringComparison.OrdinalIgnoreCase);
+                bool isSavedLeader = IsSavedPartyLeader(senderNorm);
+                if (!isCurLeader && !isSavedLeader)
+                {
+                    return;
+                }
+                string[] tok = text.Trim().Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (tok.Length == 0)
+                {
+                    return;
+                }
+                string cmd = tok[0].ToLower();
+                if (cmd.Equals("pe"))
+                {
+                    GameScr.isTudanh = false;
+                    GameScr.auto = 0;
+                    AutoLatHinh.Stop();
+                    Abort();
+                    Paint("Nhóm trưởng dừng auto");
+                    return;
+                }
+                if (cmd.Equals("pke"))
+                {
+                    if (T is AutoPKBoss)
+                    {
+                        Abort();
+                        Paint("Nhóm trưởng dừng PK Boss");
+                    }
+                    return;
+                }
+                if (cmd.Equals("tsa") && tok.Length >= 3)
+                {
+                    int mId, zId;
+                    if (int.TryParse(tok[1], out mId) && int.TryParse(tok[2], out zId))
+                    {
+                        if (T is AutoBuffGroup bg)
+                        {
+                            bg.mapID = mId;
+                            bg.zoneID = zId;
+                            Paint("Quạt nhóm theo NT -> Map " + mId + " K" + zId);
+                        }
+                        else
+                        {
+                            StartGroupTanSat(-1, false, mId, zId, false);
+                            Paint("Tàn sát nhóm (all) Map " + mId + " K" + zId);
+                        }
+                    }
+                    return;
+                }
+                if (cmd.Equals("ts") && tok.Length >= 4)
+                {
+                    int mId, zId, tplId;
+                    if (int.TryParse(tok[1], out mId) && int.TryParse(tok[2], out zId) && int.TryParse(tok[3], out tplId))
+                    {
+                        if (T is AutoBuffGroup bg)
+                        {
+                            bg.mapID = mId;
+                            bg.zoneID = zId;
+                            Paint("Quạt nhóm theo NT -> Map " + mId + " K" + zId);
+                        }
+                        else
+                        {
+                            StartGroupTanSat(tplId, false, mId, zId, false);
+                            Paint("Tàn sát nhóm Map " + mId + " K" + zId);
+                        }
+                    }
+                    return;
+                }
+                if (cmd.Equals("att") && tok.Length >= 4)
+                {
+                    int mId, zId, tplId;
+                    if (int.TryParse(tok[1], out mId) && int.TryParse(tok[2], out zId) && int.TryParse(tok[3], out tplId))
+                    {
+                        if (T is AutoBuffGroup bg)
+                        {
+                            bg.mapID = mId;
+                            bg.zoneID = zId;
+                            Paint("Quạt nhóm theo NT -> Map " + mId + " K" + zId);
+                        }
+                        else
+                        {
+                            StartGroupTanSat(tplId, true, mId, zId, false);
+                            Paint("Tà thú nhóm Map " + mId + " K" + zId);
+                        }
+                    }
+                    return;
+                }
+                if (cmd.Equals("khu") && tok.Length >= 2)
+                {
+                    int zId;
+                    if (int.TryParse(tok[1], out zId) && zId >= 0)
+                    {
+                        if (T != null && T.isGroup)
+                        {
+                            T.zoneID = zId;
+                            Paint("Theo nhóm trưởng sang khu " + zId);
+                        }
+                        else if (!isPartyChat)
+                        {
+                            int targetZ = zId;
+                            global::GameContext.StartThread((ThreadStart)delegate
+                            {
+                                try
+                                {
+                                    long waitStart = mSystem.currentTimeMillis();
+                                    while ((TileMap.IsDangGoMap || GameCanvas.isLoading || Char.ischangingMap) && mSystem.currentTimeMillis() - waitStart < 12000L)
+                                    {
+                                        Sleep(100);
+                                    }
+                                    if (TileMap.isHD(TileMap.mapID) || TileMap.zoneID == targetZ)
+                                    {
+                                        return;
+                                    }
+                                    if (!Char.HasChangeZoneItem())
+                                    {
+                                        Npc npc13 = Char.FindNpc(13);
+                                        Char me = Char.getMyChar();
+                                        if (npc13 == null || me == null)
+                                        {
+                                            return;
+                                        }
+                                        if (global::Math.abs(me.cx - npc13.cx) > 22 || global::Math.abs(me.cy - npc13.cy) > 22)
+                                        {
+                                            Char.Move(npc13.cx, npc13.cy);
+                                            Sleep(60);
+                                        }
+                                    }
+                                    Service.gI().requestChangeZone(targetZ, -1);
+                                }
+                                catch (Exception)
+                                {
+                                }
+                            }, isBackground: true);
+                        }
+                    }
+                    return;
+                }
+                if (cmd.Equals("map") && tok.Length >= 2)
+                {
+                    int mId;
+                    if (int.TryParse(tok[1], out mId) && mId >= 0)
+                    {
+                        if (T != null && T.isGroup)
+                        {
+                            T.mapID = mId;
+                        }
+                        else if (!isPartyChat && TileMap.mapID != mId && !TileMap.isHD(TileMap.mapID) && !TileMap.isHD(mId))
+                        {
+                            GoMap(mId);
+                        }
+                    }
+                    return;
+                }
+                if (cmd.Equals("pkm") && tok.Length >= 2)
+                {
+                    int mId;
+                    if (int.TryParse(tok[1], out mId) && mId >= 0)
+                    {
+                        if (T is AutoBuffGroup bg)
+                        {
+                            bg.mapID = mId;
+                            Paint("Quạt nhóm theo PK Boss Map " + mId);
+                        }
+                        else
+                        {
+                            PKBoss(-2);
+                            if (autoPKBoss != null)
+                            {
+                                autoPKBoss.mapID = mId;
+                                autoPKBoss.isGroup = true;
+                            }
+                            Paint("PK Boss nhóm -> Map " + mId);
+                        }
+                    }
+                    return;
+                }
+                if (cmd.Equals("pkk") && tok.Length >= 2)
+                {
+                    int zId;
+                    if (int.TryParse(tok[1], out zId) && zId >= 0)
+                    {
+                        if (T is AutoBuffGroup bg)
+                        {
+                            bg.zoneID = zId;
+                            Paint("Quạt nhóm sang khu Boss " + zId);
+                        }
+                        else if (T is AutoPKBoss pkb)
+                        {
+                            pkb.zoneID = zId;
+                            pkb.isGroup = true;
+                            Paint("PK Boss nhóm -> Khu " + zId);
+                        }
+                        else
+                        {
+                            PKBoss(zId);
+                            if (autoPKBoss != null)
+                            {
+                                autoPKBoss.isGroup = true;
+                            }
+                            Paint("PK Boss nhóm -> Khu " + zId);
+                        }
+                    }
+                    return;
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private static bool CanSendPartyActionWithCooldown(__TabState st, string key, long cooldownMs, long now)
+        {
+            long last;
+            if (st.partyInviteCooldowns.TryGetValue(key, out last) && now - last < cooldownMs)
+            {
+                return false;
+            }
+            st.partyInviteCooldowns[key] = now;
+            return true;
+        }
+
+        private static void MaintainPartyGroup()
+        {
+            __TabState st = _S;
+            long now = mSystem.currentTimeMillis();
+            if (now - st.lastPartyMaintainMs < 5000L)
+            {
+                return;
+            }
+            st.lastPartyMaintainMs = now;
+            if (!st.partyConfigLoaded || string.IsNullOrEmpty(st.savedPartyLeader))
+            {
+                return;
+            }
+            if (!(GameCanvas.currentScreen is GameScr) || GameCanvas.isLoading || Char.ischangingMap)
+            {
+                return;
+            }
+            Char myChar = Char.getMyChar();
+            if (myChar == null)
+            {
+                return;
+            }
+            string myNorm = NormalizePartyName(myChar.cName);
+            if (string.IsNullOrEmpty(myNorm))
+            {
+                return;
+            }
+            string leaderNorm;
+            System.Collections.Generic.List<string> membersCopy;
+            lock (st.savedPartyMembers)
+            {
+                leaderNorm = st.savedPartyLeader;
+                membersCopy = new System.Collections.Generic.List<string>(st.savedPartyMembers);
+            }
+            if (string.IsNullOrEmpty(leaderNorm))
+            {
+                return;
+            }
+            if (string.Equals(myNorm, leaderNorm, StringComparison.OrdinalIgnoreCase))
+            {
+                if (membersCopy.Count == 0)
+                {
+                    return;
+                }
+                if (GameScr.vParty == null || GameScr.vParty.size() == 0)
+                {
+                    if (CanSendPartyActionWithCooldown(st, "__create__", 10000L, now))
+                    {
+                        Service.gI().createParty();
+                    }
+                    return;
+                }
+                if (!IsCurrentPartyLeader() || GameScr.vParty.size() >= 6)
+                {
+                    return;
+                }
+                if (GameScr.vCharInMap == null)
+                {
+                    return;
+                }
+                for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+                {
+                    Char ch = GameScr.vCharInMap.elementAt(i) as Char;
+                    if (ch == null || !ch.isHuman) continue;
+                    string cn = NormalizePartyName(ch.cName);
+                    if (string.IsNullOrEmpty(cn) || IsNameInCurrentParty(cn)) continue;
+                    if (ContainsIgnoreCase(membersCopy, cn) && CanSendPartyActionWithCooldown(st, "inv:" + cn, 31000L, now))
+                    {
+                        Service.gI().addParty(cn);
+                    }
+                }
+            }
+            else if (ContainsIgnoreCase(membersCopy, myNorm))
+            {
+                if (GameScr.vParty != null && GameScr.vParty.size() > 0)
+                {
+                    return;
+                }
+                if (GameScr.vCharInMap == null)
+                {
+                    return;
+                }
+                for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+                {
+                    Char ch = GameScr.vCharInMap.elementAt(i) as Char;
+                    if (ch == null || !ch.isHuman) continue;
+                    string cn = NormalizePartyName(ch.cName);
+                    if (string.Equals(cn, leaderNorm, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (CanSendPartyActionWithCooldown(st, "req:" + leaderNorm, 31000L, now))
+                        {
+                            Service.gI().pleaseInputParty(leaderNorm);
+                        }
+                        break;
+                    }
                 }
             }
         }
