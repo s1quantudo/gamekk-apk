@@ -662,26 +662,35 @@ public partial class GameScr
 				return;
 			}
 			long now = mSystem.currentTimeMillis();
-			if (!Functions.Auto.Handle.DkChay && cfgAutoSellItem && (auto > 0 || isTudanh) && now - _lastLocalAutoSellMs >= 80)
+			bool autoSellEnabled = cfgAutoSellItem || Functions.Auto.Handle.isAutoSellItem;
+			bool openAllRunning = Functions.Auto.Handle.acUse;
+			int sellIntervalMs = openAllRunning ? 35 : 80;
+			if (autoSellEnabled && (openAllRunning || (!Functions.Auto.Handle.DkChay && (auto > 0 || isTudanh))) && now - _lastLocalAutoSellMs >= sellIntervalMs)
 			{
 				for (int i = 0; i < me.arrItemBag.Length; i++)
 				{
 					Item it = me.arrItemBag[i];
 					if (it == null || it.template == null) continue;
-					bool match = false;
-					for (int k = 0; k < cfgArrItemDell.Length; k++)
+					if (Functions.Auto.Handle.IsActiveAutoUseSlot(it)) continue;
+					bool match = Functions.Auto.Handle.IsItemInAutoDelList(it);
+					if (!match && cfgArrItemDell != null)
 					{
-						if (cfgArrItemDell[k] > 0 && it.template.id == cfgArrItemDell[k])
+						for (int k = 0; k < cfgArrItemDell.Length; k++)
 						{
-							match = true;
-							break;
+							if (cfgArrItemDell[k] > 0 && it.template.id == cfgArrItemDell[k])
+							{
+								match = true;
+								break;
+							}
 						}
 					}
 					if (match)
 					{
-						Functions.Auto.Handle.TrySendAutoSellItem(it, true);
-						_lastLocalAutoSellMs = now;
-						break;
+						if (Functions.Auto.Handle.TrySendAutoSellItem(it, true))
+						{
+							_lastLocalAutoSellMs = now;
+							break;
+						}
 					}
 				}
 			}

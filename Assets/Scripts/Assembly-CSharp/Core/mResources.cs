@@ -580,6 +580,7 @@ public partial class mResources
         public string UPDATE_LINKSV;
         public string tbi1;
         public string tbi2;
+        public string tbi3;
     }
 
     private static void _InitTabState(__TabState s)
@@ -1183,4 +1184,5 @@ public partial class mResources
     public static ref string UPDATE_LINKSV => ref _S.UPDATE_LINKSV;
     public static ref string tbi1 => ref _S.tbi1;
     public static ref string tbi2 => ref _S.tbi2;
+    public static ref string tbi3 => ref _S.tbi3;
 }

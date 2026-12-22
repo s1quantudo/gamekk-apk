@@ -1852,7 +1852,7 @@ public partial class Controller
 				GameScr.currentCharViewInfo.countPB = msg.reader().readByte();
 				GameScr.currentCharViewInfo.limitTiemnangso = msg.reader().readByte();
 				GameScr.currentCharViewInfo.limitKynangso = msg.reader().readByte();
-				GameScr.currentCharViewInfo.arrItemBody = new Item[32];
+				GameScr.currentCharViewInfo.arrItemBody = new Item[48];
 				try
 				{
 					GameScr.currentCharViewInfo.setDefaultPart();

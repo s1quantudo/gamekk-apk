@@ -344,7 +344,7 @@ namespace Functions.Auto
             return false;
         }
 
-        private static bool IsItemInAutoDelList(Item item)
+        public static bool IsItemInAutoDelList(Item item)
         {
             if (item == null || item.template == null)
             {
@@ -437,9 +437,43 @@ namespace Functions.Auto
             st.autoSellStallCount = 0;
         }
 
+        public static bool IsActiveAutoUseSlot(Item item)
+        {
+            __TabState st = _S;
+            return st.acUse && item != null && item.template != null
+                && item.indexUI == st.autoUseActiveSlot
+                && item.template.id == st.autoUseActiveItemId;
+        }
+
+        private static bool HasSellableAutoDelItemExcluding(int excludeSlot)
+        {
+            Char me = Char.getMyChar();
+            if (me == null || me.arrItemBag == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < me.arrItemBag.Length; i++)
+            {
+                Item it = me.arrItemBag[i];
+                if (it == null || it.template == null || it.indexUI == excludeSlot)
+                {
+                    continue;
+                }
+                if (IsItemInAutoDelList(it) && !IsItemUnsellableByServer(it))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public static bool TrySendAutoSellItem(Item item, bool onMainThread)
         {
             if (item == null || item.template == null)
+            {
+                return false;
+            }
+            if (IsActiveAutoUseSlot(item))
             {
                 return false;
             }
@@ -471,7 +505,8 @@ namespace Functions.Auto
             st.lastAutoSellSlot = item.indexUI;
             st.lastAutoSellItemId = item.template.id;
             st.lastAutoSellQty = item.quantity;
-            Service.gI().saleItem2(item.indexUI, 1);
+            int sellQty = item.quantity > 1 ? item.quantity : 1;
+            Service.gI().saleItem2(item.indexUI, sellQty);
             return true;
         }
 
@@ -532,7 +567,7 @@ namespace Functions.Auto
                 {
                     return;
                 }
-                if ((isAutoSellItem || GameScr.cfgAutoSellItem) && (T != null || GameScr.isTudanh || GameScr.auto > 0))
+                if (!acUse && (isAutoSellItem || GameScr.cfgAutoSellItem) && (T != null || GameScr.isTudanh || GameScr.auto > 0))
                 {
                     for (int i = 0; i < myChar.arrItemBag.Length; ++i)
                     {
@@ -813,6 +848,8 @@ namespace Functions.Auto
             st.autoUseRunToken++;
             st.acUse = false;
             st.autoUseStoppedByServer = false;
+            st.autoUseActiveSlot = -1;
+            st.autoUseActiveItemId = -1;
         }
 
         public static void OnAutoUseServerNotice(string message, bool isDialog)
@@ -826,6 +863,8 @@ namespace Functions.Auto
             {
                 st.autoUseStoppedByServer = true;
                 st.acUse = false;
+                st.autoUseActiveSlot = -1;
+                st.autoUseActiveItemId = -1;
                 st.autoUseRunToken++;
             }
         }
@@ -872,8 +911,13 @@ namespace Functions.Auto
             if (item == null || item.template == null)
             {
                 st.acUse = false;
+                st.autoUseActiveSlot = -1;
+                st.autoUseActiveItemId = -1;
                 return;
             }
+
+            const long OPEN_PACE_MS = 20L;
+            const int MAX_IN_FLIGHT = 6;
 
             int slotIndex = item.indexUI;
             short targetItemId = item.template.id;
@@ -881,69 +925,98 @@ namespace Functions.Auto
             int minFreeSlots = GetMinFreeSlotsForAutoUse(targetItemId);
             int myToken = ++st.autoUseRunToken;
             st.autoUseStoppedByServer = false;
+            st.autoUseActiveSlot = slotIndex;
+            st.autoUseActiveItemId = targetItemId;
             st.acUse = true;
+
+            int sentTotal = 0;
+            int consumedTotal = 0;
+            int lastObservedQty = item.quantity;
+            long lastProgressMs = mSystem.currentTimeMillis();
+            long fullBagWaitStartMs = 0L;
 
             try
             {
-                while (st.acUse && st.autoUseRunToken == myToken)
+                while (st.acUse && st.autoUseRunToken == myToken && !st.autoUseStoppedByServer)
                 {
                     if (!(GameCanvas.currentScreen is GameScr) || Session_ME.gI() == null || !Session_ME.gI().isConnected())
                     {
                         break;
                     }
 
+                    long now = mSystem.currentTimeMillis();
                     Item cur = GetMatchingBagItem(slotIndex, targetItemId, targetLock);
-                    if (cur == null || cur.quantity <= 1)
+                    if (cur == null || cur.quantity <= 0)
                     {
                         break;
+                    }
+
+                    if (cur.quantity < lastObservedQty)
+                    {
+                        consumedTotal += (lastObservedQty - cur.quantity);
+                        lastObservedQty = cur.quantity;
+                        lastProgressMs = now;
+                    }
+                    else if (cur.quantity > lastObservedQty)
+                    {
+                        lastObservedQty = cur.quantity;
                     }
 
                     if (minFreeSlots > 0 && Char.solg_hanhtrang() < minFreeSlots)
                     {
+                        bool autoSellOn = st.isAutoSellItem || GameScr.cfgAutoSellItem;
+                        if (autoSellOn && HasSellableAutoDelItemExcluding(slotIndex))
+                        {
+                            if (fullBagWaitStartMs == 0L)
+                            {
+                                fullBagWaitStartMs = now;
+                            }
+                            if (now - fullBagWaitStartMs < 1500L)
+                            {
+                                Thread.Sleep(20);
+                                continue;
+                            }
+                        }
                         Paint("Dừng Mở all: hành trang cần trống tối thiểu " + minFreeSlots + " ô.");
                         break;
                     }
+                    fullBagWaitStartMs = 0L;
 
-                    int qtyBefore = cur.quantity;
+                    int inFlight = sentTotal - consumedTotal;
+                    if (inFlight < 0)
+                    {
+                        inFlight = 0;
+                    }
+
+                    if (cur.quantity - inFlight <= 0)
+                    {
+                        if (now - lastProgressMs >= 900L)
+                        {
+                            break;
+                        }
+                        Thread.Sleep(10);
+                        continue;
+                    }
+
+                    if (inFlight >= MAX_IN_FLIGHT)
+                    {
+                        if (now - lastProgressMs >= 1200L)
+                        {
+                            break;
+                        }
+                        Thread.Sleep(5);
+                        continue;
+                    }
+
                     long sentAt = mSystem.currentTimeMillis();
                     timeAutouse = sentAt;
                     Service.gI().useItem(slotIndex);
-
-                    bool consumed = false;
-                    while (st.acUse && st.autoUseRunToken == myToken && !st.autoUseStoppedByServer)
-                    {
-                        Thread.Sleep(25);
-                        if (!(GameCanvas.currentScreen is GameScr) || Session_ME.gI() == null || !Session_ME.gI().isConnected())
-                        {
-                            return;
-                        }
-                        Item after = GetMatchingBagItem(slotIndex, targetItemId, targetLock);
-                        if (after == null || after.quantity < qtyBefore)
-                        {
-                            consumed = true;
-                            break;
-                        }
-                        if (mSystem.currentTimeMillis() - sentAt >= 900L)
-                        {
-                            break;
-                        }
-                    }
-
-                    if (!consumed || st.autoUseStoppedByServer || !st.acUse || st.autoUseRunToken != myToken)
-                    {
-                        break;
-                    }
-
-                    Item nextCheck = GetMatchingBagItem(slotIndex, targetItemId, targetLock);
-                    if (nextCheck == null || nextCheck.quantity <= 1)
-                    {
-                        break;
-                    }
+                    sentTotal++;
 
                     long elapsed = mSystem.currentTimeMillis() - sentAt;
-                    if (elapsed < 50L)
+                    if (elapsed < OPEN_PACE_MS)
                     {
-                        Sleep((int)(50L - elapsed));
+                        Sleep((int)(OPEN_PACE_MS - elapsed));
                     }
                 }
             }
@@ -955,6 +1028,8 @@ namespace Functions.Auto
                 if (st.autoUseRunToken == myToken)
                 {
                     st.acUse = false;
+                    st.autoUseActiveSlot = -1;
+                    st.autoUseActiveItemId = -1;
                 }
             }
         }

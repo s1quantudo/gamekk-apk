@@ -220,7 +220,7 @@ public partial class Controller
 						}
 					}
 				}
-				Char.getMyChar().arrItemBody = new Item[32];
+				Char.getMyChar().arrItemBody = new Item[48];
 				try
 				{
 					Char.getMyChar().setDefaultPart();
@@ -450,7 +450,12 @@ public partial class Controller
 						}
 					}
 				}
-				Char.getMyChar().arrItemBody = new Item[32];
+				Item[] prevBodyForEquip3 = Char.getMyChar().arrItemBody;
+				Char.getMyChar().arrItemBody = new Item[48];
+				if (prevBodyForEquip3 != null && prevBodyForEquip3.Length >= 48)
+				{
+					Array.Copy(prevBodyForEquip3, 32, Char.getMyChar().arrItemBody, 32, 16);
+				}
 				try
 				{
 					Char.getMyChar().setDefaultPart();

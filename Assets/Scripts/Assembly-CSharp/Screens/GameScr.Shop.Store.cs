@@ -1126,7 +1126,10 @@ public partial class GameScr
 			case 4:
 				return Char.getMyChar().arrItemBox[indexSelect];
 			case 5:
-				return currentCharViewInfo.arrItemBody[indexSelect + indextabTrangbi];
+			{
+				int bIdx = indexSelect + indextabTrangbi;
+				return (currentCharViewInfo != null && currentCharViewInfo.arrItemBody != null && bIdx >= 0 && bIdx < currentCharViewInfo.arrItemBody.Length) ? currentCharViewInfo.arrItemBody[bIdx] : null;
+			}
 			case 20:
 				return (arrItemNonNam.Length <= indexSelect) ? null : arrItemNonNam[indexSelect];
 			case 21:

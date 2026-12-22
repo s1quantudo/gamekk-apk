@@ -633,4 +633,6 @@ public class Cmd
 	public const sbyte MAIL_FEATURE = 10;
 
 	public const sbyte OFFLINE_AUTO_FEATURE = 11;
+
+	public const sbyte EQUIP3_SYNC_FEATURE = 12;
 }

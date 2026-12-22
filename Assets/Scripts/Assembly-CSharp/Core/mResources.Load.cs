@@ -13,6 +13,7 @@ public partial class mResources
 			xoataikhoan = "Xóa tài khoản";
 			tbi1 = "T.Bị 1";
 			tbi2 = "T.Bị 2";
+			tbi3 = "T.Bị 3";
 			Throw_item = "Bạn có muốn vứt bỏ ";
 			UPDATE_LINKSV = "Cập nhật máy chủ";
 			Noti_ResizeScr = "Bạn có muốn thoát để đổi kích thước màn hình?";
@@ -734,6 +735,7 @@ public partial class mResources
 			GameMidlet.isWorldver = true;
 			tbi1 = "Equipment 1";
 			tbi2 = "Equipment 2";
+			tbi3 = "Equipment 3";
 			Throw_item = "Do you want to throw ";
 			UPDATE_LINKSV = "Update Server";
 			Noti_ResizeScr = "Do you want to exit to resize the screen?";

@@ -837,6 +837,10 @@ public partial class GameScr
 			{
 				myVector.addElement(new Command(mResources.tbi2, 2003));
 			}
+			else if (indextabTrangbi == 16)
+			{
+				myVector.addElement(new Command(mResources.tbi3, 2003));
+			}
 			else
 			{
 				myVector.addElement(new Command(mResources.tbi1, 2003));

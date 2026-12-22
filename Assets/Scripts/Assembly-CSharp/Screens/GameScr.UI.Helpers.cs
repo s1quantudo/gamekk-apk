@@ -293,7 +293,7 @@ public partial class GameScr
 				isPaintItemInfo = false;
 				if (!GameCanvas.isTouch && indextabTrangbi > 0)
 				{
-					left = new Command(mResources.tbi1, 2003);
+					left = new Command((indextabTrangbi == 16) ? mResources.tbi3 : mResources.tbi1, 2003);
 				}
 			}
 			break;

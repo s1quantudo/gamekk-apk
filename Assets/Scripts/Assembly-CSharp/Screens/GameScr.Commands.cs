@@ -48,6 +48,12 @@ public partial class GameScr
 			if (indextabTrangbi == 0)
 			{
 				indextabTrangbi = 16;
+				cmdTrangbi2.caption = mResources.tbi3;
+				break;
+			}
+			if (indextabTrangbi == 16)
+			{
+				indextabTrangbi = 32;
 				cmdTrangbi2.caption = mResources.tbi1;
 				break;
 			}

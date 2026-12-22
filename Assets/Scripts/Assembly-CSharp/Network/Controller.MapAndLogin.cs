@@ -717,6 +717,7 @@ public partial class Controller
 				case Cmd.DAME_LOG_FEATURE: DameLogScr.onMessage(msg); break; // Bảng LOG 30 đòn Bù Nhìn Làng Tone
 				case Cmd.MAIL_FEATURE: TinNhanMail.onMessage(msg); break; // Hộp thư //TinNhanMail.cs
 				case Cmd.OFFLINE_AUTO_FEATURE: OfflineAutoScr.onMessage(msg); break; // Treo OFF //OfflineAutoScr.cs
+				case Cmd.EQUIP3_SYNC_FEATURE: onEquip3SyncMessage(msg); break; // Trang bị 3
 			}
 		}
 		catch (Exception)
@@ -728,6 +729,59 @@ public partial class Controller
 			{
 				msg.cleanup();
 			}
+		}
+	}
+
+	private static void onEquip3SyncMessage(Message msg)
+	{
+		try
+		{
+			sbyte action = msg.reader().readByte();
+			int targetCharId = msg.reader().readInt();
+			Char target = (action == 1) ? Char.getMyChar() : GameScr.currentCharViewInfo;
+			if (target == null || (action == 2 && target.charID != targetCharId))
+			{
+				return;
+			}
+			if (target.arrItemBody == null || target.arrItemBody.Length < 48)
+			{
+				Item[] expanded = new Item[48];
+				if (target.arrItemBody != null)
+				{
+					int copyLen = Math.Min(target.arrItemBody.Length, 32);
+					Array.Copy(target.arrItemBody, 0, expanded, 0, copyLen);
+				}
+				target.arrItemBody = expanded;
+			}
+			for (int i = 0; i < 16; i++)
+			{
+				target.arrItemBody[32 + i] = null;
+			}
+			for (int i = 0; i < 16; i++)
+			{
+				short tplId = msg.reader().readShort();
+				if (tplId != -1)
+				{
+					ItemTemplate tpl = ItemTemplates.get(tplId);
+					sbyte upgrade = msg.reader().readByte();
+					sbyte sys = msg.reader().readByte();
+					if (tpl != null && tpl.type >= 0 && tpl.type < 16)
+					{
+						int slot = 32 + tpl.type;
+						Item it = new Item();
+						it.indexUI = slot;
+						it.typeUI = 5;
+						it.template = tpl;
+						it.isLock = true;
+						it.upgrade = upgrade;
+						it.sys = sys;
+						target.arrItemBody[slot] = it;
+					}
+				}
+			}
+		}
+		catch (Exception)
+		{
 		}
 	}
 

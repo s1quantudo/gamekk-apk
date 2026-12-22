@@ -49,6 +49,8 @@ namespace Functions.Auto
         public bool acUse;
         public int autoUseRunToken;
         public bool autoUseStoppedByServer;
+        public int autoUseActiveSlot;
+        public short autoUseActiveItemId;
         public bool isAutoSellItem;
         public long lastimeAutoDel;
         public long lastAutoSellSendMs;
@@ -91,6 +93,8 @@ namespace Functions.Auto
         __ts.runToken = 0;
         __ts.autoUseRunToken = 0;
         __ts.autoUseStoppedByServer = false;
+        __ts.autoUseActiveSlot = -1;
+        __ts.autoUseActiveItemId = -1;
             Item = new MyVector();
             SpNextMap = 200;
             test = 23123213;

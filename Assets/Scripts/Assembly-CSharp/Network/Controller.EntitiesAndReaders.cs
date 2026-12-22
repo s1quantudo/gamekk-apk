@@ -11,7 +11,15 @@ public partial class Controller
 		try
 		{
 			int num = msg.reader().readUnsignedByte();
+			if (GameScr.currentCharViewInfo == null || GameScr.currentCharViewInfo.arrItemBody == null || num < 0 || num >= GameScr.currentCharViewInfo.arrItemBody.Length)
+			{
+				return;
+			}
 			Item item = GameScr.currentCharViewInfo.arrItemBody[num];
+			if (item == null)
+			{
+				return;
+			}
 			item.expires = msg.reader().readLong();
 			item.saleCoinLock = msg.reader().readInt();
 			item.sys = msg.reader().readByte();
@@ -447,7 +455,7 @@ public partial class Controller
 				item = Char.clan.items[GameScr.indexSelect];
 				break;
 			case 5:
-				item = Char.getMyChar().arrItemBody[num2];
+				item = (Char.getMyChar().arrItemBody != null && num2 >= 0 && num2 < Char.getMyChar().arrItemBody.Length) ? Char.getMyChar().arrItemBody[num2] : null;
 				break;
 			case 20:
 				item = GameScr.arrItemNonNam[num2];

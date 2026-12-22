@@ -333,7 +333,8 @@ public partial class GameScr
 		g.translate(-g.getTranslateX(), -g.getTranslateY());
 		GameCanvas.paintz.paintFrame(popupX, popupY, popupW, popupH, g);
 		g.setColor(Paint.COLORBACKGROUND);
-		paintTitle(g, mResources.MENUME[indexMenu], true);
+		string bodyPanelTitle = (indextabTrangbi == 16) ? mResources.tbi2 : ((indextabTrangbi == 32) ? mResources.tbi3 : mResources.MENUME[indexMenu]);
+		paintTitle(g, bodyPanelTitle, true);
 		if (currentCharViewInfo.arrItemBody == null)
 		{
 			GameCanvas.paintShukiren(popupX + popupW / 2, popupY + 75, g, false);
@@ -376,7 +377,8 @@ public partial class GameScr
 			{
 				int sx = itemLeftCol;
 				int sy = itemStartY + i / 2 * stepY;
-				Item bodyIt = currentCharViewInfo.arrItemBody[i + indextabTrangbi];
+				int bodyIdx = i + indextabTrangbi;
+				Item bodyIt = (bodyIdx >= 0 && bodyIdx < currentCharViewInfo.arrItemBody.Length) ? currentCharViewInfo.arrItemBody[bodyIdx] : null;
 				if (bodyIt != null)
 				{
 					Paint.PaintObsidianSlotBg(g, sx, sy, num, num, !bodyIt.isLock, 4);
@@ -385,7 +387,7 @@ public partial class GameScr
 				{
 					Paint.PaintObsidianSlot(g, sx, sy, num, num, false, false, 4);
 				}
-				if (indextabTrangbi == 0 && bodyIt == null)
+				if ((indextabTrangbi == 0 || indextabTrangbi == 32) && bodyIt == null)
 				{
 					if (mResources.ITEMNAME[i].Length > 1)
 					{
@@ -408,7 +410,8 @@ public partial class GameScr
 			{
 				int sx = itemRightEdge - num - 1;
 				int sy = itemStartY + i / 2 * stepY;
-				Item bodyIt = currentCharViewInfo.arrItemBody[i + indextabTrangbi];
+				int bodyIdx = i + indextabTrangbi;
+				Item bodyIt = (bodyIdx >= 0 && bodyIdx < currentCharViewInfo.arrItemBody.Length) ? currentCharViewInfo.arrItemBody[bodyIdx] : null;
 				if (bodyIt != null)
 				{
 					Paint.PaintObsidianSlotBg(g, sx, sy, num, num, !bodyIt.isLock, 4);
@@ -417,7 +420,7 @@ public partial class GameScr
 				{
 					Paint.PaintObsidianSlot(g, sx, sy, num, num, false, false, 4);
 				}
-				if (indextabTrangbi == 0 && bodyIt == null)
+				if ((indextabTrangbi == 0 || indextabTrangbi == 32) && bodyIt == null)
 				{
 					if (mResources.ITEMNAME[i].Length > 1)
 					{
@@ -439,7 +442,8 @@ public partial class GameScr
 			}
 			int sxBot = itemLeftCol + num2 * (num + 3);
 			int syBot = itemStartY + 5 * stepY;
-			Item botIt = currentCharViewInfo.arrItemBody[i + indextabTrangbi];
+			int botIdx = i + indextabTrangbi;
+			Item botIt = (botIdx >= 0 && botIdx < currentCharViewInfo.arrItemBody.Length) ? currentCharViewInfo.arrItemBody[botIdx] : null;
 			if (botIt != null)
 			{
 				Paint.PaintObsidianSlotBg(g, sxBot, syBot, num, num, !botIt.isLock, 4);
@@ -448,7 +452,7 @@ public partial class GameScr
 			{
 				Paint.PaintObsidianSlot(g, sxBot, syBot, num, num, false, false, 4);
 			}
-			if (indextabTrangbi == 0 && botIt == null)
+			if ((indextabTrangbi == 0 || indextabTrangbi == 32) && botIt == null)
 			{
 				if (mResources.ITEMNAME[i].Length > 1)
 				{
@@ -549,12 +553,13 @@ public partial class GameScr
 		{
 			for (int k = 0; k < 16; k++)
 			{
-				Item item2 = currentCharViewInfo.arrItemBody[k + indextabTrangbi];
+				int bodyIdx2 = k + indextabTrangbi;
+				Item item2 = (bodyIdx2 >= 0 && bodyIdx2 < currentCharViewInfo.arrItemBody.Length) ? currentCharViewInfo.arrItemBody[bodyIdx2] : null;
 				if (item2 == null)
 				{
 					continue;
 				}
-				int num10 = item2.indexUI - 16;
+				int num10 = item2.indexUI - indextabTrangbi;
 				if (item2.eff == null)
 				{
 					item2.eff = efs[56];
