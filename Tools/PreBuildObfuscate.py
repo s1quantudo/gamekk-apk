@@ -47,7 +47,7 @@ SAFELIST = {
     "mResources", "Command", "Char", "Item", "Mob", "Npc", "TileMap", "InfoDlg", "MsgDlg",
     "InputDlg", "Input2Dlg", "ChatPopup", "ChatTextField", "TField", "Scroll", "MyVector",
     "Message", "myReader", "myWriter", "RMS", "Sound", "ScaleGUI", "GkkStrDec",
-    "GkkAssetPackManager", "J2meKeypadOverlay", "J2meKeypadTheme", "GameContext", "__TabState", "_InitTabState", "_S",
+    "GkkAssetPackManager", "MapBackgroundDirect", "J2meKeypadOverlay", "J2meKeypadTheme", "GameContext", "__TabState", "_InitTabState", "_S",
     "Enter", "BindThread", "CreateThread", "StartThread", "QueueWorkItem",
     "W1", "W2", "W3", "W4", "W5",
     # UnityEngine / System common names

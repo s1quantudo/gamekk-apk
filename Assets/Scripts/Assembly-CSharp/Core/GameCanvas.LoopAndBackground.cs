@@ -181,6 +181,9 @@ public partial class GameCanvas
 			}
 			g.fillRect(0, 0, GameScr.gW, GameScr.gH);
 		}
+		else if (paintBG && !lowGraphic && MapBackgroundDirect.TryPaint(g, (currentScreen == GameScr.instance) ? (int)TileMap.mapID : -1, typeBg, GameScr.cmx, GameScr.cmy, (GameScr.gW > 0) ? GameScr.gW : w, (GameScr.gH > 0) ? GameScr.gH : h, GameScr.isNightMode))
+		{
+		}
 		else if (paintBG && !lowGraphic && imgBG != null)
 		{
 			g.setColor(skyColor);
