@@ -846,11 +846,20 @@ public partial class GameScr
 		return false;
 	}
 
+	public void doFireFromFlight()
+	{
+		doFire(false);
+	}
+
 	private void doFire(bool isFireByShortCut)
 	{
 		if (Char.getMyChar().statusMe == 14 || !isAttack())
 		{
 			return;
+		}
+		if (Char.getMyChar().isSwordFlying)
+		{
+			Char.getMyChar().cancelSwordFlightToFall();
 		}
 		if (isMobSameParty())
 		{
@@ -948,6 +957,10 @@ public partial class GameScr
 	{
 		if (skill != null)
 		{
+			if (skill.template != null && skill.template.type == 1 && Char.getMyChar().isSwordFlying)
+			{
+				Char.getMyChar().cancelSwordFlightToFall();
+			}
 			if (skill.template.type == 4 && Char.getMyChar().charFocus != null)
 			{
 				if (Char.getMyChar().charFocus.isNhanbanz())

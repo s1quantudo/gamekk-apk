@@ -527,6 +527,12 @@ public partial class Char
 							GameCanvas.gI().startDust(-1, cx - -8, cy);
 							GameCanvas.gI().startDust(1, cx - 8, cy);
 						}
+						else if (isSwordFlying)
+						{
+							statusMe = 6;
+							cf = 0;
+							cvy = 0;
+						}
 						else
 						{
 							statusMe = 4;
@@ -702,6 +708,12 @@ public partial class Char
 		{
 			cf = 21;
 			isInjure--;
+		}
+		else if (isSwordFlying)
+		{
+			isBocdau = false;
+			timeBocdau = 0;
+			updateSwordFlightPhysics();
 		}
 		else
 		{
@@ -924,7 +936,19 @@ public partial class Char
 			isMoto = false;
 			isWolf = false;
 		}
-		updNewMount();
-		updateFramecharByhorse();
+		if (isSwordFlying)
+		{
+			isNewMount = false;
+			isMoto = false;
+			isWolf = false;
+			isMotoBehind = false;
+			dynewhhorse = 0;
+			dxnewhorse = 0;
+		}
+		else
+		{
+			updNewMount();
+			updateFramecharByhorse();
+		}
 	}
 }

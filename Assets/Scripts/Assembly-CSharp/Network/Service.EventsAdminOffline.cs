@@ -356,6 +356,37 @@ public partial class Service
 		finally { if (message != null) message.cleanup(); }
 	}
 
+	public void sendFlySwordState(bool isFlying, sbyte dirAngle)
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(Cmd.FLY_SWORD_FEATURE);
+			message.writer().writeByte(2);
+			message.writer().writeBoolean(isFlying);
+			message.writer().writeByte(dirAngle);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
+	public void sendFlySwordSkin(sbyte skinTier)
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(Cmd.FLY_SWORD_FEATURE);
+			message.writer().writeByte(3);
+			message.writer().writeByte(skinTier);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
 	public void requestMailDeleteAll()
 	{
 		Message message = null;

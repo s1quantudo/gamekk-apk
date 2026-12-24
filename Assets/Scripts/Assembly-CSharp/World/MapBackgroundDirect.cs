@@ -18,7 +18,7 @@ public static class MapBackgroundDirect
             {
             case 1: case 2: return "bg_map_1";
             case 10: return "bg_map_10";
-            case 164: return "bg_map_164";
+            case 164: case 210: return "bg_map_164";
             case 166: case 168: return "bg_map_168";
             case 17: return "bg_map_17";
             case 22: return "bg_map_22";

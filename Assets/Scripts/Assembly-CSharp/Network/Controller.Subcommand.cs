@@ -852,6 +852,9 @@ public partial class Controller
 					Char.getMyChar().cvx = 0;
 					Char.getMyChar().cvy = 0;
 					Char.getMyChar().statusMe = 1;
+					Char.getMyChar().isSwordFlying = false;
+					Char.getMyChar().flySwordDirAngle = 0;
+					Char.getMyChar().flyHoverStartMs = 0L;
 					Char.getMyChar().isLockMove = true;
 					Service.gI().syncLastMove(Char.getMyChar().cx, Char.getMyChar().cy);
 					ServerEffect.addServerEffectWithTime(76, Char.getMyChar(), effect3.timeLenght);
@@ -874,6 +877,9 @@ public partial class Controller
 					Char.getMyChar().cvx = 0;
 					Char.getMyChar().cvy = 0;
 					Char.getMyChar().statusMe = 1;
+					Char.getMyChar().isSwordFlying = false;
+					Char.getMyChar().flySwordDirAngle = 0;
+					Char.getMyChar().flyHoverStartMs = 0L;
 					Char.getMyChar().isLockMove = true;
 					Char.getMyChar().isLockAttack = true;
 					Service.gI().syncLastMove(Char.getMyChar().cx, Char.getMyChar().cy);
@@ -892,6 +898,9 @@ public partial class Controller
 					Char.getMyChar().cvx = 0;
 					Char.getMyChar().cvy = 0;
 					Char.getMyChar().statusMe = 1;
+					Char.getMyChar().isSwordFlying = false;
+					Char.getMyChar().flySwordDirAngle = 0;
+					Char.getMyChar().flyHoverStartMs = 0L;
 					Char.isLockKey = true;
 					Service.gI().syncLastMove(Char.getMyChar().cx, Char.getMyChar().cy);
 					ServerEffect.addServerEffectWithTime(43, Char.getMyChar(), effect3.timeLenght);

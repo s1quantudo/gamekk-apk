@@ -155,13 +155,33 @@ public partial class Char
 			paint_No(g);
 		}
 		paintCharName_HP_MP_Overhead(g);
-		if (skillPaint != null && indexSkill < skillInfoPaint1().Length)
+		if (isSwordFlying)
 		{
-			paintCharWithSkill(g);
+			FlySwordVisuals.PaintUnderFeet(g, this);
 		}
 		else
 		{
-			paintCharWithoutSkill(g);
+			FlySwordVisuals.PaintOnBack(g, this);
+		}
+		short savedHorse = ID_HORSE;
+		if (isSwordFlying)
+		{
+			ID_HORSE = -1;
+		}
+		try
+		{
+			if (skillPaint != null && indexSkill < skillInfoPaint1().Length)
+			{
+				paintCharWithSkill(g);
+			}
+			else
+			{
+				paintCharWithoutSkill(g);
+			}
+		}
+		finally
+		{
+			ID_HORSE = savedHorse;
 		}
 		paintArrowAttack(g);
 		if (effPaints != null)

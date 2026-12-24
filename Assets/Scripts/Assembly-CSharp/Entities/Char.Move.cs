@@ -556,10 +556,10 @@ public partial class Char
 		}
 		cx += cvx;
 		cy += cvy;
-		if (cy < 0)
+		if (cy < 32)
 		{
-			cy = 0;
-			cvy = -1;
+			cy = 32;
+			cvy = 0;
 		}
 		cvy++;
 		if (!me && currentMovePoint != null)

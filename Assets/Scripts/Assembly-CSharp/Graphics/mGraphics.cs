@@ -413,6 +413,37 @@ public class mGraphics
         if (clipState > 0) GUI.EndGroup();
     }
 
+    public void drawTextureRotated(Texture2D tex, float centerX, float centerY, float w, float h, float angleDeg, bool flipX, Color tint)
+    {
+        if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;
+        float rw = w * zoomLevel;
+        float rh = h * zoomLevel;
+        if (rw <= 0f || rh <= 0f) return;
+
+        GkkQuadBatcher.Flush();
+        float cx = centerX * zoomLevel + (isTranslate ? translateX : 0);
+        float cy = centerY * zoomLevel + (isTranslate ? translateY : 0);
+        Matrix4x4 savedMatrix = GUI.matrix;
+        try
+        {
+            Vector2 pivot = new Vector2(cx, cy);
+            if (Mathf.Abs(angleDeg) > 0.01f)
+            {
+                GUIUtility.RotateAroundPivot(angleDeg, pivot);
+            }
+            if (flipX)
+            {
+                GUIUtility.ScaleAroundPivot(new Vector2(-1f, 1f), pivot);
+            }
+            _drawRect.Set(cx - rw * 0.5f, cy - rh * 0.5f, rw, rh);
+            GUI.DrawTexture(_drawRect, tex, ScaleMode.StretchToFill, true, 0f, tint, Vector4.zero, 0f);
+        }
+        finally
+        {
+            GUI.matrix = savedMatrix;
+        }
+    }
+
     public bool drawGkkDamage(string text, int x, int y, int colorCode, int flyState)
     {
         return global::GkkDamageFont.Paint(

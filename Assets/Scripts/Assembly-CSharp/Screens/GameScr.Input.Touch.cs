@@ -278,7 +278,10 @@ public partial class GameScr
 		}
 		if (!Char.getMyChar().isCaptcha)
 		{
-			if (Char.getMyChar().statusMe == 1)
+			if (Char.getMyChar().tryHandleSwordFlightInput())
+			{
+			}
+			else if (Char.getMyChar().statusMe == 1)
 			{
 				GameCanvas.debug("F10", 0);
 				if (GameCanvas.keyPressedz[5] || GameCanvas.keyPressedz[20])

@@ -718,6 +718,7 @@ public partial class Controller
 				case Cmd.MAIL_FEATURE: TinNhanMail.onMessage(msg); break; // Hộp thư //TinNhanMail.cs
 				case Cmd.OFFLINE_AUTO_FEATURE: OfflineAutoScr.onMessage(msg); break; // Treo OFF //OfflineAutoScr.cs
 				case Cmd.EQUIP3_SYNC_FEATURE: onEquip3SyncMessage(msg); break; // Trang bị 3
+				case Cmd.FLY_SWORD_FEATURE: FlySwordVisuals.onMessage(msg); break; // Ngự Kiếm Phi Hành
 			}
 		}
 		catch (Exception)
