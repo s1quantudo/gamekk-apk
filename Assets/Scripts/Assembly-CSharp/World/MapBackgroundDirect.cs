@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Direct embedded map background renderer (no external pack / no filter overlay).
+// Dynamic map background renderer loaded from unified custom-assets.gkkpak (bg_hd/*).
 public static class MapBackgroundDirect
 {
     private const int CacheCap = 10;
@@ -9,6 +9,16 @@ public static class MapBackgroundDirect
     private static readonly int[] CacheStamp = new int[CacheCap];
     private static int _tick;
     private static readonly Color NightTint = new Color(0.58f, 0.66f, 0.84f, 1f);
+
+    public static void ClearCache()
+    {
+        for (int i = 0; i < CacheCap; i++)
+        {
+            CacheKeys[i] = null;
+            CacheTex[i] = null;
+            CacheStamp[i] = 0;
+        }
+    }
 
     private static string ResolveName(int mapId, int bgId)
     {
@@ -82,16 +92,16 @@ public static class MapBackgroundDirect
             }
         }
 
-        Texture2D tex = Resources.Load<Texture2D>("bg_hd/" + name);
+        Texture2D tex = GkkAssetPackManager.LoadCustomTexture("bg_hd/" + name, false);
+        if (tex == null)
+        {
+            tex = Resources.Load<Texture2D>("bg_hd/" + name);
+        }
         if (tex == null) return null;
         tex.wrapMode = TextureWrapMode.Clamp;
         tex.filterMode = FilterMode.Bilinear;
 
         int slot = freeSlot >= 0 ? freeSlot : oldestSlot;
-        if (CacheTex[slot] != null && !ReferenceEquals(CacheTex[slot], tex))
-        {
-            Resources.UnloadAsset(CacheTex[slot]);
-        }
         CacheKeys[slot] = name;
         CacheTex[slot] = tex;
         CacheStamp[slot] = _tick;
@@ -118,9 +128,8 @@ public static class MapBackgroundDirect
             ? Mathf.Sin(Time.realtimeSinceStartup * 0.06f) * 0.5f
             : 2f * Mathf.Clamp01(camY / (float)Mathf.Max(1, TileMap.pxh - viewH)) - 1f;
 
-        float u0 = Mathf.Clamp(0.5f * (1f - uSpan) * (1f + Mathf.Clamp(ax, -1f, 1f)), 0f, 1f - uSpan);
-        float v0 = Mathf.Clamp(0.5f * (1f - vSpan) * (1f - Mathf.Clamp(ay * 0.35f, -1f, 1f)), 0f, 1f - vSpan);
-
+        float u0 = (1f - uSpan) * (0.5f + ax * 0.35f);
+        float v0 = (1f - vSpan) * (0.5f - ay * 0.25f);
         g.drawTextureRegionTinted(tex, 0f, 0f, viewW, viewH, u0, v0, uSpan, vSpan, isNightMode ? NightTint : Color.white);
         return true;
     }

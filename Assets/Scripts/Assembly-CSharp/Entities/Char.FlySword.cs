@@ -15,6 +15,7 @@ public partial class Char
     public readonly float[] flyTrailX = new float[8];
     public readonly float[] flyTrailY = new float[8];
     public int flyTrailCount = 0;
+    public float flySwordSmoothPitch = 0f;
 
     private static readonly int[] FLY_SPEED_BONUS_PCT = new int[17]
     {
@@ -86,6 +87,7 @@ public partial class Char
         }
         isSwordFlying = false;
         flySwordDirAngle = 0;
+        flySwordSmoothPitch = 0f;
         flyHoverStartMs = 0L;
         flyTrailCount = 0;
         if (me)

@@ -15,7 +15,7 @@ public static class GkkQuadBatcher
 
     private struct Quad
     {
-        public float X0, Y0, X1, Y1;
+        public float X0, Y0, X1, Y1, X2, Y2, X3, Y3;
         public float UTL, VTL, UTR, VTR, UBR, VBR, UBL, VBL;
         public Color32 Color;
     }
@@ -281,13 +281,13 @@ public static class GkkQuadBatcher
 
             // Tam giác 1: TL -> TR -> BR
             GL.TexCoord2(q.UTL, q.VTL); GL.Vertex3(q.X0, q.Y0, 0f);
-            GL.TexCoord2(q.UTR, q.VTR); GL.Vertex3(q.X1, q.Y0, 0f);
-            GL.TexCoord2(q.UBR, q.VBR); GL.Vertex3(q.X1, q.Y1, 0f);
+            GL.TexCoord2(q.UTR, q.VTR); GL.Vertex3(q.X1, q.Y1, 0f);
+            GL.TexCoord2(q.UBR, q.VBR); GL.Vertex3(q.X2, q.Y2, 0f);
 
             // Tam giác 2: TL -> BR -> BL
             GL.TexCoord2(q.UTL, q.VTL); GL.Vertex3(q.X0, q.Y0, 0f);
-            GL.TexCoord2(q.UBR, q.VBR); GL.Vertex3(q.X1, q.Y1, 0f);
-            GL.TexCoord2(q.UBL, q.VBL); GL.Vertex3(q.X0, q.Y1, 0f);
+            GL.TexCoord2(q.UBR, q.VBR); GL.Vertex3(q.X2, q.Y2, 0f);
+            GL.TexCoord2(q.UBL, q.VBL); GL.Vertex3(q.X3, q.Y3, 0f);
         }
 
         GL.End();
@@ -361,15 +361,63 @@ public static class GkkQuadBatcher
         _currentMat = mat;
 
         ref Quad q = ref _quads[_count++];
-        q.X0 = x0;
-        q.Y0 = y0;
-        q.X1 = x1;
-        q.Y1 = y1;
+        q.X0 = x0; q.Y0 = y0;
+        q.X1 = x1; q.Y1 = y0;
+        q.X2 = x1; q.Y2 = y1;
+        q.X3 = x0; q.Y3 = y1;
         q.UTL = utl; q.VTL = vtl;
         q.UTR = utr; q.VTR = vtr;
         q.UBR = ubr; q.VBR = vbr;
         q.UBL = ubl; q.VBL = vbl;
         q.Color = color;
+
+        if (_count >= MAX_QUADS)
+        {
+            Flush();
+        }
+    }
+
+    public static void PushOrientedQuad(
+        Texture tex,
+        float x0, float y0, float x1, float y1,
+        float x2, float y2, float x3, float y3,
+        float uLeft, float vBottom, float uRight, float vTop,
+        Color color)
+    {
+        if (!_frameActive || !_supported || tex == null) return;
+        Color32 c32 = color;
+        if (c32.a == 0) return;
+
+        if (_isSubViewport)
+        {
+            float minX = Mathf.Min(Mathf.Min(x0, x1), Mathf.Min(x2, x3));
+            float maxX = Mathf.Max(Mathf.Max(x0, x1), Mathf.Max(x2, x3));
+            float minY = Mathf.Min(Mathf.Min(y0, y1), Mathf.Min(y2, y3));
+            float maxY = Mathf.Max(Mathf.Max(y0, y1), Mathf.Max(y2, y3));
+            if (maxX <= 0f || minX >= _vpW || maxY <= 0f || minY >= _vpH) return;
+            x0 += _vpX; x1 += _vpX; x2 += _vpX; x3 += _vpX;
+            y0 += _vpY; y1 += _vpY; y2 += _vpY; y3 += _vpY;
+        }
+
+        Material mat = GetMaterialForTexture(tex);
+        if (mat == null) return;
+
+        if (_count > 0 && !ReferenceEquals(_currentMat, mat))
+        {
+            Flush();
+        }
+        _currentMat = mat;
+
+        ref Quad q = ref _quads[_count++];
+        q.X0 = x0; q.Y0 = y0;
+        q.X1 = x1; q.Y1 = y1;
+        q.X2 = x2; q.Y2 = y2;
+        q.X3 = x3; q.Y3 = y3;
+        q.UTL = uLeft;  q.VTL = vTop;
+        q.UTR = uRight; q.VTR = vTop;
+        q.UBR = uRight; q.VBR = vBottom;
+        q.UBL = uLeft;  q.VBL = vBottom;
+        q.Color = c32;
 
         if (_count >= MAX_QUADS)
         {

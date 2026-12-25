@@ -446,124 +446,12 @@ public partial class GameCanvas
 		skyColor = StaticObj.SKYCOLOR[typeBg];
 		try
 		{
-			if (!lowGraphic && !Main.isIpod && mGraphics.zoomLevel != 1)
-			{
-				if (imgBG != null)
-				{
-					for (int i = 0; i < imgBG.Length; i++)
-					{
-						if (imgBG[i] != null)
-						{
-							imgBG[i].texture = null;
-							imgBG[i] = null;
-						}
-					}
-					Resources.UnloadUnusedAssets();
-					GC.Collect();
-				}
-				else
-				{
-					imgBG = new Image[4];
-				}
-				imgBGWidth = new int[4];
-				for (int j = 0; j < 4; j++)
-				{
-					try
-					{
-						if (StaticObj.TYPEBG[typeBg][j] != -1)
-						{
-							imgBG[j] = loadImage("/bg/bg" + j + StaticObj.TYPEBG[typeBg][j] + string.Empty);
-						}
-					}
-					catch (Exception ex)
-					{
-						Out.println(ex.Message + ex.StackTrace);
-					}
-					if (imgBG[j] != null)
-					{
-						imgBGWidth[j] = mGraphics.getImageWidth(imgBG[j]);
-					}
-				}
-				if (typeBg == 10)
-				{
-					imgBG[1].texture = null;
-					imgBG[2].texture = null;
-					imgBG[1] = null;
-					imgBG[2] = null;
-					imgBG[1] = loadImage("/bg/bg09");
-					imgBG[2] = loadImage("/bg/bg09");
-					imgBGWidth[1] = mGraphics.getImageWidth(imgBG[1]);
-					imgBGWidth[2] = mGraphics.getImageWidth(imgBG[2]);
-				}
-				if (typeBg == 12)
-				{
-					imgBG[3].texture = null;
-					imgBG[3] = null;
-					imgBG[3] = loadImage("/bg/bg39");
-					imgBGWidth[3] = mGraphics.getImageWidth(imgBG[3]);
-				}
-				if (typeBg == 14)
-				{
-					if (isTouch)
-					{
-						bgLayer0y = h - mGraphics.getImageHeight(imgBG[0]);
-						bgLayer1y = bgLayer0y - mGraphics.getImageHeight(imgBG[1]);
-					}
-					else
-					{
-						bgLayer0y = h - mGraphics.getImageHeight(imgBG[0]) - 45;
-						bgLayer1y = bgLayer0y - mGraphics.getImageHeight(imgBG[1]);
-					}
-				}
-				if (typeBg == 15 && isTouch)
-				{
-					bgLayer0y = h - mGraphics.getImageHeight(imgBG[0]);
-					bgLayer1y = bgLayer0y - mGraphics.getImageHeight(imgBG[1]) + 100;
-				}
-				if (typeBg == 16)
-				{
-					if (isTouch)
-					{
-						bgLayer0y = h - mGraphics.getImageHeight(imgBG[0]);
-						bgLayer1y = bgLayer0y - mGraphics.getImageHeight(imgBG[1]) + 100;
-					}
-					else
-					{
-						bgLayer0y = h - mGraphics.getImageHeight(imgBG[0]) - 40;
-						bgLayer1y = bgLayer0y - mGraphics.getImageHeight(imgBG[1]) + 100;
-					}
-				}
-			}
-			if (typeBg >= 0 && typeBg <= 1)
-			{
-				imgCloud = loadImage("/bg/cl0");
-				imgSun = loadImage("/bg/sun0");
-			}
-			else
-			{
-				imgCloud = null;
-				imgSun = null;
-			}
-			if (typeBg == 2)
-			{
-				imgCloud = loadImage("/bg/cl1");
-				imgSun = loadImage("/bg/sun1");
-			}
-			if (typeBg == 7 || typeBg == 11 || typeBg == 12)
-			{
-				if (TileMap.mapID == 20)
-				{
-					imgCloud = null;
-				}
-				else
-				{
-					imgCloud = loadImage("/bg/cl0");
-				}
-			}
-			if (typeBG == 13 || typeBG == 15)
-			{
-				imgCloud = loadImage("/bg/cl2");
-			}
+			// Legacy layered map BGs (/bg/bg*, /bg/cl*, /bg/sun*) were pruned from base packs
+			// and replaced by unified HD backgrounds in custom-assets.gkkpak (MapBackgroundDirect).
+			imgBG = null;
+			imgBGWidth = null;
+			imgCloud = null;
+			imgSun = null;
 			if (typeBg == 12)
 			{
 				imgCloud1 = loadImage("/bg/may0");
@@ -572,78 +460,25 @@ public partial class GameCanvas
 				imgfog1 = loadImage("/bg/cloud1");
 				imgfog2 = loadImage("/bg/cloud2");
 			}
+			else
+			{
+				imgCloud1 = null;
+				imgCloud2 = null;
+				imgfog = null;
+				imgfog1 = null;
+				imgfog2 = null;
+			}
 		}
 		catch (Exception)
 		{
 			Out.println("BG ERR >>>>>>>>>>>>>>>>>>>>>.");
 		}
-		paintBG = false;
-		if (!lowGraphic && !Main.isIpod && mGraphics.zoomLevel != 1)
-		{
-			paintBG = true;
-			if (imgBG[0] != null && imgBG[1] != null && imgBG[2] != null)
-			{
-				gsskyHeight = GameScr.gH - (mGraphics.getImageHeight(imgBG[0]) + mGraphics.getImageHeight(imgBG[1]) + mGraphics.getImageHeight(imgBG[2])) + 11;
-			}
-			if (imgBG[0] != null)
-			{
-				gsgreenField1Y = GameScr.gH - mGraphics.getImageHeight(imgBG[0]);
-			}
-			if (imgBG[1] != null)
-			{
-				gsgreenField2Y = gsgreenField1Y - mGraphics.getImageHeight(imgBG[1]);
-			}
-			if (imgBG[2] != null)
-			{
-				gshouseY = gsgreenField2Y - mGraphics.getImageHeight(imgBG[2]);
-			}
-			if (imgBG[3] != null)
-			{
-				gsmountainY = gsgreenField2Y - mGraphics.getImageHeight(imgBG[3]) - 10;
-			}
-			if (typeBg >= 2 && typeBg <= 13)
-			{
-				int num4 = (bgLayer0y = GameScr.gH - mGraphics.getImageHeight(imgBG[0]));
-				if (imgBG[1] != null)
-				{
-					num4 = num4 - mGraphics.getImageHeight(imgBG[1]) + num;
-				}
-				bgLayer1y = num4;
-				if (imgBG[3] != null)
-				{
-					num4 = num4 - mGraphics.getImageHeight(imgBG[3]) + num3;
-				}
-				gsmountainY = num4;
-				gsskyHeight = num4;
-				if (imgBG[2] != null)
-				{
-					gshouseY = bgLayer1y - mGraphics.getImageHeight(imgBG[2]) + num2;
-				}
-				if (typeBg == 2)
-				{
-					gsskyHeight = h;
-				}
-			}
-		}
-		int num5 = 0;
-		num5 = ((typeBg < 2 || typeBg > 12) ? (2 * GameScr.gH / 3 - gsgreenField2Y) : (2 * GameScr.gH / 3 - bgLayer1y));
-		if (num5 < 0)
-		{
-			num5 = 0;
-		}
-		if (TileMap.mapID == 48 && TileMap.mapID == 51)
-		{
-			bgLayer0y += num5;
-		}
-		if (typeBg >= 2 && typeBg <= 6)
-		{
-			bgLayer1y += num5;
-		}
-		gsskyHeight += num5;
-		gsgreenField1Y += num5;
-		gsgreenField2Y += num5;
-		gshouseY += num5;
-		gsmountainY += num5;
+		paintBG = (!lowGraphic && !Main.isIpod && mGraphics.zoomLevel != 1);
+		gsskyHeight = GameScr.gH;
+		gsgreenField1Y = GameScr.gH;
+		gsgreenField2Y = GameScr.gH;
+		gshouseY = GameScr.gH;
+		gsmountainY = GameScr.gH;
 		sunX = 3 * GameScr.gW / 4;
 		sunY = gsskyHeight / 3;
 		cloudX = new int[2];
@@ -652,38 +487,5 @@ public partial class GameCanvas
 		cloudY[0] = gsskyHeight / 2 - 8;
 		cloudX[1] = 2 * GameScr.gW / 3;
 		cloudY[1] = gsskyHeight / 2 + 8;
-		if (typeBg == 2)
-		{
-			sunY = gsskyHeight / 5;
-			cloudX = new int[5];
-			cloudY = new int[5];
-			cloudX[0] = GameScr.gW / 3;
-			cloudY[0] = gsskyHeight / 3 - 35;
-			cloudX[1] = 3 * GameScr.gW / 4;
-			cloudY[1] = gsskyHeight / 3 + 12;
-			cloudX[2] = GameScr.gW / 3 - 15;
-			cloudY[2] = gsskyHeight / 3 + 12;
-			cloudX[3] = GameScr.gW / 15;
-			cloudY[3] = gsskyHeight / 2 + 12;
-			cloudX[4] = 2 * GameScr.gW / 3 + 25;
-			cloudY[4] = gsskyHeight / 3 + 12;
-		}
-		if (!lowGraphic && !Main.isIpod && mGraphics.zoomLevel != 1)
-		{
-			if (typeBg == 8)
-			{
-				bgLayer0y = (bgLayer1y = GameScr.gH2 - 50);
-			}
-			if (typeBg == 10 && imgBG[3] != null)
-			{
-				gsmountainY = gshouseY - mGraphics.getImageHeight(imgBG[3]);
-			}
-			if (typeBg == 11 || typeBg == 12)
-			{
-				gsmountainY = 0;
-			}
-		}
-		Resources.UnloadUnusedAssets();
-		GC.Collect();
 	}
 }

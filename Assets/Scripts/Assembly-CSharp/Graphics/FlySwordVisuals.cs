@@ -1,11 +1,18 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 /// <summary>
-/// Renders and synchronizes Equipment 3 #1: Phi Kiếm (Ngự Kiếm Phi Hành) across 17 forms (+0..+16).
-/// - Grounded: sword hovers diagonally behind character's back (-35 deg).
-/// - Flying: sword positions under feet tilted by flight direction (+25 up, +18 diag, 0 horizontal),
-///   with sword-qi trail and rotating celestial rune ring at higher realms (+12..+16).
+/// Dynamic frame-driven renderer for Equipment 3 #1: Phi Kiếm (Ngự Kiếm Phi Hành) across 17 forms (+0..+16).
+/// Loads all sword frames and optional config.json directly from unified custom-assets.gkkpak (fly_sword/<tier>/):
+///   - fly_0.png, fly_1.png, ...   : Flying animation frames under/behind character (1 or N frames, auto-discovered!)
+///   - front_0.png, front_1.png... : Optional foreground effect frames rendered in front of character while flying
+///   - back.png or back_0..N.png   : Optional grounded frames behind character's back (defaults to fly_0 if omitted)
+///   - config.json                 : Optional tuning (fps, backFps, flyWidth, backWidth, offsetX, offsetY, backAngle, bobAmp)
+/// Updating any sword sprite, frame animation, or sizing requires ONLY running AssetsData/PublishAssets.cmd — ZERO APK rebuilds.
 /// </summary>
 public static class FlySwordVisuals
 {
@@ -13,29 +20,31 @@ public static class FlySwordVisuals
     public const int LAST_SWORD_ID = 1505;
     public const int FORM_COUNT = 17;
 
-    private static readonly Texture2D[] _swordTextures = new Texture2D[FORM_COUNT];
-    private static readonly bool[] _swordLoadAttempted = new bool[FORM_COUNT];
-
-    private static readonly Color[] _trailColors = new Color[FORM_COUNT]
+    private sealed class TierConfig
     {
-        new Color(0.85f, 0.90f, 0.95f, 0.65f), // +0 Phi Kiếm
-        new Color(0.45f, 0.95f, 0.80f, 0.72f), // +1 Thanh Phong
-        new Color(0.75f, 0.92f, 1.00f, 0.75f), // +2 Hàn Quang
-        new Color(0.32f, 0.92f, 0.58f, 0.78f), // +3 Thanh Long
-        new Color(1.00f, 0.42f, 0.14f, 0.82f), // +4 Liệt Hỏa
-        new Color(0.35f, 0.82f, 1.00f, 0.82f), // +5 Huyền Băng
-        new Color(0.68f, 0.36f, 1.00f, 0.84f), // +6 Cuồng Phong Lôi
-        new Color(0.95f, 0.65f, 0.30f, 0.85f), // +7 Tam Hệ
-        new Color(1.00f, 0.82f, 0.22f, 0.86f), // +8 Kim Long
-        new Color(0.94f, 0.14f, 0.24f, 0.86f), // +9 Huyết Sát
-        new Color(0.55f, 0.65f, 1.00f, 0.88f), // +10 Tinh Hà
-        new Color(0.42f, 0.88f, 1.00f, 0.88f), // +11 Song Kiếm
-        new Color(1.00f, 0.94f, 0.62f, 0.90f), // +12 Cửu Thiên
-        new Color(0.40f, 0.98f, 0.80f, 0.90f), // +13 Tam Tài
-        new Color(0.48f, 0.98f, 0.48f, 0.92f), // +14 Tru Tiên
-        new Color(0.62f, 0.82f, 1.00f, 0.94f), // +15 Thất Tinh
-        new Color(1.00f, 0.86f, 0.28f, 0.96f), // +16 Vạn Kiếm Quy Tông
-    };
+        public float Fps = 10f;
+        public float BackFps = 8f;
+        public float FlyWidth = 68f;
+        public float BackWidth = 52f;
+        public float OffsetX = -0.055f;
+        public float OffsetY = 2.5f;
+        public float BackOffsetX = -7.0f;
+        public float BackOffsetY = -20.0f;
+        public float BackAngle = -38.0f;
+        public float BobAmp = 2.2f;
+    }
+
+    private sealed class TierFrames
+    {
+        public Texture2D[] Fly;
+        public Texture2D[] Front;
+        public Texture2D[] Back;
+    }
+
+    private static bool _configLoaded;
+    private static readonly TierConfig[] _configs = new TierConfig[FORM_COUNT];
+    private static readonly TierFrames[] _frames = new TierFrames[FORM_COUNT];
+    private static readonly bool[] _tierLoaded = new bool[FORM_COUNT];
 
     public static bool IsFlySwordItemId(int id)
     {
@@ -47,29 +56,194 @@ public static class FlySwordVisuals
         return IsFlySwordItemId(id) ? (id - FIRST_SWORD_ID) : -1;
     }
 
-    public static Texture2D GetSwordTexture(int tier)
+    public static void ClearCache()
     {
-        if (tier < 0 || tier >= FORM_COUNT)
+        _configLoaded = false;
+        for (int i = 0; i < FORM_COUNT; i++)
         {
-            return null;
+            _configs[i] = null;
+            _frames[i] = null;
+            _tierLoaded[i] = false;
         }
-        if (!_swordLoadAttempted[tier])
-        {
-            _swordLoadAttempted[tier] = true;
-            _swordTextures[tier] = Resources.Load<Texture2D>("vip/fly_sword/fly_sword_" + tier);
-            if (_swordTextures[tier] != null)
-            {
-                _swordTextures[tier].filterMode = FilterMode.Bilinear;
-            }
-        }
-        return _swordTextures[tier];
     }
 
-    public static Color GetTrailColor(int tier)
+    private static void EnsureConfigLoaded()
     {
-        if (tier < 0) tier = 0;
-        if (tier >= FORM_COUNT) tier = FORM_COUNT - 1;
-        return _trailColors[tier];
+        if (_configLoaded) return;
+        _configLoaded = true;
+
+        TierConfig defaults = new TierConfig();
+        string json = null;
+        try
+        {
+            byte[] raw = GkkAssetPackManager.LoadCustomBytes("fly_sword/config.json");
+            if (raw != null && raw.Length > 0)
+            {
+                json = Encoding.UTF8.GetString(raw);
+            }
+        }
+        catch { }
+
+        if (!string.IsNullOrEmpty(json))
+        {
+            Match dm = Regex.Match(json, "\"defaults\"\\s*:\\s*\\{([^}]*)\\}", RegexOptions.Singleline);
+            if (dm.Success)
+            {
+                ApplyConfigBlock(defaults, dm.Groups[1].Value);
+            }
+        }
+
+        for (int t = 0; t < FORM_COUNT; t++)
+        {
+            TierConfig cfg = new TierConfig
+            {
+                Fps = defaults.Fps,
+                BackFps = defaults.BackFps,
+                FlyWidth = defaults.FlyWidth,
+                BackWidth = defaults.BackWidth,
+                OffsetX = defaults.OffsetX,
+                OffsetY = defaults.OffsetY,
+                BackOffsetX = defaults.BackOffsetX,
+                BackOffsetY = defaults.BackOffsetY,
+                BackAngle = defaults.BackAngle,
+                BobAmp = defaults.BobAmp
+            };
+            if (!string.IsNullOrEmpty(json))
+            {
+                Match tm = Regex.Match(json, "\"" + t + "\"\\s*:\\s*\\{([^}]*)\\}", RegexOptions.Singleline);
+                if (tm.Success)
+                {
+                    ApplyConfigBlock(cfg, tm.Groups[1].Value);
+                }
+            }
+            _configs[t] = cfg;
+        }
+    }
+
+    private static void ApplyConfigBlock(TierConfig cfg, string block)
+    {
+        float v;
+        if (TryFloat(block, "fps", out v)) cfg.Fps = Mathf.Max(0.5f, v);
+        if (TryFloat(block, "backFps", out v)) cfg.BackFps = Mathf.Max(0.5f, v);
+        if (TryFloat(block, "flyWidth", out v)) cfg.FlyWidth = Mathf.Max(16f, v);
+        if (TryFloat(block, "backWidth", out v)) cfg.BackWidth = Mathf.Max(16f, v);
+        if (TryFloat(block, "offsetX", out v)) cfg.OffsetX = v;
+        if (TryFloat(block, "offsetY", out v)) cfg.OffsetY = v;
+        if (TryFloat(block, "backOffsetX", out v)) cfg.BackOffsetX = v;
+        if (TryFloat(block, "backOffsetY", out v)) cfg.BackOffsetY = v;
+        if (TryFloat(block, "backAngle", out v)) cfg.BackAngle = v;
+        if (TryFloat(block, "bobAmp", out v)) cfg.BobAmp = Mathf.Max(0f, v);
+    }
+
+    private static bool TryFloat(string block, string field, out float value)
+    {
+        value = 0f;
+        Match m = Regex.Match(block, "\"" + field + "\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)");
+        if (!m.Success) return false;
+        return float.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    }
+
+    private static TierFrames GetTierFrames(int tier)
+    {
+        if (tier < 0 || tier >= FORM_COUNT) return null;
+        if (_tierLoaded[tier]) return _frames[tier];
+        _tierLoaded[tier] = true;
+
+        string prefix = "fly_sword/" + tier + "/";
+        List<string> keys = GkkAssetPackManager.ListCustomKeys(prefix);
+
+        List<string> flyKeys = new List<string>();
+        List<string> frontKeys = new List<string>();
+        List<string> backKeys = new List<string>();
+
+        for (int i = 0; i < keys.Count; i++)
+        {
+            string k = keys[i];
+            string leaf = k.Substring(prefix.Length).ToLowerInvariant();
+            if (leaf == "fly" || leaf == "sword" || leaf.StartsWith("fly_"))
+            {
+                flyKeys.Add(k);
+            }
+            else if (leaf == "front" || leaf.StartsWith("front_"))
+            {
+                frontKeys.Add(k);
+            }
+            else if (leaf == "back" || leaf.StartsWith("back_"))
+            {
+                backKeys.Add(k);
+            }
+        }
+
+        flyKeys.Sort(CompareFrameKey);
+        frontKeys.Sort(CompareFrameKey);
+        backKeys.Sort(CompareFrameKey);
+
+        TierFrames tf = new TierFrames
+        {
+            Fly = LoadTextureArray(flyKeys),
+            Front = LoadTextureArray(frontKeys),
+            Back = LoadTextureArray(backKeys)
+        };
+
+        // Fallback to single flat key "fly_sword/fly_sword_<tier>" or Resources if tier folder is empty
+        if (tf.Fly.Length == 0)
+        {
+            Texture2D fallback = GkkAssetPackManager.LoadCustomTexture("fly_sword/fly_sword_" + tier, false);
+            if (fallback == null)
+            {
+                fallback = Resources.Load<Texture2D>("vip/fly_sword/fly_sword_" + tier);
+            }
+            if (fallback != null)
+            {
+                tf.Fly = new Texture2D[] { fallback };
+            }
+        }
+
+        _frames[tier] = tf;
+        return tf;
+    }
+
+    private static int CompareFrameKey(string a, string b)
+    {
+        int na = ExtractTrailingNumber(a);
+        int nb = ExtractTrailingNumber(b);
+        if (na != nb) return na.CompareTo(nb);
+        return string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int ExtractTrailingNumber(string key)
+    {
+        int idx = key.LastIndexOf('_');
+        int n;
+        if (idx >= 0 && idx + 1 < key.Length && int.TryParse(key.Substring(idx + 1), out n))
+        {
+            return n;
+        }
+        return -1;
+    }
+
+    private static Texture2D[] LoadTextureArray(List<string> keys)
+    {
+        if (keys == null || keys.Count == 0) return new Texture2D[0];
+        List<Texture2D> list = new List<Texture2D>(keys.Count);
+        for (int i = 0; i < keys.Count; i++)
+        {
+            Texture2D tex = GkkAssetPackManager.LoadCustomTexture(keys[i], false);
+            if (tex != null)
+            {
+                list.Add(tex);
+            }
+        }
+        return list.ToArray();
+    }
+
+    private static Texture2D PickFrame(Texture2D[] arr, float fps, float time, int charId)
+    {
+        if (arr == null || arr.Length == 0) return null;
+        if (arr.Length == 1) return arr[0];
+        int frame = Mathf.FloorToInt(time * fps + (charId & 7)) % arr.Length;
+        if (frame < 0) frame += arr.Length;
+        return arr[frame];
     }
 
     public static void onMessage(Message msg)
@@ -107,11 +281,11 @@ public static class FlySwordVisuals
 
                 if (target.me)
                 {
-                    // Server can force-cancel local flight (e.g. CC/death/unequip)
                     if (!isFlying && target.isSwordFlying)
                     {
                         target.isSwordFlying = false;
                         target.flySwordDirAngle = 0;
+                        target.flySwordSmoothPitch = 0f;
                         target.flyHoverStartMs = 0L;
                         target.flySwordLastSyncedFlying = false;
                     }
@@ -140,18 +314,27 @@ public static class FlySwordVisuals
         if (c == null || c.isSwordFlying) return;
         int tier = c.getEffectiveFlySwordDisplayTier();
         if (tier < 0) return;
-        Texture2D tex = GetSwordTexture(tier);
-        if (tex == null) return;
 
-        float bob = Mathf.Sin(Time.realtimeSinceStartup * 3.4f + (c.charID & 7)) * 2.2f;
-        float w = (tier >= 14) ? 54f : ((tier >= 8) ? 48f : 44f);
-        float h = w * 0.40f;
-        float bx = c.cx - c.cdir * 7f;
-        float by = c.cy - 22f + bob;
-        float angle = (c.cdir == 1) ? -35f : 35f;
+        EnsureConfigLoaded();
+        TierFrames tf = GetTierFrames(tier);
+        if (tf == null) return;
+        TierConfig cfg = _configs[tier];
+
+        float t = Time.realtimeSinceStartup;
+        Texture2D tex = (tf.Back != null && tf.Back.Length > 0)
+            ? PickFrame(tf.Back, cfg.BackFps, t, c.charID)
+            : PickFrame(tf.Fly, cfg.BackFps, t, c.charID);
+        if (tex == null || tex.width <= 0) return;
+
+        float bob = Mathf.Sin(t * 3.2f + (c.charID & 7)) * cfg.BobAmp;
+        float w = cfg.BackWidth;
+        float h = w * ((float)tex.height / (float)tex.width);
+        float bx = c.cx + c.cdir * cfg.BackOffsetX;
+        float by = c.cy + cfg.BackOffsetY + bob;
+        float angle = (c.cdir == 1) ? cfg.BackAngle : -cfg.BackAngle;
         bool flipX = (c.cdir != 1);
 
-        g.drawTextureRotated(tex, bx, by, w, h, angle, flipX, new Color(1f, 1f, 1f, 0.92f));
+        g.drawTextureRotated(tex, bx, by, w, h, angle, flipX, new Color(1f, 1f, 1f, 0.96f));
     }
 
     public static void PaintUnderFeet(mGraphics g, Char c)
@@ -159,44 +342,58 @@ public static class FlySwordVisuals
         if (c == null || !c.isSwordFlying) return;
         int tier = c.getEffectiveFlySwordDisplayTier();
         if (tier < 0) return;
-        Texture2D tex = GetSwordTexture(tier);
-        if (tex == null) return;
 
-        // 1. Draw glowing sword-qi trail behind player
-        Color tc = GetTrailColor(tier);
-        int trailCount = c.flyTrailCount;
-        for (int i = 0; i < trailCount; i++)
-        {
-            float frac = 1f - ((float)i / (float)(trailCount + 1));
-            float alpha = tc.a * frac * 0.55f;
-            if (alpha <= 0.03f) continue;
-            float tw = (12f + tier * 0.7f) * frac;
-            float th = (3.5f + tier * 0.25f) * frac;
-            g.drawTextureTinted(Texture2D.whiteTexture, c.flyTrailX[i] - tw * 0.5f, c.flyTrailY[i] - th * 0.5f, tw, th,
-                new Color(tc.r, tc.g, tc.b, alpha));
-        }
+        EnsureConfigLoaded();
+        TierFrames tf = GetTierFrames(tier);
+        if (tf == null) return;
+        TierConfig cfg = _configs[tier];
+
+        float t = Time.realtimeSinceStartup;
+        Texture2D tex = PickFrame(tf.Fly, cfg.Fps, t, c.charID);
+        if (tex == null || tex.width <= 0) return;
+
+        float dt = Mathf.Clamp(Time.deltaTime, 0.004f, 0.05f);
+        float targetPitch = (c.cdir == 1) ? -c.flySwordDirAngle : c.flySwordDirAngle;
+        c.flySwordSmoothPitch = Mathf.Lerp(c.flySwordSmoothPitch, targetPitch, Mathf.Clamp01(dt * 14f));
 
         float hoverBob = (c.cvx == 0 && c.cvy == 0)
-            ? Mathf.Sin(Time.realtimeSinceStartup * 5.2f) * 2.0f
-            : 0f;
+            ? Mathf.Sin(t * 4.8f + (c.charID & 7)) * cfg.BobAmp
+            : Mathf.Sin(t * 7.0f + (c.charID & 7)) * (cfg.BobAmp * 0.35f);
 
-        // 2. Rotating formation ring under feet for Tiên Kiếm / Thần Kiếm (+12..+16)
-        if (tier >= 12)
-        {
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.realtimeSinceStartup * 6f);
-            float rw = (tier >= 16) ? 58f : ((tier >= 14) ? 50f : 44f);
-            float rh = (tier >= 16) ? 10f : 7f;
-            Color ringCol = new Color(tc.r, tc.g, tc.b, 0.42f * pulse);
-            g.drawTextureTinted(Texture2D.whiteTexture, c.cx - rw * 0.5f, c.cy + 1f + hoverBob, rw, rh, ringCol);
-        }
-
-        // 3. Main flying sword sprite directly beneath character's feet
-        float sw = (tier >= 16) ? 74f : ((tier >= 14) ? 68f : ((tier >= 11) ? 62f : (52f + tier * 0.8f)));
-        float sh = sw * 0.40f;
+        float sw = cfg.FlyWidth;
+        float sh = sw * ((float)tex.height / (float)tex.width);
+        float sx = c.cx + c.cdir * (sw * cfg.OffsetX);
+        float sy = c.cy + cfg.OffsetY + hoverBob;
         bool flipX = (c.cdir != 1);
-        // Pitch angle: +25 up, +18 diag, 0 horizontal; sign flips with facing direction
-        float signedPitch = (c.cdir == 1) ? -c.flySwordDirAngle : c.flySwordDirAngle;
 
-        g.drawTextureRotated(tex, c.cx, c.cy + 2f + hoverBob, sw, sh, signedPitch, flipX, Color.white);
+        g.drawTextureRotated(tex, sx, sy, sw, sh, c.flySwordSmoothPitch, flipX, Color.white);
+    }
+
+    public static void PaintForeground(mGraphics g, Char c)
+    {
+        if (c == null || !c.isSwordFlying) return;
+        int tier = c.getEffectiveFlySwordDisplayTier();
+        if (tier < 0) return;
+
+        EnsureConfigLoaded();
+        TierFrames tf = GetTierFrames(tier);
+        if (tf == null || tf.Front == null || tf.Front.Length == 0) return;
+        TierConfig cfg = _configs[tier];
+
+        float t = Time.realtimeSinceStartup;
+        Texture2D tex = PickFrame(tf.Front, cfg.Fps, t, c.charID);
+        if (tex == null || tex.width <= 0) return;
+
+        float hoverBob = (c.cvx == 0 && c.cvy == 0)
+            ? Mathf.Sin(t * 4.8f + (c.charID & 7)) * cfg.BobAmp
+            : Mathf.Sin(t * 7.0f + (c.charID & 7)) * (cfg.BobAmp * 0.35f);
+
+        float sw = cfg.FlyWidth;
+        float sh = sw * ((float)tex.height / (float)tex.width);
+        float sx = c.cx + c.cdir * (sw * cfg.OffsetX);
+        float sy = c.cy + cfg.OffsetY + hoverBob;
+        bool flipX = (c.cdir != 1);
+
+        g.drawTextureRotated(tex, sx, sy, sw, sh, c.flySwordSmoothPitch, flipX, Color.white);
     }
 }

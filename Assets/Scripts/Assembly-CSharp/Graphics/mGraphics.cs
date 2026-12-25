@@ -418,11 +418,34 @@ public class mGraphics
         if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;
         float rw = w * zoomLevel;
         float rh = h * zoomLevel;
-        if (rw <= 0f || rh <= 0f) return;
+        if (rw <= 0f || rh <= 0f || tint.a <= 0.002f) return;
 
-        GkkQuadBatcher.Flush();
         float cx = centerX * zoomLevel + (isTranslate ? translateX : 0);
         float cy = centerY * zoomLevel + (isTranslate ? translateY : 0);
+
+        if (GkkQuadBatcher.IsActive)
+        {
+            float hw = rw * 0.5f;
+            float hh = rh * 0.5f;
+            float rad = angleDeg * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            float dxW = hw * cos;
+            float dyW = hw * sin;
+            float dxH = -hh * sin;
+            float dyH = hh * cos;
+
+            float x0 = cx - dxW - dxH; float y0 = cy - dyW - dyH;
+            float x1 = cx + dxW - dxH; float y1 = cy + dyW - dyH;
+            float x2 = cx + dxW + dxH; float y2 = cy + dyW + dyH;
+            float x3 = cx - dxW + dxH; float y3 = cy - dyW + dyH;
+
+            float uL = flipX ? 1f : 0f;
+            float uR = flipX ? 0f : 1f;
+            GkkQuadBatcher.PushOrientedQuad(tex, x0, y0, x1, y1, x2, y2, x3, y3, uL, 0f, uR, 1f, tint);
+            return;
+        }
+
         Matrix4x4 savedMatrix = GUI.matrix;
         try
         {
@@ -750,8 +773,8 @@ public class mGraphics
     // ─────────────────────────────────────────────
     // Image drawing
     // ─────────────────────────────────────────────
-    public static int getImageWidth(Image image)  => image.getWidth();
-    public static int getImageHeight(Image image) => image.getHeight();
+    public static int getImageWidth(Image image)  => (image != null) ? image.getWidth() : 0;
+    public static int getImageHeight(Image image) => (image != null) ? image.getHeight() : 0;
 
     public void drawImage(Image image, int x, int y, int anchor)
     {
