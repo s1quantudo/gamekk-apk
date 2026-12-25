@@ -183,6 +183,7 @@ public partial class Char
 		{
 			ID_HORSE = savedHorse;
 		}
+		FlySwordVisuals.PaintForeground(g, this);
 		paintArrowAttack(g);
 		if (effPaints != null)
 		{

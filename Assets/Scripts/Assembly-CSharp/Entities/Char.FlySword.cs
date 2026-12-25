@@ -12,9 +12,10 @@ public partial class Char
     public bool flySwordLastSyncedFlying = false;
     public sbyte flySwordLastSyncedAngle = 0;
 
-    public readonly float[] flyTrailX = new float[8];
-    public readonly float[] flyTrailY = new float[8];
+    public readonly float[] flyTrailX = new float[14];
+    public readonly float[] flyTrailY = new float[14];
     public int flyTrailCount = 0;
+    public float flySwordSmoothPitch = 0f;
 
     private static readonly int[] FLY_SPEED_BONUS_PCT = new int[17]
     {
@@ -86,6 +87,7 @@ public partial class Char
         }
         isSwordFlying = false;
         flySwordDirAngle = 0;
+        flySwordSmoothPitch = 0f;
         flyHoverStartMs = 0L;
         flyTrailCount = 0;
         if (me)
@@ -241,20 +243,18 @@ public partial class Char
             return;
         }
 
-        // Record trail point
-        if (GameCanvas.gameTick % 2 == 0)
+        // Record trail point smoothly every tick (with gentle ambient drift while hovering)
+        int maxPts = flyTrailX.Length;
+        int shiftEnd = Mathf.Min(flyTrailCount, maxPts - 1);
+        float driftX = (cvx == 0 && cvy == 0) ? (-cdir * 1.45f) : (-cdir * 0.35f);
+        for (int i = shiftEnd; i > 0; i--)
         {
-            int maxPts = flyTrailX.Length;
-            int shiftEnd = Mathf.Min(flyTrailCount, maxPts - 1);
-            for (int i = shiftEnd; i > 0; i--)
-            {
-                flyTrailX[i] = flyTrailX[i - 1];
-                flyTrailY[i] = flyTrailY[i - 1];
-            }
-            flyTrailX[0] = cx - cdir * 8f;
-            flyTrailY[0] = cy + 2f;
-            if (flyTrailCount < maxPts) flyTrailCount++;
+            flyTrailX[i] = flyTrailX[i - 1] + driftX;
+            flyTrailY[i] = flyTrailY[i - 1];
         }
+        flyTrailX[0] = cx - cdir * 10f;
+        flyTrailY[0] = cy + 2f;
+        if (flyTrailCount < maxPts) flyTrailCount++;
 
         // Keep mount hidden while flying
         isWolf = false;

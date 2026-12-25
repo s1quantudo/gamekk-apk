@@ -415,14 +415,42 @@ public class mGraphics
 
     public void drawTextureRotated(Texture2D tex, float centerX, float centerY, float w, float h, float angleDeg, bool flipX, Color tint)
     {
+        drawTextureOriented(tex, centerX, centerY, w, h, angleDeg, flipX, tint, false);
+    }
+
+    public void drawTextureOriented(Texture2D tex, float centerX, float centerY, float w, float h, float angleDeg, bool flipX, Color tint, bool additive)
+    {
         if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;
         float rw = w * zoomLevel;
         float rh = h * zoomLevel;
-        if (rw <= 0f || rh <= 0f) return;
+        if (rw <= 0f || rh <= 0f || tint.a <= 0.002f) return;
 
-        GkkQuadBatcher.Flush();
         float cx = centerX * zoomLevel + (isTranslate ? translateX : 0);
         float cy = centerY * zoomLevel + (isTranslate ? translateY : 0);
+
+        if (GkkQuadBatcher.IsActive)
+        {
+            float hw = rw * 0.5f;
+            float hh = rh * 0.5f;
+            float rad = angleDeg * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            float dxW = hw * cos;
+            float dyW = hw * sin;
+            float dxH = -hh * sin;
+            float dyH = hh * cos;
+
+            float x0 = cx - dxW - dxH; float y0 = cy - dyW - dyH; // TL
+            float x1 = cx + dxW - dxH; float y1 = cy + dyW - dyH; // TR
+            float x2 = cx + dxW + dxH; float y2 = cy + dyW + dyH; // BR
+            float x3 = cx - dxW + dxH; float y3 = cy - dyW + dyH; // BL
+
+            float uL = flipX ? 1f : 0f;
+            float uR = flipX ? 0f : 1f;
+            GkkQuadBatcher.PushOrientedQuad(tex, additive, x0, y0, x1, y1, x2, y2, x3, y3, uL, 0f, uR, 1f, tint);
+            return;
+        }
+
         Matrix4x4 savedMatrix = GUI.matrix;
         try
         {
@@ -441,6 +469,75 @@ public class mGraphics
         finally
         {
             GUI.matrix = savedMatrix;
+        }
+    }
+
+    public void drawTextureEllipseSpin(Texture2D tex, float centerX, float centerY, float diameterW, float squashY, float tiltDeg, float spinDeg, Color tint, bool additive)
+    {
+        if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;
+        float rd = diameterW * zoomLevel;
+        if (rd <= 0f || squashY <= 0.01f || tint.a <= 0.002f) return;
+
+        float cx = centerX * zoomLevel + (isTranslate ? translateX : 0);
+        float cy = centerY * zoomLevel + (isTranslate ? translateY : 0);
+
+        if (GkkQuadBatcher.IsActive)
+        {
+            float r = rd * 0.5f;
+            float sRad = spinDeg * Mathf.Deg2Rad;
+            float tRad = tiltDeg * Mathf.Deg2Rad;
+            float cosS = Mathf.Cos(sRad), sinS = Mathf.Sin(sRad);
+            float cosT = Mathf.Cos(tRad), sinT = Mathf.Sin(tRad);
+
+            // Transform local square corners: Spin -> Vertical Squash -> Flight Tilt
+            float lx0 = -r, ly0 = -r;
+            float lx1 =  r, ly1 = -r;
+            float lx2 =  r, ly2 =  r;
+            float lx3 = -r, ly3 =  r;
+
+            float sx0 = lx0 * cosS - ly0 * sinS; float sy0 = (lx0 * sinS + ly0 * cosS) * squashY;
+            float sx1 = lx1 * cosS - ly1 * sinS; float sy1 = (lx1 * sinS + ly1 * cosS) * squashY;
+            float sx2 = lx2 * cosS - ly2 * sinS; float sy2 = (lx2 * sinS + ly2 * cosS) * squashY;
+            float sx3 = lx3 * cosS - ly3 * sinS; float sy3 = (lx3 * sinS + ly3 * cosS) * squashY;
+
+            float x0 = cx + sx0 * cosT - sy0 * sinT; float y0 = cy + sx0 * sinT + sy0 * cosT;
+            float x1 = cx + sx1 * cosT - sy1 * sinT; float y1 = cy + sx1 * sinT + sy1 * cosT;
+            float x2 = cx + sx2 * cosT - sy2 * sinT; float y2 = cy + sx2 * sinT + sy2 * cosT;
+            float x3 = cx + sx3 * cosT - sy3 * sinT; float y3 = cy + sx3 * sinT + sy3 * cosT;
+
+            GkkQuadBatcher.PushOrientedQuad(tex, additive, x0, y0, x1, y1, x2, y2, x3, y3, 0f, 0f, 1f, 1f, tint);
+            return;
+        }
+
+        Matrix4x4 savedMatrix = GUI.matrix;
+        try
+        {
+            Vector2 pivot = new Vector2(cx, cy);
+            if (Mathf.Abs(tiltDeg) > 0.01f) GUIUtility.RotateAroundPivot(tiltDeg, pivot);
+            GUIUtility.ScaleAroundPivot(new Vector2(1f, squashY), pivot);
+            if (Mathf.Abs(spinDeg) > 0.01f) GUIUtility.RotateAroundPivot(spinDeg, pivot);
+            _drawRect.Set(cx - rd * 0.5f, cy - rd * 0.5f, rd, rd);
+            GUI.DrawTexture(_drawRect, tex, ScaleMode.StretchToFill, true, 0f, tint, Vector4.zero, 0f);
+        }
+        finally
+        {
+            GUI.matrix = savedMatrix;
+        }
+    }
+
+    public void drawQuadRibbon(Texture2D tex, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, float uLeft, float uRight, Color tint, bool additive)
+    {
+        if (tex == null || Event.current == null || Event.current.type != EventType.Repaint || tint.a <= 0.002f) return;
+        float tx = isTranslate ? translateX : 0;
+        float ty = isTranslate ? translateY : 0;
+        float sx0 = x0 * zoomLevel + tx, sy0 = y0 * zoomLevel + ty;
+        float sx1 = x1 * zoomLevel + tx, sy1 = y1 * zoomLevel + ty;
+        float sx2 = x2 * zoomLevel + tx, sy2 = y2 * zoomLevel + ty;
+        float sx3 = x3 * zoomLevel + tx, sy3 = y3 * zoomLevel + ty;
+
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushOrientedQuad(tex, additive, sx0, sy0, sx1, sy1, sx2, sy2, sx3, sy3, uLeft, 0f, uRight, 1f, tint);
         }
     }
 
