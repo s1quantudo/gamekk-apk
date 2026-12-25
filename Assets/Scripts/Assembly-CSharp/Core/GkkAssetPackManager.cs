@@ -82,45 +82,65 @@ public static class GkkAssetPackManager
     private static volatile bool _retryRequested;
     private static volatile int _switchZoomRequested;
 
-    private static Texture2D _uiBgTex;
-    private static Texture2D _uiBarBgTex;
-    private static Texture2D _uiBarFillTex;
+    private static Texture2D _uiBgGradTex;
+    private static Texture2D _uiCardTex;
+    private static Texture2D _uiShadowTex;
+    private static Texture2D _uiBorderTex;
+    private static Texture2D _uiGoldTex;
+    private static Texture2D _uiBarTrackTex;
+    private static Texture2D _uiBarFillGradTex;
+    private static Texture2D _uiBarShineTex;
+    private static Texture2D _uiErrBgTex;
+    private static Texture2D _uiErrBorderTex;
+    private static Texture2D _uiBtnGoldTex;
+    private static Texture2D _uiBtnGoldHoverTex;
+    private static Texture2D _uiBtnSlateTex;
+    private static Texture2D _uiBtnSlateHoverTex;
+    private static Texture2D _uiBtnSlateBorderTex;
+    private static Font _uiFontRegular;
+    private static Font _uiFontBold;
+    private static bool _uiFontsLoaded;
     private static GUIStyle _titleStyle;
+    private static GUIStyle _subStyle;
+    private static GUIStyle _pctStyle;
+    private static GUIStyle _pctShadowStyle;
     private static GUIStyle _bodyStyle;
-    private static GUIStyle _btnStyle;
+    private static GUIStyle _errStyle;
+    private static GUIStyle _btnGoldStyle;
+    private static GUIStyle _btnSlateStyle;
 
-    // Compiled fallback defaults (exact pruned assets-live baseline if offline on first boot)
+    // Compiled fallback defaults (exact byte-verified pruned assets-live baseline)
     private static void EnsureDefaultMeta()
     {
         if (LiveMeta.Count > 0) return;
         LiveMeta["x1"] = new PackMeta
         {
-            File = "res-x1.gkkpak", Zoom = 1, Size = 7966529L,
-            Sha256 = "aa9d45371b837e8a381e2acecdf7c65477953d7e36fd721a1c65107c4055a716",
+            File = "res-x1.gkkpak", Zoom = 1, Size = 7958151L,
+            Sha256 = "eb63d8ee42b3064b7ca6e4512107e0be81227e15ec89896882c02f8a60a92c61",
             Url = RELEASE_BASE + "res-x1.gkkpak"
         };
         LiveMeta["x2"] = new PackMeta
         {
-            File = "res-x2.gkkpak", Zoom = 2, Size = 27821643L,
-            Sha256 = "74d10297447b37eb511f03e7a36495afff65aeba4f2cfb31ea870253b09cc860",
+            File = "res-x2.gkkpak", Zoom = 2, Size = 27812435L,
+            Sha256 = "5a6e1405981fe79989e881488198c5b00c3205a4bf3161efe4d11a72c3c4521e",
             Url = RELEASE_BASE + "res-x2.gkkpak"
         };
         LiveMeta["x3"] = new PackMeta
         {
-            File = "res-x3.gkkpak", Zoom = 3, Size = 55494349L,
-            Sha256 = "d68da1c206cd88b818023fd18c50cb570a9257d362936fed133e5f554a4e2bb3",
+            File = "res-x3.gkkpak", Zoom = 3, Size = 55484965L,
+            Sha256 = "0e494dc8b92527542286b0ca220c24b699ff39f6be7fbddadfe727b564e2cc80",
             Url = RELEASE_BASE + "res-x3.gkkpak"
         };
         LiveMeta["x4"] = new PackMeta
         {
-            File = "res-x4.gkkpak", Zoom = 4, Size = 86474345L,
-            Sha256 = "97515a51d3dd68e38e0e0ae3679b692d4e9cb47c0fefc8bca82fefbb683ca33b",
+            File = "res-x4.gkkpak", Zoom = 4, Size = 86464997L,
+            Sha256 = "920224d620cf135289a850bf173396e316c3ef64954ecab55590cb88569711a8",
             Url = RELEASE_BASE + "res-x4.gkkpak"
         };
         LiveMeta["custom"] = new PackMeta
         {
-            File = CUSTOM_PACK_FILE, Zoom = 0, Size = 7289864L,
-            Sha256 = "fb26cd02b88aee10bab8e83add7710edf7b082edbad3c444da56cdf2e17b6201",
+            File = CUSTOM_PACK_FILE, Zoom = 0, Size = 7289756L,
+            Sha256 = "2210cc8a41bcad94a0b088747a7b49b62a1b356a603c59095f96dfc1522cad8a",
             Url = RELEASE_BASE + CUSTOM_PACK_FILE
         };
     }
@@ -938,101 +958,340 @@ public static class GkkAssetPackManager
     private static Texture2D MakeSolidTex(Color c)
     {
         var t = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        t.hideFlags = HideFlags.HideAndDontSave;
         t.SetPixel(0, 0, c);
         t.Apply(false, true);
         return t;
     }
 
-    private static void EnsureGuiStyles()
+    private static Texture2D MakeVerticalGradTex(Color top, Color bottom, int height)
     {
-        if (_uiBgTex == null) _uiBgTex = MakeSolidTex(new Color(0.06f, 0.08f, 0.12f, 1f));
-        if (_uiBarBgTex == null) _uiBarBgTex = MakeSolidTex(new Color(0.16f, 0.20f, 0.28f, 1f));
-        if (_uiBarFillTex == null) _uiBarFillTex = MakeSolidTex(new Color(0.86f, 0.62f, 0.18f, 1f));
+        var t = new Texture2D(1, height, TextureFormat.RGBA32, false);
+        t.hideFlags = HideFlags.HideAndDontSave;
+        t.wrapMode = TextureWrapMode.Clamp;
+        for (int y = 0; y < height; y++)
+        {
+            float frac = (float)y / (float)(height - 1);
+            // Unity Texture2D y=0 is bottom, y=height-1 is top
+            t.SetPixel(0, y, Color.Lerp(bottom, top, frac));
+        }
+        t.Apply(false, true);
+        return t;
+    }
 
-        int baseFont = Mathf.Clamp(Mathf.Min(Screen.width, Screen.height) / 26, 14, 28);
+    private static Texture2D MakeHorizontalGradTex(Color left, Color right, int width)
+    {
+        var t = new Texture2D(width, 1, TextureFormat.RGBA32, false);
+        t.hideFlags = HideFlags.HideAndDontSave;
+        t.wrapMode = TextureWrapMode.Clamp;
+        for (int x = 0; x < width; x++)
+        {
+            float frac = (float)x / (float)(width - 1);
+            t.SetPixel(x, 0, Color.Lerp(left, right, frac));
+        }
+        t.Apply(false, true);
+        return t;
+    }
+
+    private static void DrawBorderBox(float x, float y, float w, float h, float bw, Texture2D borderTex)
+    {
+        GUI.DrawTexture(new Rect(x, y, w, bw), borderTex);
+        GUI.DrawTexture(new Rect(x, y + h - bw, w, bw), borderTex);
+        GUI.DrawTexture(new Rect(x, y, bw, h), borderTex);
+        GUI.DrawTexture(new Rect(x + w - bw, y, bw, h), borderTex);
+    }
+
+    private static void EnsureGuiStyles(int titleSize, int subSize, int bodySize, int btnSize)
+    {
+        if (!_uiFontsLoaded)
+        {
+            _uiFontsLoaded = true;
+            _uiFontRegular = Resources.Load<Font>("res/x2/normalFont1");
+            _uiFontBold = Resources.Load<Font>("res/x2/normalFont3");
+            if (_uiFontBold == null) _uiFontBold = _uiFontRegular;
+            if (_uiFontRegular == null) _uiFontRegular = _uiFontBold;
+        }
+
+        if (_uiBgGradTex == null) _uiBgGradTex = MakeVerticalGradTex(new Color(0.045f, 0.065f, 0.110f, 1f), new Color(0.085f, 0.120f, 0.195f, 1f), 64);
+        if (_uiCardTex == null) _uiCardTex = MakeVerticalGradTex(new Color(0.085f, 0.115f, 0.175f, 0.98f), new Color(0.060f, 0.082f, 0.130f, 0.98f), 32);
+        if (_uiShadowTex == null) _uiShadowTex = MakeSolidTex(new Color(0f, 0f, 0f, 0.48f));
+        if (_uiBorderTex == null) _uiBorderTex = MakeSolidTex(new Color(0.78f, 0.60f, 0.24f, 0.50f));
+        if (_uiGoldTex == null) _uiGoldTex = MakeHorizontalGradTex(new Color(0.74f, 0.52f, 0.14f, 0.85f), new Color(0.96f, 0.80f, 0.36f, 0.95f), 32);
+        if (_uiBarTrackTex == null) _uiBarTrackTex = MakeSolidTex(new Color(0.04f, 0.06f, 0.10f, 1f));
+        if (_uiBarFillGradTex == null) _uiBarFillGradTex = MakeHorizontalGradTex(new Color(0.78f, 0.51f, 0.12f, 1f), new Color(0.98f, 0.78f, 0.28f, 1f), 64);
+        if (_uiBarShineTex == null) _uiBarShineTex = MakeSolidTex(new Color(1f, 0.98f, 0.88f, 0.22f));
+        if (_uiErrBgTex == null) _uiErrBgTex = MakeSolidTex(new Color(0.55f, 0.12f, 0.16f, 0.28f));
+        if (_uiErrBorderTex == null) _uiErrBorderTex = MakeSolidTex(new Color(0.92f, 0.35f, 0.38f, 0.75f));
+        if (_uiBtnGoldTex == null) _uiBtnGoldTex = MakeVerticalGradTex(new Color(0.92f, 0.71f, 0.24f, 1f), new Color(0.76f, 0.54f, 0.14f, 1f), 24);
+        if (_uiBtnGoldHoverTex == null) _uiBtnGoldHoverTex = MakeVerticalGradTex(new Color(0.98f, 0.79f, 0.34f, 1f), new Color(0.84f, 0.62f, 0.18f, 1f), 24);
+        if (_uiBtnSlateTex == null) _uiBtnSlateTex = MakeVerticalGradTex(new Color(0.14f, 0.19f, 0.29f, 1f), new Color(0.10f, 0.14f, 0.22f, 1f), 24);
+        if (_uiBtnSlateHoverTex == null) _uiBtnSlateHoverTex = MakeVerticalGradTex(new Color(0.19f, 0.26f, 0.39f, 1f), new Color(0.14f, 0.19f, 0.30f, 1f), 24);
+        if (_uiBtnSlateBorderTex == null) _uiBtnSlateBorderTex = MakeSolidTex(new Color(0.45f, 0.56f, 0.74f, 0.55f));
+
         if (_titleStyle == null)
         {
             _titleStyle = new GUIStyle(GUI.skin.label)
             {
                 alignment = TextAnchor.MiddleCenter,
-                fontStyle = FontStyle.Bold
+                fontStyle = FontStyle.Bold,
+                wordWrap = false,
+                clipping = TextClipping.Overflow,
+                padding = new RectOffset(0, 0, 0, 0),
+                margin = new RectOffset(0, 0, 0, 0)
             };
-            _titleStyle.normal.textColor = new Color(0.98f, 0.86f, 0.52f, 1f);
+            if (_uiFontBold != null) _titleStyle.font = _uiFontBold;
+            _titleStyle.normal.textColor = new Color(0.98f, 0.84f, 0.44f, 1f);
         }
-        _titleStyle.fontSize = Mathf.RoundToInt(baseFont * 1.35f);
+        _titleStyle.fontSize = titleSize;
+
+        if (_subStyle == null)
+        {
+            _subStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Normal,
+                wordWrap = false,
+                clipping = TextClipping.Overflow,
+                padding = new RectOffset(0, 0, 0, 0),
+                margin = new RectOffset(0, 0, 0, 0)
+            };
+            if (_uiFontRegular != null) _subStyle.font = _uiFontRegular;
+            _subStyle.normal.textColor = new Color(0.68f, 0.76f, 0.88f, 1f);
+        }
+        _subStyle.fontSize = subSize;
+
+        if (_pctStyle == null)
+        {
+            _pctStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                wordWrap = false,
+                clipping = TextClipping.Overflow,
+                padding = new RectOffset(0, 0, 0, 0),
+                margin = new RectOffset(0, 0, 0, 0)
+            };
+            if (_uiFontBold != null) _pctStyle.font = _uiFontBold;
+            _pctStyle.normal.textColor = Color.white;
+        }
+        _pctStyle.fontSize = bodySize;
+
+        if (_pctShadowStyle == null)
+        {
+            _pctShadowStyle = new GUIStyle(_pctStyle);
+            _pctShadowStyle.normal.textColor = new Color(0f, 0f, 0f, 0.72f);
+        }
+        _pctShadowStyle.fontSize = bodySize;
 
         if (_bodyStyle == null)
         {
             _bodyStyle = new GUIStyle(GUI.skin.label)
             {
                 alignment = TextAnchor.MiddleCenter,
-                wordWrap = true
+                fontStyle = FontStyle.Normal,
+                wordWrap = true,
+                padding = new RectOffset(4, 4, 2, 2),
+                margin = new RectOffset(0, 0, 0, 0)
             };
-            _bodyStyle.normal.textColor = Color.white;
+            if (_uiFontRegular != null) _bodyStyle.font = _uiFontRegular;
+            _bodyStyle.normal.textColor = new Color(0.88f, 0.92f, 0.98f, 1f);
         }
-        _bodyStyle.fontSize = baseFont;
+        _bodyStyle.fontSize = bodySize;
 
-        if (_btnStyle == null)
+        if (_errStyle == null)
         {
-            _btnStyle = new GUIStyle(GUI.skin.button)
+            _errStyle = new GUIStyle(GUI.skin.label)
             {
-                fontStyle = FontStyle.Bold
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Normal,
+                wordWrap = true,
+                padding = new RectOffset(10, 10, 6, 6),
+                margin = new RectOffset(0, 0, 0, 0)
             };
+            if (_uiFontRegular != null) _errStyle.font = _uiFontRegular;
+            _errStyle.normal.textColor = new Color(1.00f, 0.76f, 0.78f, 1f);
         }
-        _btnStyle.fontSize = baseFont;
+        _errStyle.fontSize = Mathf.Max(11, bodySize - 1);
+
+        if (_btnGoldStyle == null)
+        {
+            _btnGoldStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                wordWrap = false,
+                padding = new RectOffset(8, 8, 4, 4),
+                margin = new RectOffset(0, 0, 0, 0)
+            };
+            if (_uiFontBold != null) _btnGoldStyle.font = _uiFontBold;
+            _btnGoldStyle.normal.background = _uiBtnGoldTex;
+            _btnGoldStyle.hover.background = _uiBtnGoldHoverTex;
+            _btnGoldStyle.active.background = _uiBtnGoldTex;
+            _btnGoldStyle.normal.textColor = new Color(0.07f, 0.09f, 0.14f, 1f);
+            _btnGoldStyle.hover.textColor = new Color(0.05f, 0.07f, 0.10f, 1f);
+            _btnGoldStyle.active.textColor = new Color(0.05f, 0.07f, 0.10f, 1f);
+        }
+        _btnGoldStyle.fontSize = btnSize;
+
+        if (_btnSlateStyle == null)
+        {
+            _btnSlateStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                wordWrap = false,
+                padding = new RectOffset(8, 8, 4, 4),
+                margin = new RectOffset(0, 0, 0, 0)
+            };
+            if (_uiFontBold != null) _btnSlateStyle.font = _uiFontBold;
+            _btnSlateStyle.normal.background = _uiBtnSlateTex;
+            _btnSlateStyle.hover.background = _uiBtnSlateHoverTex;
+            _btnSlateStyle.active.background = _uiBtnSlateTex;
+            _btnSlateStyle.normal.textColor = new Color(0.92f, 0.95f, 1.00f, 1f);
+            _btnSlateStyle.hover.textColor = Color.white;
+            _btnSlateStyle.active.textColor = Color.white;
+        }
+        _btnSlateStyle.fontSize = btnSize;
     }
 
     public static void DrawDownloadOverlay()
     {
         if (!IsDownloading) return;
-        EnsureGuiStyles();
 
         float sw = Screen.width;
         float sh = Screen.height;
-        GUI.DrawTexture(new Rect(0, 0, sw, sh), _uiBgTex);
+        float minDim = Mathf.Min(sw, sh);
 
-        float boxW = Mathf.Min(sw * 0.84f, 620f);
-        float cx = (sw - boxW) * 0.5f;
-        float cy = sh * 0.32f;
+        // Generous responsive card width so labels and buttons NEVER clip on Android/iOS/PC
+        float cardW = Mathf.Clamp(sw * 0.86f, 300f, Mathf.Min(sw - 32f, minDim * 1.18f));
+        float padX = Mathf.Clamp(cardW * 0.055f, 16f, 44f);
+        float padY = Mathf.Clamp(minDim * 0.042f, 16f, 36f);
+        float innerW = cardW - padX * 2f;
 
-        GUI.Label(new Rect(cx, cy, boxW, 44f), "GameKK · Chuẩn bị tài nguyên (x" + TargetZoom + ")", _titleStyle);
+        int titleSize = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(minDim * 0.046f, cardW * 0.052f)), 18, 40);
+        int subSize   = Mathf.Clamp(Mathf.RoundToInt(titleSize * 0.58f), 13, 24);
+        int bodySize  = Mathf.Clamp(Mathf.RoundToInt(titleSize * 0.54f), 12, 22);
+        int btnSize   = Mathf.Clamp(Mathf.RoundToInt(titleSize * 0.52f), 12, 21);
 
-        float barY = cy + 62f;
-        float barH = Mathf.Clamp(sh * 0.045f, 22f, 36f);
-        GUI.DrawTexture(new Rect(cx, barY, boxW, barH), _uiBarBgTex);
-        GUI.DrawTexture(new Rect(cx, barY, boxW * Mathf.Clamp01(Progress), barH), _uiBarFillTex);
+        EnsureGuiStyles(titleSize, subSize, bodySize, btnSize);
 
-        GUI.Label(new Rect(cx, barY, boxW, barH), Mathf.RoundToInt(Progress * 100f) + "%", _bodyStyle);
-        GUI.Label(new Rect(cx, barY + barH + 14f, boxW, 48f), StatusText, _bodyStyle);
+        float titleH  = titleSize * 1.35f;
+        float subH    = subSize * 1.50f;
+        float gapSm   = Mathf.Clamp(minDim * 0.014f, 6f, 14f);
+        float gapMd   = Mathf.Clamp(minDim * 0.026f, 12f, 24f);
+        float barH    = Mathf.Clamp(bodySize * 1.75f, 26f, 42f);
+        float statusH = bodySize * 2.75f;
+        float errH    = HasError ? (bodySize * 2.90f) : 0f;
+        bool showLightSwitch = (!HasError && TargetZoom > 2);
+        bool showButtons = HasError || showLightSwitch;
+        float btnH    = Mathf.Clamp(btnSize * 2.35f, 36f, 56f);
 
-        float btnY = barY + barH + 74f;
-        float btnH = Mathf.Clamp(sh * 0.08f, 38f, 56f);
+        // Compute exact dynamic card height so every element has clean breathing room & 0 overlap
+        float cardH = padY * 2f + titleH + gapSm * 0.5f + subH + gapMd + barH + gapSm + statusH;
+        if (HasError) cardH += gapSm + errH;
+        if (showButtons) cardH += gapMd + btnH;
 
+        float cardX = (sw - cardW) * 0.5f;
+        float cardY = (sh - cardH) * 0.5f;
+
+        // 1. Deep night gradient backdrop
+        GUI.DrawTexture(new Rect(0f, 0f, sw, sh), _uiBgGradTex);
+
+        // 2. Card drop shadow, obsidian panel, antique gold border & top highlight accent
+        GUI.DrawTexture(new Rect(cardX + 6f, cardY + 8f, cardW, cardH), _uiShadowTex);
+        GUI.DrawTexture(new Rect(cardX, cardY, cardW, cardH), _uiCardTex);
+        DrawBorderBox(cardX, cardY, cardW, cardH, 1.5f, _uiBorderTex);
+        GUI.DrawTexture(new Rect(cardX + 1.5f, cardY + 1.5f, cardW - 3f, 3.5f), _uiGoldTex);
+
+        float ix = cardX + padX;
+        float y = cardY + padY;
+
+        // 3. Brand title & zoom subtitle
+        GUI.Label(new Rect(ix, y, innerW, titleH), "GAMEKK", _titleStyle);
+        y += titleH + gapSm * 0.5f;
+
+        GUI.Label(new Rect(ix, y, innerW, subH), "Chuẩn bị dữ liệu trò chơi - Độ nét x" + TargetZoom, _subStyle);
+        y += subH + gapMd;
+
+        // 4. Sleek golden progress bar with track border, gradient fill & drop-shadowed %
+        float p01 = Mathf.Clamp01(Progress);
+        GUI.DrawTexture(new Rect(ix, y, innerW, barH), _uiBarTrackTex);
+        if (p01 > 0.002f)
+        {
+            float fillW = Mathf.Max(4f, (innerW - 2f) * p01);
+            GUI.DrawTexture(new Rect(ix + 1f, y + 1f, fillW, barH - 2f), _uiBarFillGradTex);
+            GUI.DrawTexture(new Rect(ix + 1f, y + 1f, fillW, (barH - 2f) * 0.42f), _uiBarShineTex);
+        }
+        DrawBorderBox(ix, y, innerW, barH, 1.5f, _uiBorderTex);
+
+        string pctText = Mathf.RoundToInt(p01 * 100f) + "%";
+        GUI.Label(new Rect(ix + 1f, y + 1f, innerW, barH), pctText, _pctShadowStyle);
+        GUI.Label(new Rect(ix, y, innerW, barH), pctText, _pctStyle);
+        y += barH + gapSm;
+
+        // 5. Status line (full card inner width, generous 2-line box)
+        GUI.Label(new Rect(ix, y, innerW, statusH), StatusText, _bodyStyle);
+        y += statusH;
+
+        // 6. Error callout banner (if any)
         if (HasError)
         {
-            GUI.Label(new Rect(cx, barY + barH + 56f, boxW, 48f), ErrorText, _bodyStyle);
-            btnY = barY + barH + 112f;
-            if (GUI.Button(new Rect(cx, btnY, boxW * 0.48f, btnH), "Thử lại", _btnStyle))
+            y += gapSm;
+            GUI.DrawTexture(new Rect(ix, y, innerW, errH), _uiErrBgTex);
+            DrawBorderBox(ix, y, innerW, errH, 1f, _uiErrBorderTex);
+            GUI.Label(new Rect(ix, y, innerW, errH), ErrorText, _errStyle);
+            y += errH;
+        }
+
+        // 7. Action buttons (custom clean obsidian/gold buttons — never cut off!)
+        if (HasError)
+        {
+            y += gapMd;
+            if (TargetZoom > 1)
             {
-                _retryRequested = true;
+                int lighter = TargetZoom > 2 ? 2 : 1;
+                PackMeta lightMeta = GetMeta("x" + lighter);
+                string lightLabel = "Bản nhẹ x" + lighter + " (" + (lightMeta.Size / 1048576f).ToString("0.0") + " MB)";
+                float gapBtn = 14f;
+                float retryW = (innerW - gapBtn) * 0.42f;
+                float lightW = (innerW - gapBtn) * 0.58f;
+
+                if (GUI.Button(new Rect(ix, y, retryW, btnH), "Thử lại", _btnGoldStyle))
+                {
+                    _retryRequested = true;
+                }
+                DrawBorderBox(ix, y, retryW, btnH, 1f, _uiGoldTex);
+
+                float lx = ix + retryW + gapBtn;
+                if (GUI.Button(new Rect(lx, y, lightW, btnH), lightLabel, _btnSlateStyle))
+                {
+                    _switchZoomRequested = lighter;
+                }
+                DrawBorderBox(lx, y, lightW, btnH, 1f, _uiBtnSlateBorderTex);
             }
-            int lighter = TargetZoom > 2 ? 2 : 1;
-            PackMeta lightMeta = GetMeta("x" + lighter);
-            string lightLabel = "Dùng bản nhẹ x" + lighter + " (" + (lightMeta.Size / 1048576f).ToString("0.0") + " MB)";
-            if (TargetZoom > 1 && GUI.Button(new Rect(cx + boxW * 0.52f, btnY, boxW * 0.48f, btnH), lightLabel, _btnStyle))
+            else
             {
-                _switchZoomRequested = lighter;
+                float retryW = innerW * 0.56f;
+                float rx = ix + (innerW - retryW) * 0.5f;
+                if (GUI.Button(new Rect(rx, y, retryW, btnH), "Thử lại", _btnGoldStyle))
+                {
+                    _retryRequested = true;
+                }
+                DrawBorderBox(rx, y, retryW, btnH, 1f, _uiGoldTex);
             }
         }
-        else if (TargetZoom > 2)
+        else if (showLightSwitch)
         {
+            y += gapMd;
             PackMeta x2Meta = GetMeta("x2");
-            float halfW = boxW * 0.48f;
-            if (GUI.Button(new Rect(cx + (boxW - halfW) * 0.5f, btnY, halfW, btnH),
-                "Chuyển sang gói nhẹ x2 (" + (x2Meta.Size / 1048576f).ToString("0.0") + " MB)", _btnStyle))
+            float swBtnW = innerW * 0.72f;
+            float sx = ix + (innerW - swBtnW) * 0.5f;
+            string label = "Chuyển bản nhẹ x2 (" + (x2Meta.Size / 1048576f).ToString("0.0") + " MB)";
+            if (GUI.Button(new Rect(sx, y, swBtnW, btnH), label, _btnSlateStyle))
             {
                 _switchZoomRequested = 2;
             }
+            DrawBorderBox(sx, y, swBtnW, btnH, 1f, _uiBtnSlateBorderTex);
         }
     }
 }
