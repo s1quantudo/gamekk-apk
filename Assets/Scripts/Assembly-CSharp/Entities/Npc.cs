@@ -80,6 +80,8 @@ public class Npc : Char
 
 	public const sbyte BU_NHIN = 58;
 
+	public const sbyte KIEM_TON = 59;
+
 	public NpcTemplate template;
 
 	public int npcId;
@@ -103,7 +105,7 @@ public class Npc : Char
 		{
 			template = new NpcTemplate();
 			template.npcTemplateId = templateId;
-			template.name = (templateId == BU_NHIN) ? "Bù Nhìn" : ("NPC " + templateId);
+			template.name = (templateId == BU_NHIN) ? "Bù Nhìn" : ((templateId == KIEM_TON) ? "Kiếm Tôn" : ("NPC " + templateId));
 		}
 	}
 
@@ -238,6 +240,74 @@ public class Npc : Char
 				else
 				{
 					mFont.tahoma_7_yellow.drawString(g, npcLabel, cx, cy - 32 - mFont.tahoma_7.getHeight(), mFont.CENTER, mFont.tahoma_7_grey);
+				}
+				return;
+			}
+			if (template.npcTemplateId == KIEM_TON)
+			{
+				// Cây kiếm dọc +16 (Vạn Kiếm Quy Tông) full hiệu ứng dọc nhấp nhô bên cạnh Kiếm Tôn
+				FlySwordVisuals.PaintNpcShowcaseSword(g, 16, cx + 24, cy - 28);
+
+				// Hào quang +16 quanh thân Kiếm Tôn
+				int auraTick = GameCanvas.gameTick % 13;
+				int auraImg = (auraTick > 9) ? 1677 : ((auraTick > 6) ? 1678 : ((auraTick > 3) ? 1679 : 1680));
+				SmallImage.drawSmallImage(g, auraImg, cx, cy, 0, mGraphics.HCENTER | mGraphics.BOTTOM);
+
+				// Bộ cải trang Hokage Nam (ID_HAIR=12, ID_Body=13, ID_LEG=14)
+				ID_HAIR = 12;
+				ID_Body = 13;
+				ID_LEG = 14;
+				cdir = -1;
+				statusMe = 1;
+				cf = (GameCanvas.gameTick % 24 < 12) ? 0 : 1;
+				DataSkillEff effLeg = getPartEff(ID_LEG, false);
+				DataSkillEff effBody = getPartEff(ID_Body, false);
+				DataSkillEff effHair = getPartEff(ID_HAIR, false);
+				if (effLeg != null && GameCanvas.gameTick % 6 == 0)
+				{
+					int n = effLeg.listFrame.size() / 30;
+					FrameLeg = (byte)((FrameLeg + 1) % (n > 0 ? n : 1));
+				}
+				if (effBody != null && GameCanvas.gameTick % 6 == 0)
+				{
+					int n = effBody.listFrame.size() / 30;
+					FrameBody = (byte)((FrameBody + 1) % (n > 0 ? n : 1));
+				}
+				if (effHair != null && GameCanvas.gameTick % 6 == 0)
+				{
+					int n = effHair.listFrame.size() / 30;
+					FrameHair = (byte)((FrameHair + 1) % (n > 0 ? n : 1));
+				}
+				bool effReady = effLeg != null && effBody != null && effHair != null
+					&& effLeg.isLoadData && effBody.isLoadData && effHair.isLoadData
+					&& effLeg.listFrame != null && effLeg.listFrame.size() > 0
+					&& effBody.listFrame != null && effBody.listFrame.size() > 0
+					&& effHair.listFrame != null && effHair.listFrame.size() > 0;
+				if (effReady)
+				{
+					paintLeg(g, cx, cy, 0);
+					paintBody(g, cx, cy, 0);
+					paintHair(g, cx, cy, 0);
+				}
+				else
+				{
+					Part fallbackH = GameScr.parts[template.headId];
+					Part fallbackL = GameScr.parts[template.legId];
+					Part fallbackB = GameScr.parts[template.bodyId];
+					SmallImage.drawSmallImage(g, fallbackH.pi[Char.CharInfo[cf][0][0]].id, cx - Char.CharInfo[cf][0][1] - fallbackH.pi[Char.CharInfo[cf][0][0]].dx, cy - Char.CharInfo[cf][0][2] + fallbackH.pi[Char.CharInfo[cf][0][0]].dy, 2, 24);
+					SmallImage.drawSmallImage(g, fallbackL.pi[Char.CharInfo[cf][1][0]].id, cx - Char.CharInfo[cf][1][1] - fallbackL.pi[Char.CharInfo[cf][1][0]].dx, cy - Char.CharInfo[cf][1][2] + fallbackL.pi[Char.CharInfo[cf][1][0]].dy, 2, 24);
+					SmallImage.drawSmallImage(g, fallbackB.pi[Char.CharInfo[cf][2][0]].id, cx - Char.CharInfo[cf][2][1] - fallbackB.pi[Char.CharInfo[cf][2][0]].dx, cy - Char.CharInfo[cf][2][2] + fallbackB.pi[Char.CharInfo[cf][2][0]].dy, 2, 24);
+				}
+
+				string ktLabel = string.IsNullOrEmpty(template.name) ? "Kiếm Tôn" : template.name;
+				if (Char.getMyChar().npcFocus != null && Char.getMyChar().npcFocus.Equals(this))
+				{
+					mFont.tahoma_7b_yellow.drawString(g, ktLabel, cx, cy - ch - mFont.tahoma_7.getHeight() - 10, mFont.CENTER, mFont.tahoma_7_grey);
+					SmallImage.drawSmallImage(g, 988, cx, cy - ch - 4, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
+				}
+				else
+				{
+					mFont.tahoma_7b_yellow.drawString(g, ktLabel, cx, cy - ch - 6 - mFont.tahoma_7.getHeight(), mFont.CENTER, mFont.tahoma_7_grey);
 				}
 				return;
 			}

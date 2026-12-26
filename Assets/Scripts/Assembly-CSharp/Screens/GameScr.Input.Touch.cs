@@ -208,6 +208,7 @@ public partial class GameScr
 		AdminPanel.updateKey();
 		DameLogScr.updateKey();
 		OfflineAutoScr.updateKey();
+		FlySwordUi.updateKey();
 		updateKeyClanList();
 		updateKeyTask();
 		GameCanvas.debug("F6", 0);

@@ -364,6 +364,7 @@ public partial class GameScr
 			AdminPanel.paint(g);
 			DameLogScr.paint(g);
 			OfflineAutoScr.paint(g);
+			FlySwordUi.paint(g);
 			GameCanvas.debug("PA58", 1);
 			paintItemInfo(g);
 			paintListRanked(g);

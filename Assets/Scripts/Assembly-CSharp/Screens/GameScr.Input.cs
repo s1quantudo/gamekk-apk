@@ -198,6 +198,8 @@ public partial class GameScr
 		isPaintOfflineAuto = false;
 		isPaintOfflineAutoReport = false;
 		OfflineAutoScr.clear();
+		isPaintFlySwordUi = false;
+		FlySwordUi.clear();
 		isDauGia = false;
 		DCTK.close();
 		if (isPaintLuckySpin)

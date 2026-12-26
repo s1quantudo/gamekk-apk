@@ -635,6 +635,18 @@ public partial class GameScr
 		HoatDong.syncCommandBar();
 	}
 
+	public void doFlySwordUi(int w, int h)
+	{
+		resetButton();
+		isPaintFlySwordUi = true;
+		isLockKey = true;
+		setPopupSize(w, h);
+		updateCommandForUI();
+		right = cmdCloseAll;
+		center = null;
+		FlySwordUi.syncCommandBar();
+	}
+
 	public void doRanking()
 	{
 		resetButton();

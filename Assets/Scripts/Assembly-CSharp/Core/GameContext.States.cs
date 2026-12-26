@@ -24,6 +24,7 @@ public sealed partial class GameContext
     internal global::EffectAuto.__TabState __S_EffectAuto; // EffectAuto
     internal global::EggMonters.__TabState __S_EggMonters; // EggMonters
     internal global::FeaturePanel.__TabState __S_FeaturePanel; // FeaturePanel
+    internal global::FlySwordUi.__TabState __S_FlySwordUi; // FlySwordUi
     internal global::Functions.Auto.Auto.__TabState __S_Functions_Auto_Auto; // Functions.Auto.Auto
     internal global::Functions.Auto.AutoCommand.__TabState __S_Functions_Auto_AutoCommand; // Functions.Auto.AutoCommand
     internal global::Functions.Auto.AutoLatHinh.__TabState __S_Functions_Auto_AutoLatHinh; // Functions.Auto.AutoLatHinh

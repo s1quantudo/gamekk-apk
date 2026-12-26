@@ -47,6 +47,33 @@ public static class GkkQuadBatcher
     private static float _vpW;
     private static float _vpH;
 
+    // 2D pivot rotation transform (dùng để nghiêng nhân vật theo góc mũi Phi Kiếm khi bay)
+    private static bool _rotActive;
+    private static float _rotPivotX;
+    private static float _rotPivotY;
+    private static float _rotCos;
+    private static float _rotSin;
+
+    public static void SetRotation(float pivotPxX, float pivotPxY, float angleDeg)
+    {
+        if (Mathf.Abs(angleDeg) < 0.05f)
+        {
+            _rotActive = false;
+            return;
+        }
+        _rotActive = true;
+        _rotPivotX = pivotPxX;
+        _rotPivotY = pivotPxY;
+        float rad = angleDeg * Mathf.Deg2Rad;
+        _rotCos = Mathf.Cos(rad);
+        _rotSin = Mathf.Sin(rad);
+    }
+
+    public static void ClearRotation()
+    {
+        _rotActive = false;
+    }
+
     // Dynamic TTF glyph tracking (ngăn stale UV khi Unity mở rộng font atlas giữa frame)
     private static bool _fontCallbackHooked;
     private static readonly HashSet<ulong> _bakedGlyphs = new HashSet<ulong>(512);
@@ -187,6 +214,7 @@ public static class GkkQuadBatcher
     {
         _count = 0;
         _currentMat = null;
+        _rotActive = false;
         if (Event.current == null || Event.current.type != EventType.Repaint || !EnsureInitialized())
         {
             _frameActive = false;
@@ -225,6 +253,7 @@ public static class GkkQuadBatcher
         _count = 0;
         _currentMat = null;
         _frameActive = false;
+        _rotActive = false;
         _bakedGlyphs.Clear();
 
         if (_fontCallbackHooked)
@@ -302,6 +331,54 @@ public static class GkkQuadBatcher
         Color32 color)
     {
         if (mat == null || color.a == 0 || x1 <= x0 || y1 <= y0) return;
+
+        if (_rotActive)
+        {
+            float dx0 = x0 - _rotPivotX, dy0 = y0 - _rotPivotY;
+            float dx1 = x1 - _rotPivotX, dy1 = y1 - _rotPivotY;
+            float rx0 = _rotPivotX + dx0 * _rotCos - dy0 * _rotSin;
+            float ry0 = _rotPivotY + dx0 * _rotSin + dy0 * _rotCos;
+            float rx1 = _rotPivotX + dx1 * _rotCos - dy0 * _rotSin;
+            float ry1 = _rotPivotY + dx1 * _rotSin + dy0 * _rotCos;
+            float rx2 = _rotPivotX + dx1 * _rotCos - dy1 * _rotSin;
+            float ry2 = _rotPivotY + dx1 * _rotSin + dy1 * _rotCos;
+            float rx3 = _rotPivotX + dx0 * _rotCos - dy1 * _rotSin;
+            float ry3 = _rotPivotY + dx0 * _rotSin + dy1 * _rotCos;
+
+            if (_isSubViewport)
+            {
+                float minX = Mathf.Min(Mathf.Min(rx0, rx1), Mathf.Min(rx2, rx3));
+                float maxX = Mathf.Max(Mathf.Max(rx0, rx1), Mathf.Max(rx2, rx3));
+                float minY = Mathf.Min(Mathf.Min(ry0, ry1), Mathf.Min(ry2, ry3));
+                float maxY = Mathf.Max(Mathf.Max(ry0, ry1), Mathf.Max(ry2, ry3));
+                if (maxX <= 0f || minX >= _vpW || maxY <= 0f || minY >= _vpH) return;
+                rx0 += _vpX; rx1 += _vpX; rx2 += _vpX; rx3 += _vpX;
+                ry0 += _vpY; ry1 += _vpY; ry2 += _vpY; ry3 += _vpY;
+            }
+
+            if (_count > 0 && !ReferenceEquals(_currentMat, mat))
+            {
+                Flush();
+            }
+            _currentMat = mat;
+
+            ref Quad rq = ref _quads[_count++];
+            rq.X0 = rx0; rq.Y0 = ry0;
+            rq.X1 = rx1; rq.Y1 = ry1;
+            rq.X2 = rx2; rq.Y2 = ry2;
+            rq.X3 = rx3; rq.Y3 = ry3;
+            rq.UTL = utl; rq.VTL = vtl;
+            rq.UTR = utr; rq.VTR = vtr;
+            rq.UBR = ubr; rq.VBR = vbr;
+            rq.UBL = ubl; rq.VBL = vbl;
+            rq.Color = color;
+
+            if (_count >= MAX_QUADS)
+            {
+                Flush();
+            }
+            return;
+        }
 
         // Màn dọc J2ME: cắt clip thuần CPU theo khung sub-viewport [0.._vpW, 0.._vpH] rồi tịnh tiến
         // sang tọa độ pixel toàn màn hình (+_vpX, +_vpY). Không gọi GL.Viewport() trong OnGUI vì

@@ -387,6 +387,33 @@ public partial class Service
 		finally { if (message != null) message.cleanup(); }
 	}
 
+	public void sendFlySwordCultivateBatch(int[] bagIdxs, int[] itemIds, int[] qtys)
+	{
+		if (bagIdxs == null || itemIds == null || qtys == null || bagIdxs.Length == 0)
+		{
+			return;
+		}
+		Message message = null;
+		try
+		{
+			int count = System.Math.Min(bagIdxs.Length, System.Math.Min(itemIds.Length, qtys.Length));
+			if (count > 24) count = 24;
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(Cmd.FLY_SWORD_FEATURE);
+			message.writer().writeByte(5);
+			message.writer().writeByte((sbyte)count);
+			for (int i = 0; i < count; i++)
+			{
+				message.writer().writeShort((short)bagIdxs[i]);
+				message.writer().writeShort((short)itemIds[i]);
+				message.writer().writeInt(qtys[i]);
+			}
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
 	public void requestMailDeleteAll()
 	{
 		Message message = null;

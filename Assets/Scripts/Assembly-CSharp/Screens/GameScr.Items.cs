@@ -65,7 +65,7 @@ public partial class GameScr
 			int pVisH = GameCanvas.getVisibleHeight();
 			int pCmdY = GameCanvas.getCmdBarY();
 			bool pTitleAbove = isPaintPhucLoi || isPaintHoatDong || isDauGia || isPaintRanking
-				|| isPaintAdminPanel || isPaintClanList || isPaintDameLog;
+				|| isPaintAdminPanel || isPaintClanList || isPaintDameLog || isPaintFlySwordUi;
 			// Không né đục lỗ: đẩy cửa sổ lên kịch trần y=2
 			int pTopMin = isPaintAlert ? 6 : (pTitleAbove ? 26 : 2);
 			int pMaxH = System.Math.Max(140, pCmdY - 3 - pTopMin);
@@ -194,7 +194,7 @@ public partial class GameScr
 
 		// Bảng Size L có hộp tiêu đề paintTitle2 tách hẳn phía trên viền bảng 3px (boxH = 22 => popupY >= 32, boxY >= 7)
 		bool isSizeLTitleAbove = isPaintPhucLoi || isPaintHoatDong || isDauGia || isPaintRanking
-			|| isPaintAdminPanel || isPaintClanList || isPaintDameLog;
+			|| isPaintAdminPanel || isPaintClanList || isPaintDameLog || isPaintFlySwordUi;
 
 		// Nhóm 1 (+ Bảng Cài Đặt XL): Bảng không có nút trái/giữa hoặc hạ đáy ngang tâm dọc nút Đóng
 		bool isBottomAtCmdCenter = isSizeLTitleAbove

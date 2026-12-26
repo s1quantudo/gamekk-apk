@@ -164,9 +164,21 @@ public partial class Char
 			FlySwordVisuals.PaintOnBack(g, this);
 		}
 		short savedHorse = ID_HORSE;
+		bool appliedSwordTilt = false;
+		int appliedFlyBobY = 0;
 		if (isSwordFlying)
 		{
 			ID_HORSE = -1;
+			appliedFlyBobY = UnityEngine.Mathf.RoundToInt(FlySwordVisuals.GetCurrentFlyHoverBob(this));
+			if (appliedFlyBobY != 0)
+			{
+				g.translate(0, appliedFlyBobY);
+			}
+			if (UnityEngine.Mathf.Abs(flySwordSmoothPitch) > 0.25f)
+			{
+				g.pushRotation(cx, cy, flySwordSmoothPitch);
+				appliedSwordTilt = true;
+			}
 		}
 		try
 		{
@@ -181,6 +193,14 @@ public partial class Char
 		}
 		finally
 		{
+			if (appliedSwordTilt)
+			{
+				g.popRotation();
+			}
+			if (appliedFlyBobY != 0)
+			{
+				g.translate(0, -appliedFlyBobY);
+			}
 			ID_HORSE = savedHorse;
 		}
 		FlySwordVisuals.PaintForeground(g, this);

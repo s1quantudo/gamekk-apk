@@ -237,6 +237,7 @@ public partial class GameScr
     public static ref bool isPaintDameLog => ref _S.isPaintDameLog;
     public static ref bool isPaintOfflineAuto => ref _S.isPaintOfflineAuto;
     public static ref bool isPaintOfflineAutoReport => ref _S.isPaintOfflineAutoReport;
+    public static ref bool isPaintFlySwordUi => ref _S.isPaintFlySwordUi;
     public static ref long virtualBoxBalance => ref _S.virtualBoxBalance;
     public static ref bool isRequestMember => ref _S.isRequestMember;
     public static ref bool isPaintLuckySpin => ref _S.isPaintLuckySpin;

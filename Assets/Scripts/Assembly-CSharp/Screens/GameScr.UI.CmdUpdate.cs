@@ -25,6 +25,11 @@ public partial class GameScr
 			DameLogScr.syncCommandBar();
 			return;
 		}
+		if (isPaintFlySwordUi)
+		{
+			FlySwordUi.syncCommandBar();
+			return;
+		}
 		if (isPaintPhucLoi)
 		{
 			return;

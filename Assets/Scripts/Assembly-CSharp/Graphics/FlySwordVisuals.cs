@@ -303,10 +303,47 @@ public static class FlySwordVisuals
                     }
                 }
             }
+            else if (action == 4 || action == 6)
+            {
+                FlySwordUi.onMessage(action, msg);
+            }
         }
         catch (Exception)
         {
         }
+    }
+
+    public static float GetCurrentFlyHoverBob(Char c)
+    {
+        if (c == null || !c.isSwordFlying) return 0f;
+        int tier = c.getEffectiveFlySwordDisplayTier();
+        if (tier < 0) return 0f;
+        EnsureConfigLoaded();
+        TierConfig cfg = _configs[tier];
+        float t = Time.realtimeSinceStartup;
+        return (c.cvx == 0 && c.cvy == 0)
+            ? Mathf.Sin(t * 4.8f + (c.charID & 7)) * cfg.BobAmp
+            : Mathf.Sin(t * 7.0f + (c.charID & 7)) * (cfg.BobAmp * 0.35f);
+    }
+
+    public static void PaintNpcShowcaseSword(mGraphics g, int tier, int x, int y)
+    {
+        if (tier < 0 || tier >= FORM_COUNT) return;
+        EnsureConfigLoaded();
+        TierFrames tf = GetTierFrames(tier);
+        if (tf == null) return;
+        TierConfig cfg = _configs[tier];
+
+        float t = Time.realtimeSinceStartup;
+        Texture2D tex = (tf.Back != null && tf.Back.Length > 0)
+            ? PickFrame(tf.Back, cfg.BackFps, t, 59)
+            : PickFrame(tf.Fly, cfg.BackFps, t, 59);
+        if (tex == null || tex.width <= 0) return;
+
+        float bob = Mathf.Sin(t * 2.8f) * 3.0f;
+        float w = Mathf.Max(52f, cfg.BackWidth * 1.05f);
+        float h = w * ((float)tex.height / (float)tex.width);
+        g.drawTextureRotated(tex, x, y + bob, w, h, 0f, false, Color.white);
     }
 
     public static void PaintOnBack(mGraphics g, Char c)

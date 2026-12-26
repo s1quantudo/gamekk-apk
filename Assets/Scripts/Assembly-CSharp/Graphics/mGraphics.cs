@@ -1027,6 +1027,38 @@ public class mGraphics
         Graphics.DrawTexture(_drawRect, image.texture);
     }
 
+    private Matrix4x4 _customRotSavedMatrix;
+    private bool _customRotPushed;
+
+    public void pushRotation(float logicalPivotX, float logicalPivotY, float angleDeg)
+    {
+        if (Mathf.Abs(angleDeg) < 0.05f)
+        {
+            _customRotPushed = false;
+            return;
+        }
+        float px = logicalPivotX * zoomLevel + (isTranslate ? translateX : 0);
+        float py = logicalPivotY * zoomLevel + (isTranslate ? translateY : 0);
+        _customRotSavedMatrix = GUI.matrix;
+        _customRotPushed = true;
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.SetRotation(px, py, angleDeg);
+        }
+        GUIUtility.RotateAroundPivot(angleDeg, new Vector2(px, py));
+    }
+
+    public void popRotation()
+    {
+        if (!_customRotPushed)
+        {
+            return;
+        }
+        _customRotPushed = false;
+        GkkQuadBatcher.ClearRotation();
+        GUI.matrix = _customRotSavedMatrix;
+    }
+
     // ─────────────────────────────────────────────
     // Helpers
     // ─────────────────────────────────────────────

@@ -247,6 +247,7 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         public bool isPaintDameLog;
         public bool isPaintOfflineAuto;
         public bool isPaintOfflineAutoReport;
+        public bool isPaintFlySwordUi;
         public long virtualBoxBalance;
         public bool isRequestMember;
         public bool isPaintLuckySpin;
@@ -678,6 +679,7 @@ public partial class GameScr : mScreen, IChatable, IActionListener
 		isPaintDameLog = false;
 		isPaintOfflineAuto = false;
 		isPaintOfflineAutoReport = false;
+		isPaintFlySwordUi = false;
 		virtualBoxBalance = 0;
 		isRequestMember = false;
 		isPaintLuckySpin = false;
