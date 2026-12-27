@@ -175,7 +175,7 @@ public static class WorldVipBossVisuals
         if (abs >= 1_000_000_000L)
         {
             double b = abs / 1_000_000_000.0;
-            return b.ToString((b == Math.Floor(b)) ? "0" : "0.##") + " Tỷ";
+            return b.ToString((b == System.Math.Floor(b)) ? "0" : "0.##") + " Tỷ";
         }
         if (abs >= 1_000_000L)
         {

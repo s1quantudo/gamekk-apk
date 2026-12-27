@@ -492,7 +492,7 @@ public partial class GameScr
 			int visH = GameCanvas.getVisibleHeight();
 			global::TouchKeyLayout.DrawEditorBackdrop(visW, visH, mGraphics.zoomLevel);
 			paintTouchMoveKeys(g);
-			global::TouchKeyLayout.DrawEditorForeground(visW, visH, mGraphics.zoomLevel, xL, yL, xR, yR, xU, yU, 34);
+			global::TouchKeyLayout.DrawEditorForeground(visW, visH, mGraphics.zoomLevel, xL, yL, xR, yR, xU, yU, xD, yD, 34);
 		}
 	}
 

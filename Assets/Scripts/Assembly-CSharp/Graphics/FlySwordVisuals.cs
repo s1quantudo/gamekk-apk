@@ -377,7 +377,7 @@ public static class FlySwordVisuals
         {
             return false;
         }
-        DataSkillEff titleEff = c.getPartEff(c.ID_NAME, false);
+        DataSkillEff titleEff = Char.getPartEff(c.ID_NAME, false);
         if (titleEff == null)
         {
             return false;
