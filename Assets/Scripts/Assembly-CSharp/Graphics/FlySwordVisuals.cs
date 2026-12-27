@@ -367,36 +367,81 @@ public static class FlySwordVisuals
         g.drawTextureRotated(tex, x, y + bob, w, h, 0f, false, Color.white);
     }
 
+    private static bool IsTitleEffectId(short id)
+    {
+        return (id >= 18 && id <= 20)
+            || (id >= 183 && id <= 187)
+            || (id >= 190 && id <= 197)
+            || (id >= 201 && id <= 204)
+            || (id >= 206 && id <= 218)
+            || (id >= 231 && id <= 235)
+            || id == 243
+            || id == 254;
+    }
+
     private static bool TryGetTitleOrbitAnchor(Char c, out float centerX, out float centerY, out float titleHalfW, out float titleHalfH)
     {
         centerX = 0f;
         centerY = 0f;
         titleHalfW = 0f;
         titleHalfH = 0f;
-        if (c == null || c.ID_NAME <= -1 || c.statusMe == 14 || c.isInvisible)
+        if (c == null || c.statusMe == 14 || c.isInvisible)
         {
             return false;
         }
-        DataSkillEff titleEff = Char.getPartEff(c.ID_NAME, false);
-        if (titleEff == null)
+        // 1. Primary: Danh hiệu trang bị ở fashion[15] (đẩy qua addEffect vào c.vecEFfect, vd: 243 Hồi Sinh Ninja, 196/197 Công Thần, 231-235, 190-195, 201-218, 18-20, 183-187, 254)
+        if (c.vecEFfect != null)
         {
-            return false;
+            int count = c.vecEFfect.size();
+            for (int i = count - 1; i >= 0; i--)
+            {
+                DataSkillEff eff = c.vecEFfect.elementAt(i) as DataSkillEff;
+                if (eff == null || eff.wantDetroy || !IsTitleEffectId(eff.idEff))
+                {
+                    continue;
+                }
+                int anchorY = eff.isHead ? (c.cy - c.heightCharName + 4) : c.cy;
+                float minX, maxX, minY, maxY;
+                if (eff.TryGetVisualBounds(out minX, out maxX, out minY, out maxY))
+                {
+                    centerX = c.cx + (minX + maxX) * 0.5f;
+                    centerY = anchorY + (minY + maxY) * 0.5f;
+                    titleHalfW = Mathf.Max(22f, (maxX - minX) * 0.5f);
+                    titleHalfH = Mathf.Max(8f, (maxY - minY) * 0.5f);
+                    return true;
+                }
+                // Fallback while DataSkillEff finishes async load on first frames
+                centerX = c.cx;
+                centerY = c.cy - 92f;
+                titleHalfW = 46f;
+                titleHalfH = 15f;
+                return true;
+            }
         }
-        int anchorY = c.cy - c.getDyHorse();
-        float minX, maxX, minY, maxY;
-        if (titleEff.TryGetVisualBounds(out minX, out maxX, out minY, out maxY))
+        // 2. Legacy fallback: Danh hiệu dạng PartEff ở ID_NAME
+        if (c.ID_NAME > -1)
         {
-            centerX = c.cx + (minX + maxX) * 0.5f;
-            centerY = anchorY + (minY + maxY) * 0.5f;
-            titleHalfW = Mathf.Max(20f, (maxX - minX) * 0.5f);
-            titleHalfH = Mathf.Max(8f, (maxY - minY) * 0.5f);
-            return true;
+            DataSkillEff titleEff = Char.getPartEff(c.ID_NAME, false);
+            if (titleEff != null)
+            {
+                int anchorY = c.cy - c.getDyHorse();
+                float minX, maxX, minY, maxY;
+                if (titleEff.TryGetVisualBounds(out minX, out maxX, out minY, out maxY))
+                {
+                    centerX = c.cx + (minX + maxX) * 0.5f;
+                    centerY = anchorY + (minY + maxY) * 0.5f;
+                    titleHalfW = Mathf.Max(20f, (maxX - minX) * 0.5f);
+                    titleHalfH = Mathf.Max(8f, (maxY - minY) * 0.5f);
+                    return true;
+                }
+                centerX = c.cx;
+                centerY = anchorY - 58f;
+                titleHalfW = 36f;
+                titleHalfH = 12f;
+                return true;
+            }
         }
-        centerX = c.cx;
-        centerY = anchorY - 58f;
-        titleHalfW = 36f;
-        titleHalfH = 12f;
-        return true;
+        return false;
     }
 
     private static void PaintTitleOrbitPass(mGraphics g, Char c, TierConfig cfg, TierFrames tf, bool isFrontPass,
@@ -438,23 +483,67 @@ public static class FlySwordVisuals
         g.drawTextureRotated(tex, sx, sy, baseW * scale, baseH * scale, uprightAngle, false, new Color(shade, shade, shade, alpha));
     }
 
+    /// <summary>
+    /// Back pass (behind danh hiệu & character) of 3D upright orbit around player's active title.
+    /// Called in Char.paint BEFORE paintBottomDataEff so z &lt; 0 passes strictly behind all danh hiệu.
+    /// </summary>
+    public static void PaintTitleOrbitBack(mGraphics g, Char c)
+    {
+        if (c == null || c.isSwordFlying) return;
+        int tier = c.getEffectiveFlySwordDisplayTier();
+        if (tier < 0) return;
+
+        float centerX, centerY, titleHalfW, titleHalfH;
+        if (!TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
+        {
+            return;
+        }
+        EnsureConfigLoaded();
+        TierFrames tf = GetTierFrames(tier);
+        if (tf == null) return;
+        TierConfig cfg = _configs[tier];
+        PaintTitleOrbitPass(g, c, cfg, tf, false, centerX, centerY, titleHalfW, titleHalfH);
+    }
+
+    /// <summary>
+    /// Front pass (in front of danh hiệu & character) of 3D upright orbit around player's active title.
+    /// Called in Char.paint AFTER paintTopDataEff so z &gt;= 0 passes strictly in front of all danh hiệu.
+    /// </summary>
+    public static void PaintTitleOrbitFront(mGraphics g, Char c)
+    {
+        if (c == null || c.isSwordFlying) return;
+        int tier = c.getEffectiveFlySwordDisplayTier();
+        if (tier < 0) return;
+
+        float centerX, centerY, titleHalfW, titleHalfH;
+        if (!TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
+        {
+            return;
+        }
+        EnsureConfigLoaded();
+        TierFrames tf = GetTierFrames(tier);
+        if (tf == null) return;
+        TierConfig cfg = _configs[tier];
+        PaintTitleOrbitPass(g, c, cfg, tf, true, centerX, centerY, titleHalfW, titleHalfH);
+    }
+
     public static void PaintOnBack(mGraphics g, Char c)
     {
         if (c == null || c.isSwordFlying) return;
         int tier = c.getEffectiveFlySwordDisplayTier();
         if (tier < 0) return;
 
+        float centerX, centerY, titleHalfW, titleHalfH;
+        if (TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
+        {
+            // Handled cleanly by PaintTitleOrbitBack (before paintBottomDataEff) and PaintTitleOrbitFront (after paintTopDataEff)
+            return;
+        }
+
         EnsureConfigLoaded();
         TierFrames tf = GetTierFrames(tier);
         if (tf == null) return;
         TierConfig cfg = _configs[tier];
-
-        float centerX, centerY, titleHalfW, titleHalfH;
-        if (TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
-        {
-            PaintTitleOrbitPass(g, c, cfg, tf, false, centerX, centerY, titleHalfW, titleHalfH);
-            return;
-        }
 
         float t = Time.realtimeSinceStartup;
         Texture2D tex = (tf.Back != null && tf.Back.Length > 0)
@@ -543,11 +632,6 @@ public static class FlySwordVisuals
 
         if (!c.isSwordFlying)
         {
-            float centerX, centerY, titleHalfW, titleHalfH;
-            if (TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
-            {
-                PaintTitleOrbitPass(g, c, cfg, tf, true, centerX, centerY, titleHalfW, titleHalfH);
-            }
             return;
         }
 

@@ -848,7 +848,7 @@ public partial class Char : MainObject
     public static ref mHashtable ALL_PART_EFF => ref _S.ALL_PART_EFF;
     private static System.Collections.Generic.Dictionary<short, DataSkillEff> ALL_PART_EFF_FAST => _S.ALL_PART_EFF_FAST;
 
-	private int heightCharName;
+	public int heightCharName;
 
 	private int dxHead;
 

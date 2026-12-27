@@ -557,30 +557,35 @@ public class DataSkillEff
 	{
 		if (!_boundsComputed)
 		{
+			if (!isHavedata() || smallImage == null || listFrame == null || listFrame.size() <= 0)
+			{
+				minX = 0f;
+				maxX = 0f;
+				minY = 0f;
+				maxY = 0f;
+				return false;
+			}
 			_boundsComputed = true;
 			_hasBounds = false;
-			if (isLoadData && smallImage != null && listFrame != null && listFrame.size() > 0)
+			float loX = 99999f;
+			float hiX = -99999f;
+			float loY = 99999f;
+			float hiY = -99999f;
+			int fCount = listFrame.size();
+			for (int i = 0; i < fCount; i++)
 			{
-				float loX = 99999f;
-				float hiX = -99999f;
-				float loY = 99999f;
-				float hiY = -99999f;
-				int fCount = listFrame.size();
-				for (int i = 0; i < fCount; i++)
-				{
-					FrameEff fe = listFrame.elementAt(i) as FrameEff;
-					if (fe == null) continue;
-					AccumulatePartsBounds(fe.listPartBottom, ref loX, ref hiX, ref loY, ref hiY);
-					AccumulatePartsBounds(fe.listPartTop, ref loX, ref hiX, ref loY, ref hiY);
-				}
-				if (hiX > loX && hiY > loY)
-				{
-					_boundMinX = loX;
-					_boundMaxX = hiX;
-					_boundMinY = loY;
-					_boundMaxY = hiY;
-					_hasBounds = true;
-				}
+				FrameEff fe = listFrame.elementAt(i) as FrameEff;
+				if (fe == null) continue;
+				AccumulatePartsBounds(fe.listPartBottom, ref loX, ref hiX, ref loY, ref hiY);
+				AccumulatePartsBounds(fe.listPartTop, ref loX, ref hiX, ref loY, ref hiY);
+			}
+			if (hiX > loX && hiY > loY)
+			{
+				_boundMinX = loX;
+				_boundMaxX = hiX;
+				_boundMinY = loY;
+				_boundMaxY = hiY;
+				_hasBounds = true;
 			}
 		}
 		minX = _boundMinX;

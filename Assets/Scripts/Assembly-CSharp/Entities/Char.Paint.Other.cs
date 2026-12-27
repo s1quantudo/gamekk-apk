@@ -145,6 +145,10 @@ public partial class Char
 			}
 			return;
 		}
+		if (!isSwordFlying && statusMe != 15 && (moveFast == null || moveFast[0] <= 0))
+		{
+			FlySwordVisuals.PaintTitleOrbitBack(g, this);
+		}
 		paintBottomDataEff(g, cx, cy, -heightCharName, cdir, ch, getDyHorse());
 		if (statusMe == 15 || (moveFast != null && moveFast[0] > 0))
 		{
@@ -317,6 +321,10 @@ public partial class Char
 			}
 		}
 		paintTopDataEff(g, cx, cy, -heightCharName, cdir, ch, getDyHorse());
+		if (!isSwordFlying)
+		{
+			FlySwordVisuals.PaintTitleOrbitFront(g, this);
+		}
 	}
 
 	private void paintArrowAttack(mGraphics g)
