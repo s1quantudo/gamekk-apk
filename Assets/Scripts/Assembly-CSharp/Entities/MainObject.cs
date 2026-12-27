@@ -9,9 +9,18 @@ public class MainObject
 			DataSkillEff dataSkillEff = (DataSkillEff)vecEFfect.elementAt(i);
 			if (dataSkillEff != null && dataSkillEff.idEff == id)
 			{
+				if (timelive == 0 && dataSkillEff.customWasTimed && global::CustomVfxRenderer.HasEffectOverride(id))
+				{
+					dataSkillEff.wantDetroy = true;
+					return;
+				}
 				dataSkillEff.timelive = timelive + mSystem.currentTimeMillis();
 				dataSkillEff.miliSecondWait = miliSecondWait;
 				dataSkillEff.setTypeEff(timelive);
+				if (timelive != 0)
+				{
+					dataSkillEff.customWasTimed = true;
+				}
 				return;
 			}
 		}
@@ -26,11 +35,20 @@ public class MainObject
 
 	public void paintTopDataEff(mGraphics g, int x, int y, int dy)
 	{
+		paintTopDataEff(g, x, y, dy, 1, 32, 0);
+	}
+
+	public void paintTopDataEff(mGraphics g, int x, int y, int dy, int dir, int charHeight, int dyHorse)
+	{
 		for (int i = 0; i < vecEFfect.size(); i++)
 		{
 			DataSkillEff dataSkillEff = (DataSkillEff)vecEFfect.elementAt(i);
 			if (dataSkillEff != null)
 			{
+				if (global::CustomVfxRenderer.TryPaintEffect(g, dataSkillEff, x, y, dy, dir, charHeight, dyHorse, true))
+				{
+					continue;
+				}
 				int y2 = y;
 				if (dataSkillEff.isHead)
 				{
@@ -43,11 +61,20 @@ public class MainObject
 
 	public void paintBottomDataEff(mGraphics g, int x, int y, int dy)
 	{
+		paintBottomDataEff(g, x, y, dy, 1, 32, 0);
+	}
+
+	public void paintBottomDataEff(mGraphics g, int x, int y, int dy, int dir, int charHeight, int dyHorse)
+	{
 		for (int i = 0; i < vecEFfect.size(); i++)
 		{
 			DataSkillEff dataSkillEff = (DataSkillEff)vecEFfect.elementAt(i);
 			if (dataSkillEff != null)
 			{
+				if (global::CustomVfxRenderer.TryPaintEffect(g, dataSkillEff, x, y, dy, dir, charHeight, dyHorse, false))
+				{
+					continue;
+				}
 				int y2 = y;
 				if (dataSkillEff.isHead)
 				{

@@ -432,7 +432,11 @@ public partial class Char
 			}
 			if (!ischangingMap && isInWaypoint())
 			{
-				isSendMove = true;
+				Service.gI().charMove("--1:", cx, cy);
+				cxSend = cx;
+				cySend = cy;
+				isSendMove = false;
+				timeSendmove = mSystem.currentTimeMillis();
 				Service.gI().requestChangeMap();
 				isLockKey = true;
 				ischangingMap = true;

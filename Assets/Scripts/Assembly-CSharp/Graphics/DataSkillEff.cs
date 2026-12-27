@@ -98,6 +98,8 @@ public class DataSkillEff
 
 	private bool isHorse;
 
+	private bool isPartEff;
+
 	public bool isAddEffect;
 
 	public bool isHead;
@@ -152,6 +154,10 @@ public class DataSkillEff
 
 	public int fh;
 
+	public float customStartTime = -1f;
+
+	public bool customWasTimed;
+
 	public DataSkillEff()
 	{
 	}
@@ -160,6 +166,7 @@ public class DataSkillEff
 	{
 		idEff = id;
 		isHorse = isEff;
+		isPartEff = true;
 		loadnew(null);
 	}
 
@@ -174,6 +181,7 @@ public class DataSkillEff
 		{
 		case -1L:
 			typeupdate = 3;
+			customWasTimed = true;
 			break;
 		case 0L:
 			typeupdate = 1;
@@ -181,6 +189,7 @@ public class DataSkillEff
 		default:
 			this.timelive += mSystem.currentTimeMillis();
 			typeupdate = 2;
+			customWasTimed = true;
 			break;
 		}
 	}
@@ -192,6 +201,10 @@ public class DataSkillEff
 
 	public void loadnew(sbyte[] array)
 	{
+		if (isPartEff ? global::CustomVfxRenderer.HasPartOverride(idEff) : global::CustomVfxRenderer.HasEffectOverride(idEff))
+		{
+			return;
+		}
 		try
 		{
 			if (array == null || array.Length == 0)
@@ -474,6 +487,10 @@ public class DataSkillEff
 
 	public void paintBottomEff_new(mGraphics g, int x, int y, int Frame, int rotale)
 	{
+		if (global::CustomVfxRenderer.TryPaintPart(g, idEff, x, y, rotale, false))
+		{
+			return;
+		}
 		if (!isHavedata() || Frame >= listFrame.size())
 		{
 			return;
@@ -529,6 +546,10 @@ public class DataSkillEff
 
 	public void paintTopEff_new(mGraphics g, int x, int y, int Frame, int rotale)
 	{
+		if (global::CustomVfxRenderer.TryPaintPart(g, idEff, x, y, rotale, true))
+		{
+			return;
+		}
 		if (!isHavedata() || Frame >= listFrame.size())
 		{
 			return;
@@ -720,6 +741,39 @@ public class DataSkillEff
 
 	public void update()
 	{
+		if (global::CustomVfxRenderer.HasEffectOverride(idEff))
+		{
+			if (!wait)
+			{
+				if (typeupdate == 2)
+				{
+					if (timelive - mSystem.currentTimeMillis() < 0)
+					{
+						wantDetroy = true;
+					}
+				}
+				else if (typeupdate == 1)
+				{
+					if (customWasTimed)
+					{
+						wantDetroy = true;
+					}
+					else if (customStartTime >= 0f)
+					{
+						float loopMs = global::CustomVfxRenderer.GetEffectLoopMs(idEff);
+						if (loopMs > 0f && (UnityEngine.Time.realtimeSinceStartup - customStartTime) * 1000f >= loopMs)
+						{
+							wantDetroy = true;
+						}
+					}
+				}
+			}
+			else if (timeWait - mSystem.currentTimeMillis() < 0)
+			{
+				setWait(false);
+			}
+			return;
+		}
 		if (listFrame.size() <= 0)
 		{
 			return;

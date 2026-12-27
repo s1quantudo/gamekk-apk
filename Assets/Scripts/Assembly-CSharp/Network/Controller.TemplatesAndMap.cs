@@ -322,6 +322,13 @@ public partial class Controller
 				ex2.ToString();
 			}
 			TileMap.loadMap(TileMap.tileID);
+			Char.getMyChar().isSwordFlying = false;
+			Char.getMyChar().flySwordDirAngle = 0;
+			Char.getMyChar().flySwordSmoothPitch = 0f;
+			Char.getMyChar().flyHoverStartMs = 0L;
+			Char.getMyChar().flyTrailCount = 0;
+			Char.getMyChar().flySwordLastSyncedFlying = false;
+			Char.getMyChar().flySwordLastSyncedAngle = 0;
 			Char.getMyChar().cvx = 0;
 			Char.getMyChar().statusMe = 4;
 			GameScr.gI().loadGameScr();

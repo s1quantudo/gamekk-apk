@@ -526,6 +526,7 @@ public class Main : MonoBehaviour
     {
         if (!started || canvas == null) return;
         X6Manager.FixedUpdateAll();
+        CustomVfxRenderer.TickEviction();
         updateCount++;
     }
 

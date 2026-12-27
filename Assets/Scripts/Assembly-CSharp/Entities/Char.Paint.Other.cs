@@ -145,7 +145,7 @@ public partial class Char
 			}
 			return;
 		}
-		paintBottomDataEff(g, cx, cy, -heightCharName);
+		paintBottomDataEff(g, cx, cy, -heightCharName, cdir, ch, getDyHorse());
 		if (statusMe == 15 || (moveFast != null && moveFast[0] > 0))
 		{
 			return;
@@ -155,9 +155,11 @@ public partial class Char
 			paint_No(g);
 		}
 		paintCharName_HP_MP_Overhead(g);
+		int appliedFlyBobY = 0;
 		if (isSwordFlying)
 		{
-			FlySwordVisuals.PaintUnderFeet(g, this);
+			appliedFlyBobY = UnityEngine.Mathf.RoundToInt(FlySwordVisuals.GetCurrentFlyHoverBob(this));
+			FlySwordVisuals.PaintUnderFeet(g, this, appliedFlyBobY);
 		}
 		else
 		{
@@ -165,16 +167,14 @@ public partial class Char
 		}
 		short savedHorse = ID_HORSE;
 		bool appliedSwordTilt = false;
-		int appliedFlyBobY = 0;
 		if (isSwordFlying)
 		{
 			ID_HORSE = -1;
-			appliedFlyBobY = UnityEngine.Mathf.RoundToInt(FlySwordVisuals.GetCurrentFlyHoverBob(this));
 			if (appliedFlyBobY != 0)
 			{
 				g.translate(0, appliedFlyBobY);
 			}
-			if (UnityEngine.Mathf.Abs(flySwordSmoothPitch) > 0.25f)
+			if (UnityEngine.Mathf.Abs(flySwordSmoothPitch) > 0.05f)
 			{
 				g.pushRotation(cx, cy, flySwordSmoothPitch);
 				appliedSwordTilt = true;
@@ -203,7 +203,7 @@ public partial class Char
 			}
 			ID_HORSE = savedHorse;
 		}
-		FlySwordVisuals.PaintForeground(g, this);
+		FlySwordVisuals.PaintForeground(g, this, appliedFlyBobY);
 		paintArrowAttack(g);
 		if (effPaints != null)
 		{
@@ -316,7 +316,7 @@ public partial class Char
 				domsang.paint(g);
 			}
 		}
-		paintTopDataEff(g, cx, cy, -heightCharName);
+		paintTopDataEff(g, cx, cy, -heightCharName, cdir, ch, getDyHorse());
 	}
 
 	private void paintArrowAttack(mGraphics g)

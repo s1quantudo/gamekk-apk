@@ -533,6 +533,89 @@ public class mGraphics
         }
     }
 
+    public void drawTextureRegionUV(Texture2D tex, float x, float y, float w, float h, float u0, float v0, float uSpan, float vSpan, bool flipX, Color tint)
+    {
+        if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;
+        float rw = w * zoomLevel;
+        float rh = h * zoomLevel;
+        if (rw <= 0f || rh <= 0f || uSpan <= 0f || vSpan <= 0f || tint.a <= 0.002f) return;
+
+        float rx = x * zoomLevel + (isTranslate ? translateX : 0);
+        float ry = y * zoomLevel + (isTranslate ? translateY : 0);
+
+        float drawX = rx;
+        float drawY = ry;
+        float drawW = rw;
+        float drawH = rh;
+        float uL = flipX ? (u0 + uSpan) : u0;
+        float uR = flipX ? u0 : (u0 + uSpan);
+        float vBot = v0;
+        float vTop = v0 + vSpan;
+
+        if (isClip)
+        {
+            int cx = clipX + (isTranslate ? clipTX : 0);
+            int cy = clipY + (isTranslate ? clipTY : 0);
+            float ix = Mathf.Max(rx, cx);
+            float iy = Mathf.Max(ry, cy);
+            float ix2 = Mathf.Min(rx + rw, cx + clipW);
+            float iy2 = Mathf.Min(ry + rh, cy + clipH);
+            if (ix2 <= ix || iy2 <= iy) return;
+
+            float fu0 = (ix - rx) / rw;
+            float fu1 = (ix2 - rx) / rw;
+            float fvTop0 = (iy - ry) / rh;
+            float fvTop1 = (iy2 - ry) / rh;
+
+            if (flipX)
+            {
+                uL = u0 + (1f - fu0) * uSpan;
+                uR = u0 + (1f - fu1) * uSpan;
+            }
+            else
+            {
+                uL = u0 + fu0 * uSpan;
+                uR = u0 + fu1 * uSpan;
+            }
+            vBot = v0 + (1f - fvTop1) * vSpan;
+            vTop = v0 + (1f - fvTop0) * vSpan;
+            drawX = ix;
+            drawY = iy;
+            drawW = ix2 - ix;
+            drawH = iy2 - iy;
+        }
+
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushRectUV(tex, drawX, drawY, drawW, drawH, uL, vBot, uR, vTop, tint);
+            return;
+        }
+
+        Matrix4x4 savedMatrix = GUI.matrix;
+        Color prev = GUI.color;
+        try
+        {
+            GUI.color = tint;
+            if (flipX)
+            {
+                Vector2 pivot = new Vector2(drawX + drawW * 0.5f, drawY + drawH * 0.5f);
+                GUIUtility.ScaleAroundPivot(new Vector2(-1f, 1f), pivot);
+                _uvRect.Set(uR, vBot, uL - uR, vTop - vBot);
+            }
+            else
+            {
+                _uvRect.Set(uL, vBot, uR - uL, vTop - vBot);
+            }
+            _drawRect.Set(drawX, drawY, drawW, drawH);
+            GUI.DrawTextureWithTexCoords(_drawRect, tex, _uvRect, true);
+        }
+        finally
+        {
+            GUI.color = prev;
+            GUI.matrix = savedMatrix;
+        }
+    }
+
     public void drawTextureTiled(Texture2D tex, float x, float y, float w, float h, float tileLogicalW, float tileLogicalH, Color tint)
     {
         if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;

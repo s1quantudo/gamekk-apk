@@ -11,8 +11,9 @@ using UnityEngine.Networking;
 /// <summary>
 /// Manages unified dynamic .gkkpak asset packs from GitHub (s1quantudo/gamekk-releases, tag: assets-live):
 ///   1. Base zoom pack (res-x1.gkkpak .. res-x4.gkkpak): core sprites (legacy replaced map BGs pruned).
-///   2. Shared custom pack (custom-assets.gkkpak): all GameKK custom graphics (bg_hd, fly_sword frames + config, custom_vfx).
-/// Checks tiny assets-manifest.json on boot so updating any custom asset ONLY re-downloads custom-assets.gkkpak (~7 MB)
+///   2. Shared custom pack (custom-assets.gkkpak): bg_hd + fly_sword frames & config.
+///   3. Dedicated VFX pack (custom-vfx.gkkpak): all CustomVfxRenderer assets (custom_vfx/* — thần thú, lồng đèn, hào quang, danh hiệu...).
+/// Checks tiny assets-manifest.json on boot so updating any VFX ONLY re-downloads custom-vfx.gkkpak
 /// with zero APK/PC/iOS rebuild required.
 /// </summary>
 public static class GkkAssetPackManager
@@ -24,6 +25,7 @@ public static class GkkAssetPackManager
     private static readonly string RELEASE_BASE = "https://github.com/s1quantudo/gamekk-releases/releases/download/assets-live/";
     private const string CACHED_MANIFEST_FILE = "assets-manifest.cached.json";
     private const string CUSTOM_PACK_FILE = "custom-assets.gkkpak";
+    private const string VFX_PACK_FILE = "custom-vfx.gkkpak";
 
     private struct PackEntry
     {
@@ -62,6 +64,8 @@ public static class GkkAssetPackManager
     private static readonly object SyncRoot = new object();
     private static readonly Dictionary<int, MountedPack> MountedByZoom = new Dictionary<int, MountedPack>();
     private static MountedPack MountedCustom;
+    private static MountedPack MountedVfx;
+    private static bool _manifestHasVfx = true;
     private static readonly Dictionary<string, WeakReference<Texture2D>> TexCache = new Dictionary<string, WeakReference<Texture2D>>(StringComparer.OrdinalIgnoreCase);
     private static readonly Queue<Texture2D> HotKeepAlive = new Queue<Texture2D>();
     private static int ActiveZoom = 0;
@@ -139,9 +143,15 @@ public static class GkkAssetPackManager
         };
         LiveMeta["custom"] = new PackMeta
         {
-            File = CUSTOM_PACK_FILE, Zoom = 0, Size = 7289756L,
-            Sha256 = "2210cc8a41bcad94a0b088747a7b49b62a1b356a603c59095f96dfc1522cad8a",
+            File = CUSTOM_PACK_FILE, Zoom = 0, Size = 48009465L,
+            Sha256 = "563b829912f32350e96b7bc2c0be96ebd66a28f5eafd06f50b8fff420bd58fa4",
             Url = RELEASE_BASE + CUSTOM_PACK_FILE
+        };
+        LiveMeta["vfx"] = new PackMeta
+        {
+            File = VFX_PACK_FILE, Zoom = 0, Size = 8780008L,
+            Sha256 = "dfdaaaf63cf032582fe7878792512ef00a9b5dd8a63d752ce31f970e08bd9aea",
+            Url = RELEASE_BASE + VFX_PACK_FILE
         };
     }
 
@@ -160,7 +170,8 @@ public static class GkkAssetPackManager
         if (string.IsNullOrEmpty(json)) return false;
         EnsureDefaultMeta();
         int parsed = 0;
-        string[] keys = { "x1", "x2", "x3", "x4", "custom" };
+        bool sawVfx = false;
+        string[] keys = { "x1", "x2", "x3", "x4", "custom", "vfx" };
         for (int i = 0; i < keys.Length; i++)
         {
             string id = keys[i];
@@ -184,10 +195,16 @@ public static class GkkAssetPackManager
                     Sha256 = sha,
                     Url = url
                 };
+                if (id == "vfx") sawVfx = true;
                 parsed++;
             }
         }
-        return parsed >= 2;
+        if (parsed >= 2)
+        {
+            _manifestHasVfx = sawVfx;
+            return true;
+        }
+        return false;
     }
 
     private static string ExtractJsonString(string block, string field)
@@ -392,18 +409,46 @@ public static class GkkAssetPackManager
         return true;
     }
 
+    private static bool TryMountLocalVfxPack(bool allowUnverifiedLocal)
+    {
+        PackMeta meta = GetMeta("vfx");
+        string packPath = Path.Combine(GetPacksDirectory(), meta.File);
+        MountedPack mounted = OpenAndValidatePackFile(packPath, 0, meta.Size, meta.Sha256, allowUnverifiedLocal);
+        if (mounted == null) return false;
+
+        lock (SyncRoot)
+        {
+            if (MountedVfx != null)
+            {
+                MountedVfx.Dispose();
+            }
+            MountedVfx = mounted;
+        }
+        CustomVfxRenderer.ClearCache();
+        Debug.Log("[GkkAssetPack] Mounted vfx pack (" + mounted.Entries.Count + " entries)");
+        return true;
+    }
+
     public static bool IsPackReady(int zoom)
     {
         bool baseOk = false;
         bool customOk = false;
+        bool vfxOk = false;
         lock (SyncRoot)
         {
             baseOk = MountedByZoom.ContainsKey(zoom);
             customOk = (MountedCustom != null);
+            vfxOk = (MountedVfx != null);
             if (baseOk) ActiveZoom = zoom;
         }
         if (!baseOk) baseOk = TryMountLocalBasePack(zoom, false);
         if (!customOk) customOk = TryMountLocalCustomPack(false);
+        if (_manifestHasVfx)
+        {
+            if (!vfxOk) vfxOk = TryMountLocalVfxPack(false);
+            return baseOk && customOk && vfxOk;
+        }
+        if (!vfxOk) TryMountLocalVfxPack(true);
         return baseOk && customOk;
     }
 
@@ -475,6 +520,7 @@ public static class GkkAssetPackManager
         {
             bool localBase = TryMountLocalBasePack(zoom, true);
             bool localCustom = TryMountLocalCustomPack(true);
+            TryMountLocalVfxPack(true);
             if (localBase && localCustom)
             {
                 LockInitialZoomIfUnset(zoom);
@@ -487,7 +533,7 @@ public static class GkkAssetPackManager
             }
         }
 
-        // Download missing / updated packs (Step 1: Base zoom pack, Step 2: Unified custom pack)
+        // Download missing / updated packs (Base zoom pack, Custom pack, and Dedicated VFX pack)
         while (true)
         {
             TargetZoom = zoom;
@@ -496,18 +542,23 @@ public static class GkkAssetPackManager
 
             bool needBase = !TryMountLocalBasePack(zoom, false);
             bool needCustom = !TryMountLocalCustomPack(false);
-            if (!needBase && !needCustom)
+            bool needVfx = _manifestHasVfx && !TryMountLocalVfxPack(false);
+            if (!needBase && !needCustom && !needVfx)
             {
                 break;
             }
+
+            int totalSteps = (needBase ? 1 : 0) + (needCustom ? 1 : 0) + (needVfx ? 1 : 0);
+            int curStep = 0;
 
             string failReason = string.Empty;
             bool switchedZoom = false;
 
             if (needBase)
             {
+                curStep++;
                 PackMeta baseMeta = GetMeta("x" + zoom);
-                string stepPrefix = needCustom ? "[1/2] " : string.Empty;
+                string stepPrefix = totalSteps > 1 ? ("[" + curStep + "/" + totalSteps + "] ") : string.Empty;
                 bool ok = false;
                 yield return DownloadAndVerifyPack(
                     dir, baseMeta, stepPrefix + "Đang tải dữ liệu gốc x" + zoom,
@@ -534,8 +585,9 @@ public static class GkkAssetPackManager
 
             if (needCustom)
             {
+                curStep++;
                 PackMeta customMeta = GetMeta("custom");
-                string stepPrefix = needBase ? "[2/2] " : string.Empty;
+                string stepPrefix = totalSteps > 1 ? ("[" + curStep + "/" + totalSteps + "] ") : string.Empty;
                 bool ok = false;
                 yield return DownloadAndVerifyPack(
                     dir, customMeta, stepPrefix + "Đang cập nhật đồ họa GameKK",
@@ -552,6 +604,35 @@ public static class GkkAssetPackManager
                 {
                     ok = TryMountLocalCustomPack(false);
                     if (!ok && string.IsNullOrEmpty(failReason)) failReason = "Không thể mở gói đồ họa tùy biến.";
+                }
+                if (!ok)
+                {
+                    yield return WaitForRetryOrZoomSwitch(zoom, failReason, (newZoom) => zoom = newZoom);
+                    continue;
+                }
+            }
+
+            if (needVfx)
+            {
+                curStep++;
+                PackMeta vfxMeta = GetMeta("vfx");
+                string stepPrefix = totalSteps > 1 ? ("[" + curStep + "/" + totalSteps + "] ") : string.Empty;
+                bool ok = false;
+                yield return DownloadAndVerifyPack(
+                    dir, vfxMeta, stepPrefix + "Đang cập nhật hiệu ứng GameKK",
+                    zoom,
+                    (rOk, rErr, rSwitched, newZoom) =>
+                    {
+                        ok = rOk;
+                        failReason = rErr;
+                        switchedZoom = rSwitched;
+                        if (rSwitched) zoom = newZoom;
+                    });
+                if (switchedZoom) continue;
+                if (ok)
+                {
+                    ok = TryMountLocalVfxPack(false);
+                    if (!ok && string.IsNullOrEmpty(failReason)) failReason = "Không thể mở gói hiệu ứng GameKK.";
                 }
                 if (!ok)
                 {
@@ -709,6 +790,11 @@ public static class GkkAssetPackManager
             {
                 MountedCustom.Dispose();
                 MountedCustom = null;
+            }
+            if (MountedVfx != null && string.Equals(MountedVfx.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
+            {
+                MountedVfx.Dispose();
+                MountedVfx = null;
             }
             int removeZoom = -1;
             foreach (var kv in MountedByZoom)
@@ -891,6 +977,97 @@ public static class GkkAssetPackManager
         }
     }
 
+    /// <summary>Loads raw bytes from custom-vfx.gkkpak (fallback custom-assets.gkkpak).</summary>
+    public static byte[] LoadVfxBytes(string rawKey)
+    {
+        if (string.IsNullOrEmpty(rawKey)) return null;
+        string key = rawKey.Replace('\\', '/').TrimStart('/');
+        lock (SyncRoot)
+        {
+            byte[] data = null;
+            if (MountedVfx != null)
+            {
+                data = ReadEntryBytesLocked(MountedVfx, key, out bool _);
+            }
+            if (data == null && MountedCustom != null)
+            {
+                data = ReadEntryBytesLocked(MountedCustom, key, out bool _);
+            }
+            return data;
+        }
+    }
+
+    /// <summary>
+    /// Decodes a texture directly from custom-vfx.gkkpak into a GPU-only Texture2D (RGBA32, mipChain=false,
+    /// markNonReadable=true) WITHOUT inserting into HotKeepAlive/TexCache, so CustomVfxRenderer owns exact
+    /// lazy-load and 60s Destroy() eviction lifecycle.
+    /// </summary>
+    public static Texture2D LoadVfxTextureDirect(string rawKey, bool readable = false)
+    {
+        string key = NormalizeKey(rawKey);
+        if (string.IsNullOrEmpty(key)) return null;
+
+        byte[] imgBytes = null;
+        lock (SyncRoot)
+        {
+            if (MountedVfx != null)
+            {
+                imgBytes = ReadEntryBytesLocked(MountedVfx, key, out bool _);
+            }
+            if (imgBytes == null && MountedCustom != null)
+            {
+                imgBytes = ReadEntryBytesLocked(MountedCustom, key, out bool _);
+            }
+        }
+        if (imgBytes == null || imgBytes.Length == 0) return null;
+
+        Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        if (!ImageConversion.LoadImage(tex, imgBytes, !readable))
+        {
+            UnityEngine.Object.Destroy(tex);
+            return null;
+        }
+        tex.name = "vfx:" + key;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        return tex;
+    }
+
+    /// <summary>Lists all keys inside custom-vfx.gkkpak (plus any legacy custom_vfx keys in custom-assets.gkkpak).</summary>
+    public static List<string> ListVfxKeys(string prefix)
+    {
+        var result = new List<string>();
+        if (string.IsNullOrEmpty(prefix)) return result;
+        string norm = prefix.Replace('\\', '/').TrimStart('/');
+        HashSet<string> seen = null;
+        lock (SyncRoot)
+        {
+            if (MountedVfx != null && MountedVfx.Entries != null)
+            {
+                foreach (string k in MountedVfx.Entries.Keys)
+                {
+                    if (k.StartsWith(norm, StringComparison.OrdinalIgnoreCase))
+                    {
+                        result.Add(k);
+                        if (seen == null) seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        seen.Add(k);
+                    }
+                }
+            }
+            if (MountedCustom != null && MountedCustom.Entries != null)
+            {
+                foreach (string k in MountedCustom.Entries.Keys)
+                {
+                    if (k.StartsWith(norm, StringComparison.OrdinalIgnoreCase) && (seen == null || !seen.Contains(k)))
+                    {
+                        result.Add(k);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
     /// <summary>Lists all keys inside custom-assets.gkkpak starting with prefix (e.g. "fly_sword/0/").</summary>
     public static List<string> ListCustomKeys(string prefix)
     {
@@ -949,10 +1126,16 @@ public static class GkkAssetPackManager
                 MountedCustom.Dispose();
                 MountedCustom = null;
             }
+            if (MountedVfx != null)
+            {
+                MountedVfx.Dispose();
+                MountedVfx = null;
+            }
             TexCache.Clear();
             HotKeepAlive.Clear();
             ActiveZoom = 0;
         }
+        CustomVfxRenderer.ClearCache();
     }
 
     private static Texture2D MakeSolidTex(Color c)

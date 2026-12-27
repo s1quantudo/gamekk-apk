@@ -120,6 +120,10 @@ public partial class Char
             if (isSwordFlying) cancelSwordFlightToFall();
             return false;
         }
+        if (ischangingMap)
+        {
+            return isSwordFlying;
+        }
         if (cHP <= 0 || statusMe == 5 || statusMe == 14 || isLockMove || Char.isLockKey || isBlinking || isCaptcha)
         {
             if (isSwordFlying) cancelSwordFlightToFall();
@@ -270,6 +274,13 @@ public partial class Char
             return;
         }
 
+        if (ischangingMap)
+        {
+            cvx = 0;
+            cvy = 0;
+            return;
+        }
+
         if (!hasEquippedFlySword() || cHP <= 0 || isLockMove || Char.isLockKey || statusMe == 5 || statusMe == 14)
         {
             cancelSwordFlightToFall();
@@ -280,64 +291,76 @@ public partial class Char
         cf = 0;
         statusMe = 6;
 
+        int moveVx = cvx;
+        int moveVy = cvy;
+        int rawNextX = cx + moveVx;
+        int rawNextY = cy + moveVy;
+
         // Horizontal step with solid wall collision
-        int nextX = cx + cvx;
-        if (cvx > 0)
+        int postWallNextX = rawNextX;
+        if (moveVx > 0)
         {
-            if (TileMap.tileTypeAt(nextX + chw, cy - chh, TileMap.T_LEFT)
-                || TileMap.tileTypeAt(nextX + chw, cy - 4, TileMap.T_LEFT))
+            if (TileMap.tileTypeAt(postWallNextX + chw, cy - chh, TileMap.T_LEFT)
+                || TileMap.tileTypeAt(postWallNextX + chw, cy - 4, TileMap.T_LEFT))
             {
-                nextX = TileMap.tileXofPixel(nextX + chw) - chw;
+                postWallNextX = TileMap.tileXofPixel(postWallNextX + chw) - chw;
                 cvx = 0;
             }
         }
-        else if (cvx < 0)
+        else if (moveVx < 0)
         {
-            if (TileMap.tileTypeAt(nextX - chw - 1, cy - chh, TileMap.T_RIGHT)
-                || TileMap.tileTypeAt(nextX - chw - 1, cy - 4, TileMap.T_RIGHT))
+            if (TileMap.tileTypeAt(postWallNextX - chw - 1, cy - chh, TileMap.T_RIGHT)
+                || TileMap.tileTypeAt(postWallNextX - chw - 1, cy - 4, TileMap.T_RIGHT))
             {
-                nextX = TileMap.tileXofPixel(nextX - chw - 1) + TileMap.size + chw;
+                postWallNextX = TileMap.tileXofPixel(postWallNextX - chw - 1) + TileMap.size + chw;
                 cvx = 0;
             }
         }
 
         // Vertical step: allow 1-way pass-through upward across thin T_TOP floors, block true T_BOTTOM ceilings
-        int nextY = cy + cvy;
-        if (cvy < 0 && nextY > ch && TileMap.tileTypeAt(nextX, nextY - ch, TileMap.T_BOTTOM))
+        int postCeilNextY = rawNextY;
+        if (moveVy < 0 && postCeilNextY > ch && TileMap.tileTypeAt(postWallNextX, postCeilNextY - ch, TileMap.T_BOTTOM))
         {
-            nextY = cy;
+            postCeilNextY = cy;
             cvy = 0;
         }
 
-        // Safe map ceiling & border clamp (NEVER die at ceiling!)
-        if (nextY < 32)
+        int clampedRawX = (TileMap.pxw > 0) ? Mathf.Clamp(rawNextX, 0, TileMap.pxw) : rawNextX;
+        int clampedRawY = (TileMap.pxh > 0) ? Mathf.Clamp(rawNextY, 0, TileMap.pxh) : rawNextY;
+
+        // Check portal/waypoint entry BEFORE applying non-portal border clamps so flying directly into
+        // left, right, top, bottom, or interior portals transitions across maps smoothly.
+        Waypoint hitWp = findFlyWaypointMatch(clampedRawX, clampedRawY, postWallNextX, postCeilNextY, moveVx, moveVy);
+        if (hitWp != null)
         {
-            nextY = 32;
-            cvy = 0;
-        }
-        if (TileMap.pxh > 64 && nextY > TileMap.pxh - 24)
-        {
-            nextY = TileMap.pxh - 24;
-            cvy = 0;
-        }
-        if (TileMap.pxw > 64)
-        {
-            bool atWaypoint = isInWaypoint();
-            if (!atWaypoint)
+            int wpX = Mathf.Clamp(clampedRawX, hitWp.minX, hitWp.maxX);
+            int wpY = Mathf.Clamp(postCeilNextY, hitWp.minY, hitWp.maxY);
+            if (wpX <= 0)
             {
-                if (nextX < 28) nextX = 28;
-                if (nextX > TileMap.pxw - 28) nextX = TileMap.pxw - 28;
+                int midX = (hitWp.minX + hitWp.maxX) / 2;
+                wpX = (midX > 0) ? midX : Mathf.Min(hitWp.maxX, 1);
             }
-        }
+            if (TileMap.pxw > 2 && wpX >= TileMap.pxw)
+            {
+                int midX = (hitWp.minX + hitWp.maxX) / 2;
+                wpX = (midX < TileMap.pxw) ? midX : Mathf.Max(hitWp.minX, TileMap.pxw - 1);
+            }
+            if (TileMap.pxh > 2 && wpY >= TileMap.pxh)
+            {
+                int midY = (hitWp.minY + hitWp.maxY) / 2;
+                wpY = (midY < TileMap.pxh) ? midY : Mathf.Max(hitWp.minY, TileMap.pxh - 1);
+            }
 
-        cx = nextX;
-        cy = nextY;
-
-        // Waypoint transition while flying
-        if (!ischangingMap && isInWaypoint())
-        {
+            cx = wpX;
+            cy = wpY;
+            cvx = 0;
+            cvy = 0;
             InfoDlg.hide();
-            isSendMove = true;
+            Service.gI().charMove("--1:", cx, cy);
+            cxSend = cx;
+            cySend = cy;
+            isSendMove = false;
+            timeSendmove = mSystem.currentTimeMillis();
             Service.gI().requestChangeMap();
             isLockKey = true;
             ischangingMap = true;
@@ -345,5 +368,107 @@ public partial class Char
             GameCanvas.clearKeyPressed();
             return;
         }
+
+        int nextX = postWallNextX;
+        int nextY = postCeilNextY;
+
+        // Safe map ceiling & border clamp when NOT entering a portal (never trigger server isCrossMap death)
+        if (nextY < 24)
+        {
+            nextY = 24;
+            cvy = 0;
+        }
+        int maxSafeY = (TileMap.tileID == 4 && TileMap.pxh > 80) ? (TileMap.pxh - 52) : (TileMap.pxh - 28);
+        if (TileMap.pxh > 64 && nextY > maxSafeY)
+        {
+            nextY = maxSafeY;
+            cvy = 0;
+        }
+        if (TileMap.pxw > 64)
+        {
+            if (nextX < 28) nextX = 28;
+            if (nextX > TileMap.pxw - 28) nextX = TileMap.pxw - 28;
+        }
+
+        cx = nextX;
+        cy = nextY;
+    }
+
+    private Waypoint findFlyWaypointMatch(int rawNextX, int rawNextY, int postWallNextX, int postCeilNextY, int moveVx, int moveVy)
+    {
+        if (TileMap.vGo == null)
+        {
+            return null;
+        }
+        int count = TileMap.vGo.size();
+        for (int i = 0; i < count; i++)
+        {
+            Waypoint wp = (Waypoint)TileMap.vGo.elementAt(i);
+            if (wp != null
+                && postWallNextX >= wp.minX && postWallNextX <= wp.maxX
+                && postCeilNextY >= wp.minY && postCeilNextY <= wp.maxY)
+            {
+                return wp;
+            }
+        }
+        for (int i = 0; i < count; i++)
+        {
+            Waypoint wp = (Waypoint)TileMap.vGo.elementAt(i);
+            if (wp == null) continue;
+
+            bool isTop = (wp.minY == 0);
+            bool isBottom = !isTop && TileMap.pxh > 64 && wp.maxY >= TileMap.pxh - 24
+                && ((wp.maxX - wp.minX) > (wp.maxY - wp.minY) || (wp.minX > 24 && wp.maxX < TileMap.pxw - 24));
+            bool isLeft = !isTop && !isBottom && wp.minX <= 24;
+            bool isRight = !isTop && !isBottom && TileMap.pxw > 64 && wp.maxX >= TileMap.pxw - 24;
+
+            if (isTop)
+            {
+                if (moveVy <= 0
+                    && postWallNextX >= wp.minX - 6 && postWallNextX <= wp.maxX + 6
+                    && postCeilNextY <= wp.maxY + 8)
+                {
+                    return wp;
+                }
+            }
+            else if (isLeft)
+            {
+                if (moveVx < 0
+                    && postWallNextX <= wp.maxX + chw + 1
+                    && rawNextX - chw <= wp.maxX
+                    && postCeilNextY >= wp.minY - 48 && postCeilNextY <= wp.maxY + 12)
+                {
+                    return wp;
+                }
+            }
+            else if (isRight)
+            {
+                if (moveVx > 0
+                    && postWallNextX >= wp.minX - chw - 1
+                    && rawNextX + chw >= wp.minX
+                    && postCeilNextY >= wp.minY - 48 && postCeilNextY <= wp.maxY + 12)
+                {
+                    return wp;
+                }
+            }
+            else if (isBottom)
+            {
+                if (moveVy >= 0
+                    && postWallNextX >= wp.minX && postWallNextX <= wp.maxX
+                    && postCeilNextY >= wp.minY - 8 && rawNextY <= TileMap.pxh)
+                {
+                    return wp;
+                }
+            }
+            else
+            {
+                if (postWallNextX >= wp.minX && postWallNextX <= wp.maxX
+                    && postCeilNextY >= wp.minY - 24 && postCeilNextY <= wp.maxY + 6)
+                {
+                    return wp;
+                }
+            }
+        }
+        return null;
     }
 }

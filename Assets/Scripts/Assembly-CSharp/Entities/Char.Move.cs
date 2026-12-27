@@ -556,10 +556,10 @@ public partial class Char
 		}
 		cx += cvx;
 		cy += cvy;
-		if (cy < 32)
+		if (cy < 0)
 		{
-			cy = 32;
-			cvy = 0;
+			cy = 0;
+			cvy = -1;
 		}
 		cvy++;
 		if (!me && currentMovePoint != null)
@@ -632,7 +632,7 @@ public partial class Char
 			cx = TileMap.tileXofPixel(cx + 24 - chw) + chw;
 			cvx = 0;
 		}
-		if (cvy == 0)
+		if (cvy >= 0)
 		{
 			if (!isAttFly)
 			{
@@ -653,7 +653,11 @@ public partial class Char
 		if (me && !ischangingMap && isInWaypoint())
 		{
 			InfoDlg.hide();
-			isSendMove = true;
+			Service.gI().charMove("--1:", cx, cy);
+			cxSend = cx;
+			cySend = cy;
+			isSendMove = false;
+			timeSendmove = mSystem.currentTimeMillis();
 			Service.gI().requestChangeMap();
 			isLockKey = true;
 			ischangingMap = true;

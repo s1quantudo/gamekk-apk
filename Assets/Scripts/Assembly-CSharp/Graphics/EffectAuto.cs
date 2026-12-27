@@ -54,6 +54,8 @@ public class EffectAuto : Effect2
 
 	private bool isInfinite_loop;
 
+	private float customStartTime = -1f;
+
 	public static void addEffectAuto(short id, int x, int y, sbyte loopCount, short time, int dir)
 	{
 		EffectAuto effectAuto = new EffectAuto();
@@ -88,6 +90,15 @@ public class EffectAuto : Effect2
 
 	public override void paint(mGraphics g)
 	{
+		if (global::CustomVfxRenderer.HasAutoOverride(id))
+		{
+			if (customStartTime < 0f)
+			{
+				customStartTime = UnityEngine.Time.realtimeSinceStartup;
+			}
+			global::CustomVfxRenderer.TryPaintAuto(g, id, x, y, dir, customStartTime);
+			return;
+		}
 		if (img == null || img.img == null || getTemplate().frameRunning == null)
 		{
 			return;
@@ -109,6 +120,26 @@ public class EffectAuto : Effect2
 
 	public override void update()
 	{
+		if (global::CustomVfxRenderer.HasAutoOverride(id))
+		{
+			if (customStartTime < 0f)
+			{
+				customStartTime = UnityEngine.Time.realtimeSinceStartup;
+			}
+			if (endTime != -1 && endTime - mSystem.currentTimeMillis() <= 0)
+			{
+				Effect2.vEffect2.removeElement(this);
+			}
+			else if (endTime == -1 && !isInfinite_loop && loopCount > 0)
+			{
+				float loopMs = global::CustomVfxRenderer.GetAutoLoopMs(id);
+				if (loopMs > 0f && (UnityEngine.Time.realtimeSinceStartup - customStartTime) * 1000f >= loopMs * loopCount)
+				{
+					Effect2.vEffect2.removeElement(this);
+				}
+			}
+			return;
+		}
 		try
 		{
 			arrEffAtutoTemplate[id] = (EffAtutoTemp)dataEffAuto.get(id + string.Empty);

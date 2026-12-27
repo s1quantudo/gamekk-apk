@@ -876,6 +876,15 @@ public partial class Controller
 				Char.getMyChar().cvx = 0;
 				Char.getMyChar().cvy = 0;
 				Char.getMyChar().statusMe = 1;
+				if (Char.getMyChar().isSwordFlying)
+				{
+					Char.getMyChar().isSwordFlying = false;
+					Char.getMyChar().flySwordDirAngle = 0;
+					Char.getMyChar().flySwordSmoothPitch = 0f;
+					Char.getMyChar().flyHoverStartMs = 0L;
+					Char.getMyChar().flyTrailCount = 0;
+					Char.getMyChar().syncFlySwordStateToServer(true);
+				}
 				Service.gI().syncLastMove(Char.getMyChar().cx, Char.getMyChar().cy);
 				break;
 			case -29:

@@ -374,7 +374,32 @@ public static class FlySwordVisuals
         g.drawTextureRotated(tex, bx, by, w, h, angle, flipX, new Color(1f, 1f, 1f, 0.96f));
     }
 
+    private static void ComputeRotatedSwordCenter(Char c, TierConfig cfg, float sw, float bobY, out float sx, out float sy)
+    {
+        float dx = c.cdir * (sw * cfg.OffsetX);
+        float dy = cfg.OffsetY;
+        float pitch = c.flySwordSmoothPitch;
+        if (Mathf.Abs(pitch) > 0.01f)
+        {
+            float rad = pitch * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            sx = c.cx + (dx * cos - dy * sin);
+            sy = c.cy + bobY + (dx * sin + dy * cos);
+        }
+        else
+        {
+            sx = c.cx + dx;
+            sy = c.cy + bobY + dy;
+        }
+    }
+
     public static void PaintUnderFeet(mGraphics g, Char c)
+    {
+        PaintUnderFeet(g, c, Mathf.Round(GetCurrentFlyHoverBob(c)));
+    }
+
+    public static void PaintUnderFeet(mGraphics g, Char c, float hoverBob)
     {
         if (c == null || !c.isSwordFlying) return;
         int tier = c.getEffectiveFlySwordDisplayTier();
@@ -393,20 +418,20 @@ public static class FlySwordVisuals
         float targetPitch = (c.cdir == 1) ? -c.flySwordDirAngle : c.flySwordDirAngle;
         c.flySwordSmoothPitch = Mathf.Lerp(c.flySwordSmoothPitch, targetPitch, Mathf.Clamp01(dt * 14f));
 
-        float hoverBob = (c.cvx == 0 && c.cvy == 0)
-            ? Mathf.Sin(t * 4.8f + (c.charID & 7)) * cfg.BobAmp
-            : Mathf.Sin(t * 7.0f + (c.charID & 7)) * (cfg.BobAmp * 0.35f);
-
         float sw = cfg.FlyWidth;
         float sh = sw * ((float)tex.height / (float)tex.width);
-        float sx = c.cx + c.cdir * (sw * cfg.OffsetX);
-        float sy = c.cy + cfg.OffsetY + hoverBob;
+        ComputeRotatedSwordCenter(c, cfg, sw, hoverBob, out float sx, out float sy);
         bool flipX = (c.cdir != 1);
 
         g.drawTextureRotated(tex, sx, sy, sw, sh, c.flySwordSmoothPitch, flipX, Color.white);
     }
 
     public static void PaintForeground(mGraphics g, Char c)
+    {
+        PaintForeground(g, c, Mathf.Round(GetCurrentFlyHoverBob(c)));
+    }
+
+    public static void PaintForeground(mGraphics g, Char c, float hoverBob)
     {
         if (c == null || !c.isSwordFlying) return;
         int tier = c.getEffectiveFlySwordDisplayTier();
@@ -421,14 +446,9 @@ public static class FlySwordVisuals
         Texture2D tex = PickFrame(tf.Front, cfg.Fps, t, c.charID);
         if (tex == null || tex.width <= 0) return;
 
-        float hoverBob = (c.cvx == 0 && c.cvy == 0)
-            ? Mathf.Sin(t * 4.8f + (c.charID & 7)) * cfg.BobAmp
-            : Mathf.Sin(t * 7.0f + (c.charID & 7)) * (cfg.BobAmp * 0.35f);
-
         float sw = cfg.FlyWidth;
         float sh = sw * ((float)tex.height / (float)tex.width);
-        float sx = c.cx + c.cdir * (sw * cfg.OffsetX);
-        float sy = c.cy + cfg.OffsetY + hoverBob;
+        ComputeRotatedSwordCenter(c, cfg, sw, hoverBob, out float sx, out float sy);
         bool flipX = (c.cdir != 1);
 
         g.drawTextureRotated(tex, sx, sy, sw, sh, c.flySwordSmoothPitch, flipX, Color.white);
