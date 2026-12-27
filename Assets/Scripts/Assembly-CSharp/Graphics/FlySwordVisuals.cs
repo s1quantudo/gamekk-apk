@@ -379,12 +379,13 @@ public static class FlySwordVisuals
             || id == 254;
     }
 
-    private static bool TryGetTitleOrbitAnchor(Char c, out float centerX, out float centerY, out float titleHalfW, out float titleHalfH)
+    private static bool TryGetTitleOrbitAnchor(Char c, out float centerX, out float centerY, out float titleHalfW, out float titleHalfH, out bool hasTitle)
     {
         centerX = 0f;
         centerY = 0f;
         titleHalfW = 0f;
         titleHalfH = 0f;
+        hasTitle = false;
         if (c == null || c.statusMe == 14 || c.isInvisible)
         {
             return false;
@@ -400,6 +401,7 @@ public static class FlySwordVisuals
                 {
                     continue;
                 }
+                hasTitle = true;
                 int anchorY = eff.isHead ? (c.cy - c.heightCharName + 4) : c.cy;
                 float minX, maxX, minY, maxY;
                 if (eff.TryGetVisualBounds(out minX, out maxX, out minY, out maxY))
@@ -424,6 +426,7 @@ public static class FlySwordVisuals
             DataSkillEff titleEff = Char.getPartEff(c.ID_NAME, false);
             if (titleEff != null)
             {
+                hasTitle = true;
                 int anchorY = c.cy - c.getDyHorse();
                 float minX, maxX, minY, maxY;
                 if (titleEff.TryGetVisualBounds(out minX, out maxX, out minY, out maxY))
@@ -441,16 +444,22 @@ public static class FlySwordVisuals
                 return true;
             }
         }
-        return false;
+        // 3. No Danh hiệu: still perform a clean compact 3D upright orbit around upper character/head halo
+        hasTitle = false;
+        centerX = c.cx;
+        centerY = c.cy - c.getDyHorse() - 40f;
+        titleHalfW = 14f;
+        titleHalfH = 8f;
+        return true;
     }
 
     private static void PaintTitleOrbitPass(mGraphics g, Char c, TierConfig cfg, TierFrames tf, bool isFrontPass,
-                                            float centerX, float centerY, float titleHalfW, float titleHalfH)
+                                            float centerX, float centerY, float titleHalfW, float titleHalfH, bool hasTitle)
     {
         float t = Time.realtimeSinceStartup;
         float phase = (c.charID & 7) * 0.85f;
         float theta = t * cfg.OrbitSpeed + phase;
-        float z = Mathf.Sin(theta); // < 0: behind title (back pass), >= 0: in front of title (front pass)
+        float z = Mathf.Sin(theta); // < 0: behind (back pass), >= 0: in front (front pass)
         if (isFrontPass ? (z < 0f) : (z >= 0f))
         {
             return;
@@ -472,9 +481,14 @@ public static class FlySwordVisuals
         float alpha = Mathf.Lerp(cfg.OrbitBackAlpha, 1.0f, depthT);
         float shade = Mathf.Lerp(0.84f, 1.0f, depthT);
 
-        // Orbit diameter strictly encloses the full title width + sword half-width + padding so it never cuts through title
-        float radiusX = Mathf.Max(cfg.OrbitMinRadiusX, titleHalfW + uprightHalfW * cfg.OrbitMaxScale + cfg.OrbitPaddingX);
-        float radiusY = Mathf.Clamp(titleHalfH * 0.55f + cfg.OrbitRadiusY, 6f, 18f);
+        // With title: orbit diameter strictly encloses full title width + sword half-width + padding (never cuts through title)
+        // Without title: compact 3D orbit ring around the character
+        float radiusX = hasTitle
+            ? Mathf.Max(cfg.OrbitMinRadiusX, titleHalfW + uprightHalfW * cfg.OrbitMaxScale + cfg.OrbitPaddingX)
+            : Mathf.Max(26f, titleHalfW + uprightHalfW * cfg.OrbitMaxScale + 4f);
+        float radiusY = hasTitle
+            ? Mathf.Clamp(titleHalfH * 0.55f + cfg.OrbitRadiusY, 6f, 18f)
+            : 8f;
         float bob = Mathf.Sin(t * 3.0f + phase) * cfg.BobAmp;
 
         float sx = centerX + Mathf.Cos(theta) * radiusX;
@@ -484,8 +498,8 @@ public static class FlySwordVisuals
     }
 
     /// <summary>
-    /// Back pass (behind danh hiệu & character) of 3D upright orbit around player's active title.
-    /// Called in Char.paint BEFORE paintBottomDataEff so z &lt; 0 passes strictly behind all danh hiệu.
+    /// Back pass (behind danh hiệu & character) of 3D upright orbit.
+    /// Called in Char.paint BEFORE paintBottomDataEff so z &lt; 0 passes strictly behind all danh hiệu and character.
     /// </summary>
     public static void PaintTitleOrbitBack(mGraphics g, Char c)
     {
@@ -494,7 +508,8 @@ public static class FlySwordVisuals
         if (tier < 0) return;
 
         float centerX, centerY, titleHalfW, titleHalfH;
-        if (!TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
+        bool hasTitle;
+        if (!TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH, out hasTitle))
         {
             return;
         }
@@ -502,12 +517,12 @@ public static class FlySwordVisuals
         TierFrames tf = GetTierFrames(tier);
         if (tf == null) return;
         TierConfig cfg = _configs[tier];
-        PaintTitleOrbitPass(g, c, cfg, tf, false, centerX, centerY, titleHalfW, titleHalfH);
+        PaintTitleOrbitPass(g, c, cfg, tf, false, centerX, centerY, titleHalfW, titleHalfH, hasTitle);
     }
 
     /// <summary>
-    /// Front pass (in front of danh hiệu & character) of 3D upright orbit around player's active title.
-    /// Called in Char.paint AFTER paintTopDataEff so z &gt;= 0 passes strictly in front of all danh hiệu.
+    /// Front pass (in front of danh hiệu & character) of 3D upright orbit.
+    /// Called in Char.paint AFTER paintTopDataEff so z &gt;= 0 passes strictly in front of all danh hiệu and character.
     /// </summary>
     public static void PaintTitleOrbitFront(mGraphics g, Char c)
     {
@@ -516,7 +531,8 @@ public static class FlySwordVisuals
         if (tier < 0) return;
 
         float centerX, centerY, titleHalfW, titleHalfH;
-        if (!TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
+        bool hasTitle;
+        if (!TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH, out hasTitle))
         {
             return;
         }
@@ -524,7 +540,7 @@ public static class FlySwordVisuals
         TierFrames tf = GetTierFrames(tier);
         if (tf == null) return;
         TierConfig cfg = _configs[tier];
-        PaintTitleOrbitPass(g, c, cfg, tf, true, centerX, centerY, titleHalfW, titleHalfH);
+        PaintTitleOrbitPass(g, c, cfg, tf, true, centerX, centerY, titleHalfW, titleHalfH, hasTitle);
     }
 
     public static void PaintOnBack(mGraphics g, Char c)
@@ -534,7 +550,8 @@ public static class FlySwordVisuals
         if (tier < 0) return;
 
         float centerX, centerY, titleHalfW, titleHalfH;
-        if (TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
+        bool hasTitle;
+        if (TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH, out hasTitle))
         {
             // Handled cleanly by PaintTitleOrbitBack (before paintBottomDataEff) and PaintTitleOrbitFront (after paintTopDataEff)
             return;
