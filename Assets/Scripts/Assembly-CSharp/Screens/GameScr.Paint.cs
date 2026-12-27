@@ -256,6 +256,8 @@ public partial class GameScr
 				}
 			}
 			g.translate(-g.getTranslateX(), -g.getTranslateY());
+			global::WorldVipBossVisuals.PaintTopBossHpBar(g);
+			g.translate(-g.getTranslateX(), -g.getTranslateY());
 			g.setClip(0, -200, GameCanvas.w, 200 + GameCanvas.h);
 			if (isPaintInfoMe)
 			{

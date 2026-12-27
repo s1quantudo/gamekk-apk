@@ -65,6 +65,10 @@ public static class WorldVipBossVisuals
         public float WipeStartTime;
         public float WipeEndTime;
 
+        // Top-center Raid Boss HP bar smooth trailing animation
+        public float SmoothHpFrac = -1f;
+        public float LastHpBarTime;
+
         public void ClearAll()
         {
             SpeechLines = null;
@@ -79,9 +83,12 @@ public static class WorldVipBossVisuals
             AbsorbEndTime = 0f;
             WipeMobId = -1;
             WipeEndTime = 0f;
+            SmoothHpFrac = -1f;
+            LastHpBarTime = 0f;
         }
     }
 
+    private static readonly int[] MILESTONE_PCTS = new int[] { 5, 25, 40, 50, 75 };
     private static readonly Dictionary<int, TabState> _tabs = new Dictionary<int, TabState>();
     private static Texture2D _discTex;
     private static Texture2D _ringTex;
@@ -423,6 +430,219 @@ public static class WorldVipBossVisuals
         mFont.tahoma_7b_yellow.drawStringVCenter(g, tag, cx, by, 15, mFont.CENTER);
     }
 
+    private static bool TryGetAliveBoss231(out Mob boss)
+    {
+        boss = null;
+        if (GameScr.vMob == null)
+        {
+            return false;
+        }
+        int n = GameScr.vMob.size();
+        for (int i = 0; i < n; i++)
+        {
+            Mob m = (Mob)GameScr.vMob.elementAt(i);
+            if (m != null && m.templateId == 231 && m.status != 0 && m.status != 1 && m.hp > 0L && m.maxHp > 0L)
+            {
+                boss = m;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void ComputeTopBossBarRect(int visW, out int x, out int y, out int w, out int h)
+    {
+        bool isPort = GameCanvas.isPortraitUI();
+        if (isPort)
+        {
+            int bx, by, bw, bh, mx, my, mw, mh;
+            GameScr.getPortraitHudBarRect(out bx, out by, out bw, out bh, out mx, out my, out mw, out mh);
+            y = my + mh + 3;
+            w = System.Math.Min(248, System.Math.Max(120, visW - 12));
+            x = (visW - w) / 2;
+            h = 28;
+            return;
+        }
+        int topSafeY = (!GameCanvas.isKiemduyet) ? Info.hI : 16;
+        int leftBound = 160;
+        int rightBound = GameScr.getTopTrayToggleX() - 8;
+        int halfW = visW / 2;
+        int symHalf = System.Math.Min(halfW - leftBound, rightBound - halfW);
+        int symW = symHalf * 2;
+        h = 30;
+        if (symW >= 210)
+        {
+            w = System.Math.Min(340, symW);
+            x = (visW - w) / 2;
+            y = topSafeY + 3;
+        }
+        else
+        {
+            w = System.Math.Min(320, System.Math.Max(160, visW - 24));
+            x = (visW - w) / 2;
+            y = topSafeY + 38;
+        }
+    }
+
+    /// <summary>
+    /// Top-center rounded Raid Boss HP bar for Độc Cô Cầu Bại (mobId 231).
+    /// Drawn on GameScr HUD layer (beneath menus/dialogs/popups, above gameplay & minimap).
+    /// Shows boss name + active ultimate status, percentage, smooth trailing HP fill,
+    /// 5 milestone notches (75/50/40/25/5%), and centered detailed HP numbers.
+    /// </summary>
+    public static void PaintTopBossHpBar(mGraphics g)
+    {
+        if (GameCanvas.currentScreen != GameScr.instance || Char.ischangingMap)
+        {
+            return;
+        }
+        TabState st = GetState();
+        SyncMapGuard(st);
+
+        Mob boss;
+        if (!TryGetAliveBoss231(out boss))
+        {
+            st.SmoothHpFrac = -1f;
+            st.LastHpBarTime = 0f;
+            return;
+        }
+
+        int visW = GameCanvas.w;
+        int visH = GameCanvas.h;
+        if (visW <= 0 || visH <= 0)
+        {
+            return;
+        }
+
+        float now = Time.realtimeSinceStartup;
+        int x, y, w, h;
+        ComputeTopBossBarRect(visW, out x, out y, out w, out h);
+
+        g.translate(-g.getTranslateX(), -g.getTranslateY());
+        g.setClip(0, 0, visW, visH);
+
+        long hp = boss.hp;
+        long maxHp = (boss.maxHp > hp) ? boss.maxHp : hp;
+        double hpRatio = (maxHp > 0L) ? ((double)hp / (double)maxHp) : 0.0;
+        float hpFrac = Mathf.Clamp01((float)hpRatio);
+
+        float dt = (st.LastHpBarTime > 0f) ? Mathf.Clamp(now - st.LastHpBarTime, 0f, 0.2f) : 0.016f;
+        st.LastHpBarTime = now;
+        if (st.SmoothHpFrac < 0f || hpFrac > st.SmoothHpFrac)
+        {
+            st.SmoothHpFrac = hpFrac;
+        }
+        else
+        {
+            st.SmoothHpFrac = Mathf.MoveTowards(st.SmoothHpFrac, hpFrac, dt * 0.22f);
+        }
+
+        bool absorbActive = st.AbsorbActive && now < st.AbsorbEndTime;
+        bool wipeActive = st.WipeEndTime > 0f && now < st.WipeEndTime;
+        float pulse = 0.5f + 0.5f * Mathf.Sin(now * 10f);
+
+        int bgCol = wipeActive ? 0x2A060B : (absorbActive ? 0x062016 : 0x16070A);
+        int borderCol = wipeActive
+            ? ((pulse > 0.5f) ? 0xFF4757 : 0xCC1E2E)
+            : (absorbActive ? ((pulse > 0.5f) ? 0x52FFA8 : 0x2BD17F) : 0xD99B32);
+        int fillCol = absorbActive ? 0x1EC977 : ((hpFrac <= 0.25f) ? 0xE82A1E : 0xC91C28);
+        int sheenCol = absorbActive ? 0x8AFFC6 : 0xFF6B74;
+
+        // Outer rounded container with drop shadow + glass highlight
+        g.fillRoundRectAlpha(x + 1, y + 2, w, h, 12, 0x000000, 0.55f);
+        g.fillRoundRectAlpha(x, y, w, h, 12, bgCol, 0.90f);
+        g.setColor(0xFFFFFF, 0.12f);
+        g.fillRect(x + 8, y + 1, w - 16, 1);
+        g.setColor(borderCol);
+        g.drawRoundRect(x, y, w, h, 12, 12);
+
+        // Header row: Left = boss name (+ active status), Right = exact % HP
+        double pctVal = hpRatio * 100.0;
+        if (hp > 0L && pctVal < 0.01)
+        {
+            pctVal = 0.01;
+        }
+        string pctText = pctVal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        int pctW = mFont.tahoma_7b_white.getWidth(pctText);
+        int maxTitleW = System.Math.Max(40, w - 18 - pctW);
+
+        string bossTitle = "ĐỘC CÔ CẦU BẠI";
+        if (wipeActive)
+        {
+            string remStr = Mathf.Max(0f, st.WipeEndTime - now).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s";
+            string fullTitle = "ĐỘC CÔ CẦU BẠI • DIỆT THẾ " + remStr;
+            bossTitle = (mFont.tahoma_7b_yellow.getWidth(fullTitle) <= maxTitleW)
+                ? fullTitle
+                : ("ĐỘC CÔ • DIỆT THẾ " + remStr);
+        }
+        else if (absorbActive)
+        {
+            string remStr = Mathf.CeilToInt(st.AbsorbEndTime - now) + "s";
+            string fullTitle = "ĐỘC CÔ CẦU BẠI • HẤP THỤ " + remStr;
+            bossTitle = (mFont.tahoma_7b_yellow.getWidth(fullTitle) <= maxTitleW)
+                ? fullTitle
+                : ("ĐỘC CÔ • HẤP THỤ " + remStr);
+        }
+
+        mFont.tahoma_7b_yellow.drawStringVCenter(g, bossTitle, x + 7, y + 1, 12, mFont.LEFT);
+        mFont pctFont = wipeActive ? mFont.tahoma_7b_red : (absorbActive ? mFont.tahoma_7b_green : mFont.tahoma_7b_white);
+        pctFont.drawStringVCenter(g, pctText, x + w - 7, y + 1, 12, mFont.RIGHT);
+
+        // Inner rounded HP bar
+        int barX = x + 6;
+        int barY = y + 13;
+        int barW = w - 12;
+        int barH = h - 17;
+
+        g.fillRoundRectAlpha(barX, barY, barW, barH, 8, 0x0A0305, 0.96f);
+
+        int fillW = (hp > 0L) ? System.Math.Max(2, Mathf.RoundToInt(barW * hpFrac)) : 0;
+        int trailW = Mathf.RoundToInt(barW * st.SmoothHpFrac);
+        if (trailW > fillW)
+        {
+            g.fillRoundRectAlpha(barX, barY, trailW, barH, System.Math.Min(8, trailW), 0xFFE08A, 0.85f);
+        }
+        if (fillW > 0)
+        {
+            g.fillRoundRectAlpha(barX, barY, fillW, barH, System.Math.Min(8, fillW), fillCol, 1f);
+            if (fillW >= 6)
+            {
+                g.fillRoundRectAlpha(barX + 1, barY + 1, fillW - 2, System.Math.Max(2, barH / 3), 4, sheenCol, 0.35f);
+            }
+        }
+
+        // 5 milestone ticks: 75/50/25/5% wipe (gold) + 40% absorb (emerald)
+        for (int i = 0; i < MILESTONE_PCTS.Length; i++)
+        {
+            int mp = MILESTONE_PCTS[i];
+            int tx = barX + Mathf.RoundToInt(barW * (mp / 100f));
+            if (tx <= barX + 2 || tx >= barX + barW - 2)
+            {
+                continue;
+            }
+            bool passed = (hpRatio * 100.0) <= mp;
+            if (mp == 40)
+            {
+                g.setColor(0x42F59B, passed ? 0.28f : 0.92f);
+            }
+            else
+            {
+                g.setColor(0xFFD56B, passed ? 0.25f : 0.80f);
+            }
+            g.fillRect(tx, barY + 1, 1, barH - 2);
+        }
+
+        g.setColor(0x000000, 0.65f);
+        g.drawRoundRect(barX, barY, barW, barH, 8, 8);
+
+        // Detailed HP numbers centered inside the HP bar
+        string fullHpText = NinjaUtil.numberToString(hp.ToString()) + " / " + NinjaUtil.numberToString(maxHp.ToString());
+        string hpLabel = (mFont.tahoma_7_white.getWidth(fullHpText) <= barW - 8)
+            ? fullHpText
+            : (FormatCompactNumber(hp) + " / " + FormatCompactNumber(maxHp));
+        mFont.tahoma_7_white.drawStringVCenter(g, hpLabel, barX + barW / 2, barY, barH, mFont.CENTER, mFont.tahoma_7_grey);
+    }
+
     /// <summary>
     /// TOP-MOST PRIORITY screen overlay rendered at the very end of GameCanvas.paint(mGraphics g),
     /// strictly ABOVE all screens, HUD, popups, dialogs, menus, and chats.
@@ -475,6 +695,13 @@ public static class WorldVipBossVisuals
 
         bool isPort = GameCanvas.isPortraitUI();
         int nextY = isPort ? 34 : 22;
+        Mob aliveBoss;
+        if (TryGetAliveBoss231(out aliveBoss))
+        {
+            int bx, by, bw, bh;
+            ComputeTopBossBarRect(visW, out bx, out by, out bw, out bh);
+            nextY = System.Math.Max(nextY, by + bh + 4);
+        }
 
         // 3. TOP-MOST PRIORITY BOSS SPEECH BANNER (5s per sentence)
         if (st.SpeechLines != null && st.SpeechLines.Length > 0)
@@ -525,7 +752,10 @@ public static class WorldVipBossVisuals
                 g.setColor(borderCol);
                 g.drawRoundRect(boxX, boxY, maxBoxW, boxH, 10, 10);
 
-                string header = "★ " + (st.SpeechBossName ?? "ĐỘC CÔ CẦU BẠI").ToUpper() + " (" + (idx + 1) + "/" + st.SpeechLines.Length + ") ★";
+                string bossNameUpper = (st.SpeechBossName ?? "ĐỘC CÔ CẦU BẠI").ToUpper();
+                string header = (st.SpeechLines.Length > 1)
+                    ? ("★ " + bossNameUpper + " (" + (idx + 1) + "/" + st.SpeechLines.Length + ") ★")
+                    : ("★ " + bossNameUpper + " ★");
                 mFont.tahoma_7b_yellow.drawString(g, header, visW / 2, boxY + 3, mFont.CENTER);
 
                 int textY = boxY + headerH + 2;
