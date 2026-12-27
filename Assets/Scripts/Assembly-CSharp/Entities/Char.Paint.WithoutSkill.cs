@@ -107,6 +107,10 @@ public partial class Char
 	{
 		if (ID_HORSE > -1)
 		{
+			if (global::CustomVfxRenderer.HasMountPartOverride(ID_HORSE))
+			{
+				return global::CustomVfxRenderer.GetMountDyHorse(ID_HORSE);
+			}
 			DataSkillEff partEff = getPartEff(ID_HORSE, true);
 			if (partEff != null && partEff.isLoadData)
 			{

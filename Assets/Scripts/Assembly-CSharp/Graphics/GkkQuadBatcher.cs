@@ -33,8 +33,10 @@ public static class GkkQuadBatcher
     private static bool _initAttempted;
     private static bool _supported;
     private static Shader _uiShader;
+    private static Shader _addShader;
     private static Material _whiteMat;
     private static readonly Dictionary<int, MatEntry> _texMats = new Dictionary<int, MatEntry>(128);
+    private static readonly Dictionary<int, MatEntry> _texAddMats = new Dictionary<int, MatEntry>(64);
     private static readonly List<int> _evictKeys = new List<int>(64);
 
     // Frame viewport state
@@ -80,6 +82,7 @@ public static class GkkQuadBatcher
     private static CharacterInfo[] _glyphBuf = new CharacterInfo[256];
 
     public static bool IsActive => _frameActive && _supported;
+    public static bool SupportsAdditive => EnsureInitialized() && _addShader != null;
 
     private static bool EnsureInitialized()
     {
@@ -97,6 +100,16 @@ public static class GkkQuadBatcher
             return false;
         }
 
+        _addShader = Resources.Load<Shader>("Shaders/GkkVfxAdditive");
+        if (_addShader == null)
+        {
+            _addShader = Shader.Find("GameKK/VfxAdditive");
+        }
+        if (_addShader == null)
+        {
+            _addShader = Shader.Find("Legacy Shaders/Particles/Additive");
+        }
+
         _whiteMat = CreateSpriteMaterial(Texture2D.whiteTexture);
         _supported = (_whiteMat != null);
 
@@ -106,6 +119,20 @@ public static class GkkQuadBatcher
             _fontCallbackHooked = true;
         }
         return _supported;
+    }
+
+    private static Material CreateAdditiveMaterial(Texture tex)
+    {
+        Shader sh = _addShader != null ? _addShader : _uiShader;
+        if (sh == null || tex == null) return null;
+        Material m = new Material(sh);
+        m.hideFlags = HideFlags.HideAndDontSave;
+        m.mainTexture = tex;
+        if (m.HasProperty("_Color"))
+        {
+            m.SetColor("_Color", Color.white);
+        }
+        return m;
     }
 
     private static Material CreateSpriteMaterial(Texture tex)
@@ -134,16 +161,17 @@ public static class GkkQuadBatcher
         return m;
     }
 
-    private static Material GetMaterialForTexture(Texture tex)
+    private static Material GetMaterialForTexture(Texture tex, bool additive = false)
     {
         if (tex == null) return null;
-        if (ReferenceEquals(tex, Texture2D.whiteTexture))
+        if (!additive && ReferenceEquals(tex, Texture2D.whiteTexture))
         {
             return _whiteMat;
         }
 
+        Dictionary<int, MatEntry> cache = additive ? _texAddMats : _texMats;
         int id = tex.GetInstanceID();
-        if (_texMats.TryGetValue(id, out MatEntry entry))
+        if (cache.TryGetValue(id, out MatEntry entry))
         {
             if (entry.Mat != null && ReferenceEquals(entry.Tex, tex))
             {
@@ -153,28 +181,28 @@ public static class GkkQuadBatcher
             {
                 UnityEngine.Object.Destroy(entry.Mat);
             }
-            _texMats.Remove(id);
+            cache.Remove(id);
         }
 
-        if (_texMats.Count >= MAX_MAT_CACHE)
+        if (cache.Count >= MAX_MAT_CACHE)
         {
-            PruneMaterialCache();
+            PruneMaterialCache(cache);
         }
 
-        Material mat = CreateSpriteMaterial(tex);
+        Material mat = additive ? CreateAdditiveMaterial(tex) : CreateSpriteMaterial(tex);
         if (mat != null)
         {
-            _texMats[id] = new MatEntry { Tex = tex, Mat = mat };
+            cache[id] = new MatEntry { Tex = tex, Mat = mat };
         }
         return mat;
     }
 
-    private static void PruneMaterialCache()
+    private static void PruneMaterialCache(Dictionary<int, MatEntry> cache)
     {
         // Flush trước khi dọn Material để không xóa Material đang nằm trong batch
         Flush();
         _evictKeys.Clear();
-        foreach (var kv in _texMats)
+        foreach (var kv in cache)
         {
             if (kv.Value.Tex == null || kv.Value.Mat == null)
             {
@@ -184,23 +212,23 @@ public static class GkkQuadBatcher
         for (int i = 0; i < _evictKeys.Count; i++)
         {
             int k = _evictKeys[i];
-            if (_texMats.TryGetValue(k, out MatEntry e) && e.Mat != null)
+            if (cache.TryGetValue(k, out MatEntry e) && e.Mat != null)
             {
                 UnityEngine.Object.Destroy(e.Mat);
             }
-            _texMats.Remove(k);
+            cache.Remove(k);
         }
 
-        if (_texMats.Count >= MAX_MAT_CACHE)
+        if (cache.Count >= MAX_MAT_CACHE)
         {
-            foreach (var kv in _texMats)
+            foreach (var kv in cache)
             {
                 if (kv.Value.Mat != null)
                 {
                     UnityEngine.Object.Destroy(kv.Value.Mat);
                 }
             }
-            _texMats.Clear();
+            cache.Clear();
         }
     }
 
@@ -275,6 +303,14 @@ public static class GkkQuadBatcher
             }
         }
         _texMats.Clear();
+        foreach (var kv in _texAddMats)
+        {
+            if (kv.Value.Mat != null)
+            {
+                UnityEngine.Object.Destroy(kv.Value.Mat);
+            }
+        }
+        _texAddMats.Clear();
         _initAttempted = false;
         _supported = false;
     }
@@ -459,7 +495,8 @@ public static class GkkQuadBatcher
         float x0, float y0, float x1, float y1,
         float x2, float y2, float x3, float y3,
         float uLeft, float vBottom, float uRight, float vTop,
-        Color color)
+        Color color,
+        bool additive = false)
     {
         if (!_frameActive || !_supported || tex == null) return;
         Color32 c32 = color;
@@ -476,7 +513,7 @@ public static class GkkQuadBatcher
             y0 += _vpY; y1 += _vpY; y2 += _vpY; y3 += _vpY;
         }
 
-        Material mat = GetMaterialForTexture(tex);
+        Material mat = GetMaterialForTexture(tex, additive);
         if (mat == null) return;
 
         if (_count > 0 && !ReferenceEquals(_currentMat, mat))
@@ -514,12 +551,13 @@ public static class GkkQuadBatcher
         Texture tex,
         float x, float y, float w, float h,
         float uLeft, float vBottom, float uRight, float vTop,
-        Color color)
+        Color color,
+        bool additive = false)
     {
         if (!_frameActive || !_supported || tex == null || w <= 0f || h <= 0f) return;
         Color32 c32 = color;
         if (c32.a == 0) return;
-        Material mat = GetMaterialForTexture(tex);
+        Material mat = GetMaterialForTexture(tex, additive);
         if (mat == null) return;
         PushRawQuad(mat, x, y, x + w, y + h, uLeft, vTop, uRight, vTop, uRight, vBottom, uLeft, vBottom, c32);
     }
@@ -528,12 +566,45 @@ public static class GkkQuadBatcher
         Texture tex,
         float x, float y, float w, float h,
         float uLeft, float vBottom, float uRight, float vTop,
-        Color32 c32)
+        Color32 c32,
+        bool additive = false)
     {
         if (!_frameActive || !_supported || tex == null || w <= 0f || h <= 0f || c32.a == 0) return;
-        Material mat = GetMaterialForTexture(tex);
+        Material mat = GetMaterialForTexture(tex, additive);
         if (mat == null) return;
         PushRawQuad(mat, x, y, x + w, y + h, uLeft, vTop, uRight, vTop, uRight, vBottom, uLeft, vBottom, c32);
+    }
+
+    public static void PushRotatedRectUV(
+        Texture tex,
+        float centerX, float centerY, float w, float h, float angleDeg,
+        float uLeft, float vBottom, float uRight, float vTop,
+        Color color,
+        bool additive = false)
+    {
+        if (!_frameActive || !_supported || tex == null || w <= 0f || h <= 0f) return;
+        float hw = w * 0.5f;
+        float hh = h * 0.5f;
+        if (Mathf.Abs(angleDeg) < 0.05f)
+        {
+            PushRectUV(tex, centerX - hw, centerY - hh, w, h, uLeft, vBottom, uRight, vTop, color, additive);
+            return;
+        }
+        float rad = angleDeg * Mathf.Deg2Rad;
+        float cos = Mathf.Cos(rad);
+        float sin = Mathf.Sin(rad);
+        float hxCos = hw * cos, hxSin = hw * sin;
+        float hyCos = hh * cos, hySin = hh * sin;
+        // TL (-hw,-hh), TR (+hw,-hh), BR (+hw,+hh), BL (-hw,+hh)
+        float x0 = centerX - hxCos + hySin;
+        float y0 = centerY - hxSin - hyCos;
+        float x1 = centerX + hxCos + hySin;
+        float y1 = centerY + hxSin - hyCos;
+        float x2 = centerX + hxCos - hySin;
+        float y2 = centerY + hxSin + hyCos;
+        float x3 = centerX - hxCos - hySin;
+        float y3 = centerY - hxSin + hyCos;
+        PushOrientedQuad(tex, x0, y0, x1, y1, x2, y2, x3, y3, uLeft, vBottom, uRight, vTop, color, additive);
     }
 
     private static void PushClipped4UV(

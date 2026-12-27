@@ -149,8 +149,8 @@ public static class GkkAssetPackManager
         };
         LiveMeta["vfx"] = new PackMeta
         {
-            File = VFX_PACK_FILE, Zoom = 0, Size = 8780008L,
-            Sha256 = "dfdaaaf63cf032582fe7878792512ef00a9b5dd8a63d752ce31f970e08bd9aea",
+            File = VFX_PACK_FILE, Zoom = 0, Size = 17231774L,
+            Sha256 = "d8b24228fb4c28ec91af08d4bcc3c9f9d8219efe59e4b02ffd801613e513a632",
             Url = RELEASE_BASE + VFX_PACK_FILE
         };
     }

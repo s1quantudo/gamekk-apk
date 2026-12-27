@@ -4,27 +4,33 @@ using System.Text;
 using UnityEngine;
 
 /// <summary>
-/// Unified, data-driven Custom VFX player for GameKK (Android APK / PC / iOS).
-/// Reads multi-page atlases (HD 1.00x + SD 0.50x) or loose PNG frame sequences directly from custom-vfx.gkkpak
-/// (AssetsData/custom_vfx/). Zero APK rebuilds required to add or tune future VFX:
-///   - custom_vfx/eff_<id>/vfx.json  : Overrides DataSkillEff (addEffect / cmd 125) — thần thú, lồng đèn, hào quang, danh hiệu...
+/// Unified, data-driven Custom VFX & Mount renderer for GameKK (Android APK / PC X6 / iOS).
+/// Reads directly from custom-vfx.gkkpak (AssetsData/custom_vfx/):
+///   - custom_vfx/eff_<id>/vfx.json  : Overrides DataSkillEff (addEffect / cmd 125)
 ///   - custom_vfx/part_<id>/vfx.json : Overrides Char PartEff (ID_NAME, ID_RANK, ID_SUSAN, ID_PP, ID_MAT_NA, ID_HORSE...)
-///   - custom_vfx/auto_<id>/vfx.json : Overrides EffectAuto (cmd 122) — hiệu ứng bản đồ / sự kiện.
+///   - custom_vfx/auto_<id>/vfx.json : Overrides EffectAuto (cmd 122)
+///
+/// Supports BOTH:
+///   1. v1 multi-page trimmed atlases (hd/sd/topHd/topSd) & loose PNG sequences (looseBottom/looseTop)
+///   2. v2 multi-layer architecture usable across mounts, pets, wings, titles, skills & map effects:
+///      - mountPart (state-aware idle/run/jump/fall grid sheets + saddle rider offsets)
+///      - layers[] (multi-layer grid/sheet overlays with Additive or Alpha blend + idle/run scale lerp)
+///      - particles[] (world-space or local-space 2D sprite-atlas particle emitters with rotation & fade)
 ///
 /// Memory & Performance guarantees:
-///   - Lazy-loads atlas pages only when an entity with that VFX renders on screen.
-///   - Decodes PNG straight into GPU-only RGBA32 textures (mipChain=false, markNonReadable=true -> 4 B/px, 0 CPU copy).
-///   - Shared static texture pool across all characters AND all PC X6 tabs.
-///   - Automatically destroys unused GPU textures after 60 seconds of inactivity (returns to 0 MB VRAM).
-///   - Exact wall-clock frame timing (Time.realtimeSinceStartup) independent of 30/60/90/120 FPS & FixedUpdate ticks.
-///   - 1 batched GPU draw call per active layer via GkkQuadBatcher.
+///   - Lazy-loads textures only when rendered; GPU-only RGBA32 (mipChain=false, markNonReadable=true).
+///   - Shared static texture pool across all characters AND all PC X6 tabs; per-tab/entity particle isolation.
+///   - Automatically evicts idle GPU textures after 60s and idle particle runtimes after 5s.
+///   - Exact wall-clock timing (Time.realtimeSinceStartup), batched via GkkQuadBatcher (Alpha + Additive).
 /// </summary>
 public static class CustomVfxRenderer
 {
     private const string VFX_ROOT_PREFIX = "custom_vfx/";
     private const float IDLE_EVICT_SECONDS = 60f;
+    private const float ENTITY_IDLE_EVICT_SECONDS = 5f;
     private const float EVICT_CHECK_INTERVAL = 5f;
     private const int HD_MIN_RAM_MB = 3500;
+    private const float TELEPORT_RESET_DIST_SQ = 180f * 180f;
 
     [Serializable]
     private sealed class VfxFrameDto
@@ -49,12 +55,112 @@ public static class CustomVfxRenderer
     }
 
     [Serializable]
+    private sealed class VfxSheetAnimDto
+    {
+        public string sheet;
+        public int cols = 1;
+        public int rows = 1;
+        public int cellWidth;
+        public int cellHeight;
+        public int frameCount;
+        public float fps = 12f;
+        public string blend = "alpha";
+    }
+
+    [Serializable]
+    private sealed class VfxMountPartDto
+    {
+        public string pivot = "bottom_center";
+        public float scale = 0.34f;
+        public float anchorX = -1f;
+        public float anchorY = -1f;
+        public float offsetX;
+        public float offsetY;
+        public int riderOffsetX;
+        public int riderOffsetY = 32;
+        public int riderOffsetXRun;
+        public int riderOffsetYRun = 34;
+        public int riderCfIdle;
+        public int riderCfRun;
+        public string bodyLayer = "bottom"; // "bottom" (behind rider) or "top" (in front of rider)
+        public VfxSheetAnimDto idle;
+        public VfxSheetAnimDto run;
+        public VfxSheetAnimDto jump;
+        public VfxSheetAnimDto fall;
+    }
+
+    [Serializable]
+    private sealed class VfxLayerDto
+    {
+        public string name;
+        public string layer = "bottom"; // "bottom" or "top"
+        public string blend = "alpha";  // "additive" or "alpha"
+        public string sheet;
+        public string fallbackAlphaSheet;
+        public int cols = 1;
+        public int rows = 1;
+        public int cellWidth;
+        public int cellHeight;
+        public int frameCount;
+        public float fps = 18f;
+        public float scale = 0.34f;
+        public float scaleIdle = 1f;
+        public float scaleRun = 1f;
+        public float offsetX;
+        public float offsetY;
+        public float offsetXRun;
+        public float offsetYRun;
+        public bool hasRunOffset;
+        public bool flipWithMount = true;
+        public float alpha = 1f;
+    }
+
+    [Serializable]
+    private sealed class VfxRange2Dto
+    {
+        public float[] x;
+        public float[] y;
+    }
+
+    [Serializable]
+    private sealed class VfxParticleDto
+    {
+        public string name;
+        public string layer = "top";      // "bottom" or "top"
+        public string blend = "additive"; // "additive" or "alpha"
+        public string atlas;
+        public string fallbackAlphaAtlas;
+        public int cols = 1;
+        public int rows = 1;
+        public int cellSize = 256;
+        public int[] spriteIndices;
+        public float baseSize = 28f;
+        public float spawnOffsetX;
+        public float spawnOffsetY = -24f;
+        public float spawnSpreadX = 28f;
+        public float spawnSpreadY = 18f;
+        public float emissionRateIdle = 8f;
+        public float emissionRateRun = 24f;
+        public float[] lifetime;
+        public VfxRange2Dto velocityIdle;
+        public VfxRange2Dto velocityRun;
+        public float[] rotationSpeed;
+        public float[] sizeOverLife;
+        public float[] alphaFade;
+        public bool worldSpace = true;
+        public bool flipVelocityWithDir = true;
+        public int maxParticles = 64;
+    }
+
+    [Serializable]
     private sealed class VfxManifestDto
     {
         public int version = 1;
         public int id;
+        public string name;
         public string kind = "eff";
         public string layer = "bottom";       // "bottom", "top", or "both"
+        public string blend = "alpha";        // "alpha" or "additive" (for v1 primary/loose)
         public string anchorMode = "feet";    // "feet", "head", "overhead", "mount"
         public int canvasW;
         public int canvasH;
@@ -73,17 +179,20 @@ public static class CustomVfxRenderer
         public float bobAmp;
         public float bobFreq;
 
-        // Primary layer atlas tiers (used for "bottom" or "top", and bottom pass of "both")
+        // v1 primary/foreground atlas tiers
         public VfxTierDto hd;
         public VfxTierDto sd;
-
-        // Optional foreground layer atlas tiers (used for top pass when layer == "both")
         public VfxTierDto topHd;
         public VfxTierDto topSd;
 
-        // Optional simple loose-frame lists (PNG keys relative to folder, e.g. ["f_0", "f_1"])
+        // v1 simple loose-frame lists
         public string[] looseBottom;
         public string[] looseTop;
+
+        // v2 state-aware mount body + multi-layer sheets + 2D sprite particle emitters
+        public VfxMountPartDto mountPart;
+        public VfxLayerDto[] layers;
+        public VfxParticleDto[] particles;
     }
 
     private enum LayerMode
@@ -108,21 +217,147 @@ public static class CustomVfxRenderer
         public bool IsHd;
     }
 
+    private sealed class LoadedSheetAnim
+    {
+        public VfxSheetAnimDto Dto;
+        public Texture2D Tex;
+        public int Cols;
+        public int Rows;
+        public int CellW;
+        public int CellH;
+        public int FrameCount;
+        public float Fps;
+        public bool Additive;
+    }
+
+    private sealed class LoadedOverlayLayer
+    {
+        public VfxLayerDto Dto;
+        public Texture2D Tex;
+        public bool IsTop;
+        public bool Additive;
+        public int Cols;
+        public int Rows;
+        public int CellW;
+        public int CellH;
+        public int FrameCount;
+        public float Fps;
+        public float BaseScale;
+        public float ScaleIdle;
+        public float ScaleRun;
+        public float Alpha;
+    }
+
+    private sealed class LoadedParticleDef
+    {
+        public VfxParticleDto Dto;
+        public Texture2D Tex;
+        public bool IsTop;
+        public bool Additive;
+        public int Cols;
+        public int Rows;
+        public int[] SpriteIndices;
+        public float BaseSize;
+        public float LifeMin;
+        public float LifeMax;
+        public float VelIdleXMin, VelIdleXMax, VelIdleYMin, VelIdleYMax;
+        public float VelRunXMin, VelRunXMax, VelRunYMin, VelRunYMax;
+        public float RotMin, RotMax;
+        public float SizeStart, SizeEnd;
+        public float AlphaStart, AlphaEnd;
+        public int MaxParticles;
+    }
+
+    private struct LiveParticle
+    {
+        public bool Active;
+        public float X;
+        public float Y;
+        public float Vx;
+        public float Vy;
+        public float Age;
+        public float Lifetime;
+        public float Angle;
+        public float AngularVel;
+        public int SpriteIdx;
+        public bool FlipX;
+    }
+
+    private sealed class EmitterRuntime
+    {
+        public LiveParticle[] Pool;
+        public float EmitAccumulator;
+        public int Cursor;
+    }
+
+    private sealed class EntityVfxRuntime
+    {
+        public float LastTickTime;
+        public float LastSeenTime;
+        public float LastAnchorX;
+        public float LastAnchorY;
+        public bool HasAnchor;
+        public float RunBlend;
+        public uint RngState;
+        public EmitterRuntime[] Emitters;
+    }
+
+    private struct EntityRuntimeKey : IEquatable<EntityRuntimeKey>
+    {
+        public int TabId;
+        public int EntityId;
+        public string FolderPrefix;
+
+        public bool Equals(EntityRuntimeKey other)
+        {
+            return TabId == other.TabId
+                && EntityId == other.EntityId
+                && string.Equals(FolderPrefix, other.FolderPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public override bool Equals(object obj)
+        {
+            return obj is EntityRuntimeKey other && Equals(other);
+        }
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                int h = TabId * 397 ^ EntityId;
+                h = (h * 397) ^ (FolderPrefix != null ? StringComparer.OrdinalIgnoreCase.GetHashCode(FolderPrefix) : 0);
+                return h;
+            }
+        }
+    }
+
     private sealed class VfxAsset
     {
-        public string FolderPrefix; // e.g. "custom_vfx/eff_32/"
+        public string FolderPrefix;
         public VfxManifestDto Manifest;
         public LayerMode Layer;
         public AnchorMode Anchor;
+        public bool PrimaryAdditive;
         public float EffectiveFrameMs;
         public float LoopMs;
         public int FrameCount;
         public Color Tint;
 
+        // v1
         public LoadedAtlasGroup PrimaryAtlas;
         public LoadedAtlasGroup TopAtlas;
         public Texture2D[] LooseBottomTex;
         public Texture2D[] LooseTopTex;
+
+        // v2
+        public bool HasMountPart;
+        public bool MountBodyOnTop;
+        public LoadedSheetAnim MountIdle;
+        public LoadedSheetAnim MountRun;
+        public LoadedSheetAnim MountJump;
+        public LoadedSheetAnim MountFall;
+        public LoadedOverlayLayer[] OverlayLayers;
+        public LoadedParticleDef[] ParticleDefs;
 
         public bool TexturesLoaded;
         public bool LoadedAsHd;
@@ -138,6 +373,41 @@ public static class CustomVfxRenderer
             LooseBottomTex = null;
             DestroyArray(LooseTopTex);
             LooseTopTex = null;
+
+            DestroySheet(ref MountIdle);
+            DestroySheet(ref MountRun);
+            DestroySheet(ref MountJump);
+            DestroySheet(ref MountFall);
+
+            if (OverlayLayers != null)
+            {
+                for (int i = 0; i < OverlayLayers.Length; i++)
+                {
+                    if (OverlayLayers[i] != null && OverlayLayers[i].Tex != null)
+                    {
+                        UnityEngine.Object.Destroy(OverlayLayers[i].Tex);
+                        OverlayLayers[i].Tex = null;
+                    }
+                }
+                OverlayLayers = null;
+            }
+
+            if (ParticleDefs != null)
+            {
+                // Avoid double-destroying shared particle atlas textures
+                HashSet<Texture2D> destroyed = new HashSet<Texture2D>();
+                for (int i = 0; i < ParticleDefs.Length; i++)
+                {
+                    Texture2D pt = ParticleDefs[i] != null ? ParticleDefs[i].Tex : null;
+                    if (pt != null && destroyed.Add(pt))
+                    {
+                        UnityEngine.Object.Destroy(pt);
+                    }
+                    if (ParticleDefs[i] != null) ParticleDefs[i].Tex = null;
+                }
+                ParticleDefs = null;
+            }
+
             TexturesLoaded = false;
         }
     }
@@ -147,6 +417,8 @@ public static class CustomVfxRenderer
     private static readonly Dictionary<int, string> _partFolders = new Dictionary<int, string>();
     private static readonly Dictionary<int, string> _autoFolders = new Dictionary<int, string>();
     private static readonly Dictionary<string, VfxAsset> _assets = new Dictionary<string, VfxAsset>(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<EntityRuntimeKey, EntityVfxRuntime> _entityRuntimes = new Dictionary<EntityRuntimeKey, EntityVfxRuntime>(64);
+    private static readonly List<EntityRuntimeKey> _evictRuntimes = new List<EntityRuntimeKey>(32);
     private static float _nextEvictCheckTime;
 
     public static void ClearCache()
@@ -156,6 +428,7 @@ public static class CustomVfxRenderer
             kv.Value?.ReleaseTextures();
         }
         _assets.Clear();
+        _entityRuntimes.Clear();
         _effFolders.Clear();
         _partFolders.Clear();
         _autoFolders.Clear();
@@ -180,9 +453,8 @@ public static class CustomVfxRenderer
             if (!k.EndsWith("/vfx.json", StringComparison.OrdinalIgnoreCase)) continue;
             if (k.Length <= VFX_ROOT_PREFIX.Length + 9) continue;
 
-            // Extract subfolder name between "custom_vfx/" and "/vfx.json"
             string folder = k.Substring(VFX_ROOT_PREFIX.Length, k.Length - VFX_ROOT_PREFIX.Length - 9);
-            if (folder.IndexOf('/') >= 0) continue; // Only direct child folders: eff_<id>, part_<id>, auto_<id>
+            if (folder.IndexOf('/') >= 0) continue;
 
             string fullPrefix = VFX_ROOT_PREFIX + folder + "/";
             if (TryParsePrefixedId(folder, "eff_", out int effId))
@@ -207,6 +479,26 @@ public static class CustomVfxRenderer
         return int.TryParse(name.Substring(prefix.Length), out id) && id >= 0;
     }
 
+    private static string NormalizeAssetKey(string folderPrefix, string relativePath)
+    {
+        if (string.IsNullOrEmpty(relativePath)) return null;
+        string p = relativePath.Replace('\\', '/').TrimStart('/');
+        if (p.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
+        {
+            p = p.Substring(0, p.Length - 4);
+        }
+        else if (p.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
+        {
+            p = p.Substring(0, p.Length - 5);
+        }
+        return folderPrefix + p;
+    }
+
+    private static bool IsAdditiveBlend(string blend)
+    {
+        return !string.IsNullOrEmpty(blend) && string.Equals(blend, "additive", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool HasEffectOverride(int effectId)
     {
         EnsureIndexBuilt();
@@ -219,13 +511,47 @@ public static class CustomVfxRenderer
         return _partFolders.ContainsKey(partId);
     }
 
+    public static bool HasMountPartOverride(int partId)
+    {
+        EnsureIndexBuilt();
+        if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
+        VfxAsset asset = GetOrParseManifest(prefix);
+        return asset != null && asset.HasMountPart;
+    }
+
+    public static int GetMountDyHorse(int partId)
+    {
+        EnsureIndexBuilt();
+        if (!_partFolders.TryGetValue(partId, out string prefix)) return 0;
+        VfxAsset asset = GetOrParseManifest(prefix);
+        if (asset == null || !asset.HasMountPart || asset.Manifest.mountPart == null) return 0;
+        return asset.Manifest.mountPart.riderOffsetY;
+    }
+
+    public static bool TryGetMountRiderOffset(int partId, int cdir, bool isMoving, out int dx, out int dy, out int rideCf)
+    {
+        dx = 0;
+        dy = 0;
+        rideCf = 0;
+        EnsureIndexBuilt();
+        if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
+        VfxAsset asset = GetOrParseManifest(prefix);
+        if (asset == null || !asset.HasMountPart || asset.Manifest.mountPart == null) return false;
+
+        VfxMountPartDto mp = asset.Manifest.mountPart;
+        int rawDx = isMoving ? (mp.riderOffsetXRun != 0 ? mp.riderOffsetXRun : mp.riderOffsetX) : mp.riderOffsetX;
+        dx = (cdir == 1) ? rawDx : -rawDx;
+        dy = isMoving ? (mp.riderOffsetYRun > 0 ? mp.riderOffsetYRun : mp.riderOffsetY) : mp.riderOffsetY;
+        rideCf = isMoving ? mp.riderCfRun : mp.riderCfIdle;
+        return true;
+    }
+
     public static bool HasAutoOverride(int autoId)
     {
         EnsureIndexBuilt();
         return _autoFolders.ContainsKey(autoId);
     }
 
-    /// <summary>Returns loop duration in ms (or 0 if not a custom effect).</summary>
     public static float GetEffectLoopMs(int effectId)
     {
         EnsureIndexBuilt();
@@ -234,7 +560,6 @@ public static class CustomVfxRenderer
         return asset != null ? asset.LoopMs : 0f;
     }
 
-    /// <summary>Returns loop duration in ms for a custom EffectAuto override (or 0 if not overridden).</summary>
     public static float GetAutoLoopMs(int autoId)
     {
         EnsureIndexBuilt();
@@ -243,13 +568,128 @@ public static class CustomVfxRenderer
         return asset != null ? asset.LoopMs : 0f;
     }
 
-    /// <summary>Returns whether this custom effect loops forever.</summary>
     public static bool IsEffectLooping(int effectId)
     {
         EnsureIndexBuilt();
         if (!_effFolders.TryGetValue(effectId, out string prefix)) return true;
         VfxAsset asset = GetOrParseManifest(prefix);
         return asset == null || asset.Manifest.loop;
+    }
+
+    /// <summary>
+    /// State-aware multi-layer mount renderer (called from Char.Paint.Extra in both Bottom and Top Z-passes).
+    /// Renders:
+    ///   - Bottom pass (behind rider): bottom particles -> bottom VFX layers -> mount body (if bodyLayer == "bottom")
+    ///   - Top pass (in front of rider): mount body (if bodyLayer == "top") -> top VFX layers -> top particles
+    /// </summary>
+    public static bool TryPaintMount(
+        mGraphics g,
+        int partId,
+        int cx,
+        int cy,
+        int cdir,
+        bool isMoving,
+        int entityKey,
+        bool isTopPass)
+    {
+        EnsureIndexBuilt();
+        if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
+
+        VfxAsset asset = GetOrParseManifest(prefix);
+        if (asset == null || !asset.HasMountPart) return false;
+
+        float now = Time.realtimeSinceStartup;
+        if (!EnsureTexturesReady(asset, now)) return true;
+
+        int dir = (cdir == 1) ? 1 : -1;
+        bool flipX = (dir != 1);
+
+        EntityVfxRuntime rt = GetAndStepEntityRuntime(asset, entityKey, cx, cy, dir, isMoving, now);
+
+        if (!isTopPass)
+        {
+            PaintParticlesPass(g, asset, rt, cx, cy, false);
+            PaintOverlayLayersPass(g, asset, rt, cx, cy, dir, isMoving, false, now, entityKey);
+            if (!asset.MountBodyOnTop)
+            {
+                PaintMountBody(g, asset, cx, cy, flipX, isMoving, now, entityKey);
+            }
+        }
+        else
+        {
+            if (asset.MountBodyOnTop)
+            {
+                PaintMountBody(g, asset, cx, cy, flipX, isMoving, now, entityKey);
+            }
+            PaintOverlayLayersPass(g, asset, rt, cx, cy, dir, isMoving, true, now, entityKey);
+            PaintParticlesPass(g, asset, rt, cx, cy, true);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Renders a custom mount cleanly centered inside the Equipment / Mount inspection UI box.
+    /// </summary>
+    public static bool TryPaintMountUIBox(mGraphics g, int partId, int boxX, int boxY, int boxW, int boxH)
+    {
+        EnsureIndexBuilt();
+        if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
+
+        VfxAsset asset = GetOrParseManifest(prefix);
+        if (asset == null || !asset.HasMountPart) return false;
+
+        float now = Time.realtimeSinceStartup;
+        if (!EnsureTexturesReady(asset, now)) return true;
+
+        LoadedSheetAnim anim = asset.MountIdle ?? asset.MountRun;
+        if (anim == null || anim.Tex == null || anim.CellW <= 0 || anim.CellH <= 0) return false;
+
+        VfxMountPartDto mp = asset.Manifest.mountPart;
+        float baseScale = (mp != null && mp.scale > 0.001f) ? mp.scale : 0.34f;
+        float maxW = Mathf.Max(24f, boxW - 10f);
+        float maxH = Mathf.Max(24f, boxH - 10f);
+        float fitScale = Mathf.Min(baseScale, Mathf.Min(maxW / anim.CellW, maxH / anim.CellH));
+
+        float drawW = anim.CellW * fitScale;
+        float drawH = anim.CellH * fitScale;
+        float anchorX = (mp != null && mp.anchorX >= 0f) ? mp.anchorX : (anim.CellW * 0.5f);
+        float anchorY = (mp != null && mp.anchorY >= 0f) ? mp.anchorY : anim.CellH;
+
+        float centerWorldX = boxX + boxW * 0.5f;
+        float baseWorldY = boxY + (boxH + drawH) * 0.5f - (anim.CellH - anchorY) * fitScale;
+
+        g.setClip(boxX + 1, boxY + 1, boxW - 2, boxH - 2);
+        try
+        {
+            // Optional gentle idle flame trail behind the mount in preview UI
+            if (asset.OverlayLayers != null)
+            {
+                float ratio = fitScale / Mathf.Max(0.001f, baseScale);
+                for (int i = 0; i < asset.OverlayLayers.Length; i++)
+                {
+                    LoadedOverlayLayer ov = asset.OverlayLayers[i];
+                    if (ov == null || ov.Tex == null || ov.IsTop) continue;
+                    float s = ov.BaseScale * ov.ScaleIdle * ratio;
+                    float lw = ov.CellW * s;
+                    float lh = ov.CellH * s;
+                    float lx = centerWorldX + ov.Dto.offsetX * ratio - lw * 0.5f;
+                    float ly = baseWorldY + ov.Dto.offsetY * ratio - lh * 0.5f;
+                    int fr = ComputeGridFrame(ov.FrameCount, ov.Fps, now, partId);
+                    PaintGridCell(g, ov.Tex, ov.Cols, ov.Rows, ov.CellW, ov.CellH, fr, lx, ly, lw, lh, false, new Color(1f, 1f, 1f, ov.Alpha), ov.Additive);
+                }
+            }
+
+            float bx = centerWorldX - anchorX * fitScale;
+            float by = baseWorldY - anchorY * fitScale;
+            int bodyFr = ComputeGridFrame(anim.FrameCount, anim.Fps, now, partId);
+            PaintGridCell(g, anim.Tex, anim.Cols, anim.Rows, anim.CellW, anim.CellH, bodyFr, bx, by, drawW, drawH, false, Color.white, anim.Additive);
+        }
+        finally
+        {
+            g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
+        }
+        return true;
     }
 
     public static bool TryPaintEffect(
@@ -276,24 +716,39 @@ public static class CustomVfxRenderer
             eff.customStartTime = Time.realtimeSinceStartup;
         }
 
-        // Check whether this asset draws in the requested Z-pass (still return true to suppress legacy renderer)
-        if (!ShouldDrawInPass(asset.Layer, isTopPass))
+        float now = Time.realtimeSinceStartup;
+        bool hasMultiLayer = (asset.Manifest.layers != null && asset.Manifest.layers.Length > 0)
+            || (asset.Manifest.particles != null && asset.Manifest.particles.Length > 0);
+
+        if (!hasMultiLayer && !ShouldDrawInPass(asset.Layer, isTopPass))
         {
-            asset.LastUsedTime = Time.realtimeSinceStartup;
+            asset.LastUsedTime = now;
             return true;
         }
 
-        float now = Time.realtimeSinceStartup;
         if (!EnsureTexturesReady(asset, now)) return true;
-
-        int frameIdx = ComputeFrameIndex(asset, now - eff.customStartTime, eff.GetHashCode());
-        if (frameIdx < 0) return true;
 
         float ax = cx;
         float ay = ResolveAnchorY(asset.Anchor, cy, dyOverhead, charHeight, dyHorse, eff.isHead);
-        bool flipX = asset.Manifest.mirrorWithChar && (dir != 1);
+        int normDir = (dir == 1) ? 1 : -1;
+        bool flipX = asset.Manifest.mirrorWithChar && (normDir != 1);
+        int seed = eff.GetHashCode();
 
-        PaintAssetFrame(g, asset, frameIdx, ax, ay, flipX, isTopPass, now, eff.GetHashCode());
+        if (ShouldDrawInPass(asset.Layer, isTopPass))
+        {
+            int frameIdx = ComputeFrameIndex(asset, now - eff.customStartTime, seed);
+            if (frameIdx >= 0)
+            {
+                PaintAssetFrame(g, asset, frameIdx, ax, ay, flipX, isTopPass, now, seed);
+            }
+        }
+
+        if (hasMultiLayer)
+        {
+            EntityVfxRuntime rt = GetAndStepEntityRuntime(asset, seed, ax, ay, normDir, false, now);
+            PaintOverlayLayersPass(g, asset, rt, ax, ay, normDir, false, isTopPass, now, seed);
+            PaintParticlesPass(g, asset, rt, ax, ay, isTopPass);
+        }
         return true;
     }
 
@@ -311,20 +766,43 @@ public static class CustomVfxRenderer
         VfxAsset asset = GetOrParseManifest(prefix);
         if (asset == null) return false;
 
-        if (!ShouldDrawInPass(asset.Layer, isTopPass))
+        // If a caller reaches TryPaintPart for a v2 mount (e.g. paintHorseUI), delegate cleanly
+        if (asset.HasMountPart)
         {
-            asset.LastUsedTime = Time.realtimeSinceStartup;
-            return true;
+            int dir = (rotale == 2 || rotale == 6) ? 1 : -1;
+            return TryPaintMount(g, partId, x, y, dir, false, partId ^ (x * 31), isTopPass);
         }
 
         float now = Time.realtimeSinceStartup;
+        bool hasMultiLayer = (asset.Manifest.layers != null && asset.Manifest.layers.Length > 0)
+            || (asset.Manifest.particles != null && asset.Manifest.particles.Length > 0);
+
+        if (!hasMultiLayer && !ShouldDrawInPass(asset.Layer, isTopPass))
+        {
+            asset.LastUsedTime = now;
+            return true;
+        }
+
         if (!EnsureTexturesReady(asset, now)) return true;
 
-        int frameIdx = ComputeFrameIndex(asset, now, partId);
-        if (frameIdx < 0) return true;
-
+        int normDir = (rotale == 2 || rotale == 6) ? -1 : 1;
         bool flipX = asset.Manifest.mirrorWithChar && (rotale == 2 || rotale == 6);
-        PaintAssetFrame(g, asset, frameIdx, x, y, flipX, isTopPass, now, partId);
+
+        if (ShouldDrawInPass(asset.Layer, isTopPass))
+        {
+            int frameIdx = ComputeFrameIndex(asset, now, partId);
+            if (frameIdx >= 0)
+            {
+                PaintAssetFrame(g, asset, frameIdx, x, y, flipX, isTopPass, now, partId);
+            }
+        }
+
+        if (hasMultiLayer)
+        {
+            EntityVfxRuntime rt = GetAndStepEntityRuntime(asset, partId, x, y, normDir, false, now);
+            PaintOverlayLayersPass(g, asset, rt, x, y, normDir, false, isTopPass, now, partId);
+            PaintParticlesPass(g, asset, rt, x, y, isTopPass);
+        }
         return true;
     }
 
@@ -348,34 +826,66 @@ public static class CustomVfxRenderer
         int seed = (x * 397) ^ y ^ autoId;
         float elapsed = (startTime >= 0f) ? (now - startTime) : now;
         int frameIdx = ComputeFrameIndex(asset, elapsed, seed);
-        if (frameIdx < 0) return true;
-
+        int normDir = (dir <= 0) ? -1 : 1;
         bool flipX = asset.Manifest.mirrorWithChar && (dir <= 0);
-        if (asset.Layer == LayerMode.Both)
+
+        if (frameIdx >= 0)
         {
-            PaintAssetFrame(g, asset, frameIdx, x, y, flipX, false, now, seed);
-            PaintAssetFrame(g, asset, frameIdx, x, y, flipX, true, now, seed);
+            if (asset.Layer == LayerMode.Both)
+            {
+                PaintAssetFrame(g, asset, frameIdx, x, y, flipX, false, now, seed);
+                PaintAssetFrame(g, asset, frameIdx, x, y, flipX, true, now, seed);
+            }
+            else
+            {
+                PaintAssetFrame(g, asset, frameIdx, x, y, flipX, asset.Layer == LayerMode.Top, now, seed);
+            }
         }
-        else
+
+        bool hasMultiLayer = (asset.Manifest.layers != null && asset.Manifest.layers.Length > 0)
+            || (asset.Manifest.particles != null && asset.Manifest.particles.Length > 0);
+        if (hasMultiLayer)
         {
-            PaintAssetFrame(g, asset, frameIdx, x, y, flipX, asset.Layer == LayerMode.Top, now, seed);
+            EntityVfxRuntime rt = GetAndStepEntityRuntime(asset, seed, x, y, normDir, false, now);
+            PaintOverlayLayersPass(g, asset, rt, x, y, normDir, false, false, now, seed);
+            PaintParticlesPass(g, asset, rt, x, y, false);
+            PaintOverlayLayersPass(g, asset, rt, x, y, normDir, false, true, now, seed);
+            PaintParticlesPass(g, asset, rt, x, y, true);
         }
         return true;
     }
 
     public static void TickEviction()
     {
-        if (_assets.Count == 0) return;
         float now = Time.realtimeSinceStartup;
         if (now < _nextEvictCheckTime) return;
         _nextEvictCheckTime = now + EVICT_CHECK_INTERVAL;
 
-        foreach (var kv in _assets)
+        if (_assets.Count > 0)
         {
-            VfxAsset asset = kv.Value;
-            if (asset != null && asset.TexturesLoaded && (now - asset.LastUsedTime) > IDLE_EVICT_SECONDS)
+            foreach (var kv in _assets)
             {
-                asset.ReleaseTextures();
+                VfxAsset asset = kv.Value;
+                if (asset != null && asset.TexturesLoaded && (now - asset.LastUsedTime) > IDLE_EVICT_SECONDS)
+                {
+                    asset.ReleaseTextures();
+                }
+            }
+        }
+
+        if (_entityRuntimes.Count > 0)
+        {
+            _evictRuntimes.Clear();
+            foreach (var kv in _entityRuntimes)
+            {
+                if (kv.Value == null || (now - kv.Value.LastSeenTime) > ENTITY_IDLE_EVICT_SECONDS)
+                {
+                    _evictRuntimes.Add(kv.Key);
+                }
+            }
+            for (int i = 0; i < _evictRuntimes.Count; i++)
+            {
+                _entityRuntimes.Remove(_evictRuntimes[i]);
             }
         }
     }
@@ -477,16 +987,26 @@ public static class CustomVfxRenderer
         float a = Mathf.Clamp01(dto.alpha <= 0f ? 1f : dto.alpha);
         if (dto.scale <= 0f) dto.scale = 0.25f;
 
+        bool hasMountPart = dto.mountPart != null
+            && ((dto.mountPart.idle != null && !string.IsNullOrEmpty(dto.mountPart.idle.sheet))
+                || (dto.mountPart.run != null && !string.IsNullOrEmpty(dto.mountPart.run.sheet)));
+        bool mountBodyOnTop = hasMountPart
+            && !string.IsNullOrEmpty(dto.mountPart.bodyLayer)
+            && string.Equals(dto.mountPart.bodyLayer, "top", StringComparison.OrdinalIgnoreCase);
+
         VfxAsset asset = new VfxAsset
         {
             FolderPrefix = folderPrefix,
             Manifest = dto,
             Layer = lm,
             Anchor = am,
+            PrimaryAdditive = IsAdditiveBlend(dto.blend),
             EffectiveFrameMs = frameMs,
             LoopMs = frameMs * frameCount,
             FrameCount = frameCount,
             Tint = new Color(1f, 1f, 1f, a),
+            HasMountPart = hasMountPart,
+            MountBodyOnTop = mountBodyOnTop,
             LastUsedTime = Time.realtimeSinceStartup
         };
         _assets[folderPrefix] = asset;
@@ -502,24 +1022,20 @@ public static class CustomVfxRenderer
             return true;
         }
 
-        // Release previous tier textures if switching between HD and SD at runtime
         if (asset.TexturesLoaded)
         {
             asset.ReleaseTextures();
         }
 
         VfxManifestDto m = asset.Manifest;
+        bool canAdditive = GkkQuadBatcher.SupportsAdditive;
 
-        // Primary atlas (HD or SD)
+        // v1 atlases & loose frames
         asset.PrimaryAtlas = LoadAtlasGroup(asset.FolderPrefix, m.hd, m.sd, wantHd);
-
-        // Optional secondary foreground atlas (when layer == "both")
         if (asset.Layer == LayerMode.Both && (m.topHd != null || m.topSd != null))
         {
             asset.TopAtlas = LoadAtlasGroup(asset.FolderPrefix, m.topHd, m.topSd, wantHd);
         }
-
-        // Optional simple loose PNG frames
         if (m.looseBottom != null && m.looseBottom.Length > 0)
         {
             asset.LooseBottomTex = LoadLooseArray(asset.FolderPrefix, m.looseBottom);
@@ -529,9 +1045,601 @@ public static class CustomVfxRenderer
             asset.LooseTopTex = LoadLooseArray(asset.FolderPrefix, m.looseTop);
         }
 
+        // v2 mount body sheets
+        if (asset.HasMountPart && m.mountPart != null)
+        {
+            asset.MountIdle = LoadSheetAnim(asset.FolderPrefix, m.mountPart.idle, canAdditive);
+            asset.MountRun = LoadSheetAnim(asset.FolderPrefix, m.mountPart.run, canAdditive);
+            asset.MountJump = LoadSheetAnim(asset.FolderPrefix, m.mountPart.jump, canAdditive);
+            asset.MountFall = LoadSheetAnim(asset.FolderPrefix, m.mountPart.fall, canAdditive);
+        }
+
+        // v2 overlay layers
+        if (m.layers != null && m.layers.Length > 0)
+        {
+            asset.OverlayLayers = new LoadedOverlayLayer[m.layers.Length];
+            for (int i = 0; i < m.layers.Length; i++)
+            {
+                asset.OverlayLayers[i] = LoadOverlayLayer(asset.FolderPrefix, m.layers[i], canAdditive);
+            }
+        }
+
+        // v2 2D sprite particle definitions (sharing identical atlas textures cleanly)
+        if (m.particles != null && m.particles.Length > 0)
+        {
+            Dictionary<string, Texture2D> sharedAtlases = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
+            asset.ParticleDefs = new LoadedParticleDef[m.particles.Length];
+            for (int i = 0; i < m.particles.Length; i++)
+            {
+                asset.ParticleDefs[i] = LoadParticleDef(asset.FolderPrefix, m.particles[i], canAdditive, sharedAtlases);
+            }
+        }
+
         asset.TexturesLoaded = true;
         asset.LoadedAsHd = wantHd;
         return true;
+    }
+
+    private static LoadedSheetAnim LoadSheetAnim(string folderPrefix, VfxSheetAnimDto dto, bool canAdditive)
+    {
+        if (dto == null || string.IsNullOrEmpty(dto.sheet)) return null;
+        string key = NormalizeAssetKey(folderPrefix, dto.sheet);
+        Texture2D tex = GkkAssetPackManager.LoadVfxTextureDirect(key, false);
+        if (tex == null) return null;
+
+        int cols = Mathf.Max(1, dto.cols);
+        int rows = Mathf.Max(1, dto.rows);
+        int cellW = dto.cellWidth > 0 ? dto.cellWidth : (tex.width / cols);
+        int cellH = dto.cellHeight > 0 ? dto.cellHeight : (tex.height / rows);
+        int maxCells = cols * rows;
+        int frameCount = (dto.frameCount > 0 && dto.frameCount <= maxCells) ? dto.frameCount : maxCells;
+        float fps = dto.fps > 0.1f ? dto.fps : 12f;
+
+        return new LoadedSheetAnim
+        {
+            Dto = dto,
+            Tex = tex,
+            Cols = cols,
+            Rows = rows,
+            CellW = cellW,
+            CellH = cellH,
+            FrameCount = frameCount,
+            Fps = fps,
+            Additive = canAdditive && IsAdditiveBlend(dto.blend)
+        };
+    }
+
+    private static LoadedOverlayLayer LoadOverlayLayer(string folderPrefix, VfxLayerDto dto, bool canAdditive)
+    {
+        if (dto == null) return null;
+        bool wantAdd = IsAdditiveBlend(dto.blend);
+        bool useAdd = wantAdd && canAdditive;
+
+        string chosenPath = (useAdd || string.IsNullOrEmpty(dto.fallbackAlphaSheet)) ? dto.sheet : dto.fallbackAlphaSheet;
+        if (string.IsNullOrEmpty(chosenPath)) return null;
+
+        string key = NormalizeAssetKey(folderPrefix, chosenPath);
+        Texture2D tex = GkkAssetPackManager.LoadVfxTextureDirect(key, false);
+        if (tex == null && !string.IsNullOrEmpty(dto.fallbackAlphaSheet) && chosenPath != dto.fallbackAlphaSheet)
+        {
+            useAdd = false;
+            tex = GkkAssetPackManager.LoadVfxTextureDirect(NormalizeAssetKey(folderPrefix, dto.fallbackAlphaSheet), false);
+        }
+        if (tex == null) return null;
+
+        int cols = Mathf.Max(1, dto.cols);
+        int rows = Mathf.Max(1, dto.rows);
+        int cellW = dto.cellWidth > 0 ? dto.cellWidth : (tex.width / cols);
+        int cellH = dto.cellHeight > 0 ? dto.cellHeight : (tex.height / rows);
+        int maxCells = cols * rows;
+        int frameCount = (dto.frameCount > 0 && dto.frameCount <= maxCells) ? dto.frameCount : maxCells;
+
+        return new LoadedOverlayLayer
+        {
+            Dto = dto,
+            Tex = tex,
+            IsTop = string.Equals(dto.layer, "top", StringComparison.OrdinalIgnoreCase),
+            Additive = useAdd,
+            Cols = cols,
+            Rows = rows,
+            CellW = cellW,
+            CellH = cellH,
+            FrameCount = frameCount,
+            Fps = dto.fps > 0.1f ? dto.fps : 18f,
+            BaseScale = dto.scale > 0.001f ? dto.scale : 0.34f,
+            ScaleIdle = dto.scaleIdle > 0.001f ? dto.scaleIdle : 1f,
+            ScaleRun = dto.scaleRun > 0.001f ? dto.scaleRun : 1f,
+            Alpha = Mathf.Clamp01(dto.alpha <= 0f ? 1f : dto.alpha)
+        };
+    }
+
+    private static LoadedParticleDef LoadParticleDef(
+        string folderPrefix,
+        VfxParticleDto dto,
+        bool canAdditive,
+        Dictionary<string, Texture2D> sharedAtlases)
+    {
+        if (dto == null) return null;
+        bool wantAdd = IsAdditiveBlend(dto.blend);
+        bool useAdd = wantAdd && canAdditive;
+
+        string chosenPath = (useAdd || string.IsNullOrEmpty(dto.fallbackAlphaAtlas)) ? dto.atlas : dto.fallbackAlphaAtlas;
+        if (string.IsNullOrEmpty(chosenPath)) return null;
+
+        string key = NormalizeAssetKey(folderPrefix, chosenPath);
+        if (!sharedAtlases.TryGetValue(key, out Texture2D tex))
+        {
+            tex = GkkAssetPackManager.LoadVfxTextureDirect(key, false);
+            if (tex == null && !string.IsNullOrEmpty(dto.fallbackAlphaAtlas) && chosenPath != dto.fallbackAlphaAtlas)
+            {
+                useAdd = false;
+                key = NormalizeAssetKey(folderPrefix, dto.fallbackAlphaAtlas);
+                if (!sharedAtlases.TryGetValue(key, out tex))
+                {
+                    tex = GkkAssetPackManager.LoadVfxTextureDirect(key, false);
+                }
+            }
+            if (tex != null) sharedAtlases[key] = tex;
+        }
+        if (tex == null) return null;
+
+        int cols = Mathf.Max(1, dto.cols);
+        int rows = Mathf.Max(1, dto.rows);
+        int totalCells = cols * rows;
+        int[] indices = dto.spriteIndices;
+        if (indices == null || indices.Length == 0)
+        {
+            indices = new int[totalCells];
+            for (int i = 0; i < totalCells; i++) indices[i] = i;
+        }
+
+        ReadMinMax(dto.lifetime, 0.45f, 0.9f, out float lifeMin, out float lifeMax);
+        ReadMinMax(dto.velocityIdle != null ? dto.velocityIdle.x : null, -15f, 15f, out float vix0, out float vix1);
+        ReadMinMax(dto.velocityIdle != null ? dto.velocityIdle.y : null, -45f, -85f, out float viy0, out float viy1);
+        ReadMinMax(dto.velocityRun != null ? dto.velocityRun.x : null, -140f, -220f, out float vrx0, out float vrx1);
+        ReadMinMax(dto.velocityRun != null ? dto.velocityRun.y : null, -25f, 25f, out float vry0, out float vry1);
+        ReadMinMax(dto.rotationSpeed, 0f, 0f, out float rotMin, out float rotMax);
+        ReadPair(dto.sizeOverLife, 0.5f, 0.15f, out float s0, out float s1);
+        ReadPair(dto.alphaFade, 0.95f, 0f, out float a0, out float a1);
+
+        return new LoadedParticleDef
+        {
+            Dto = dto,
+            Tex = tex,
+            IsTop = string.Equals(dto.layer, "top", StringComparison.OrdinalIgnoreCase),
+            Additive = useAdd,
+            Cols = cols,
+            Rows = rows,
+            SpriteIndices = indices,
+            BaseSize = dto.baseSize > 1f ? dto.baseSize : 28f,
+            LifeMin = Mathf.Max(0.05f, lifeMin),
+            LifeMax = Mathf.Max(0.08f, lifeMax),
+            VelIdleXMin = vix0,
+            VelIdleXMax = vix1,
+            VelIdleYMin = viy0,
+            VelIdleYMax = viy1,
+            VelRunXMin = vrx0,
+            VelRunXMax = vrx1,
+            VelRunYMin = vry0,
+            VelRunYMax = vry1,
+            RotMin = rotMin,
+            RotMax = rotMax,
+            SizeStart = s0,
+            SizeEnd = s1,
+            AlphaStart = Mathf.Clamp01(a0),
+            AlphaEnd = Mathf.Clamp01(a1),
+            MaxParticles = Mathf.Clamp(dto.maxParticles > 0 ? dto.maxParticles : 64, 4, 128)
+        };
+    }
+
+    private static void ReadMinMax(float[] arr, float defMin, float defMax, out float minVal, out float maxVal)
+    {
+        if (arr == null || arr.Length == 0)
+        {
+            minVal = Mathf.Min(defMin, defMax);
+            maxVal = Mathf.Max(defMin, defMax);
+            return;
+        }
+        if (arr.Length == 1)
+        {
+            minVal = arr[0];
+            maxVal = arr[0];
+            return;
+        }
+        minVal = Mathf.Min(arr[0], arr[1]);
+        maxVal = Mathf.Max(arr[0], arr[1]);
+    }
+
+    private static void ReadPair(float[] arr, float defA, float defB, out float a, out float b)
+    {
+        if (arr == null || arr.Length == 0)
+        {
+            a = defA;
+            b = defB;
+            return;
+        }
+        a = arr[0];
+        b = (arr.Length > 1) ? arr[1] : arr[0];
+    }
+
+    private static EntityVfxRuntime GetAndStepEntityRuntime(
+        VfxAsset asset,
+        int entityKey,
+        float anchorX,
+        float anchorY,
+        int dir,
+        bool isMoving,
+        float now)
+    {
+        int tabId = GameContext.Current != null ? GameContext.Current.TabId : 0;
+        EntityRuntimeKey key = new EntityRuntimeKey
+        {
+            TabId = tabId,
+            EntityId = entityKey,
+            FolderPrefix = asset.FolderPrefix
+        };
+
+        if (!_entityRuntimes.TryGetValue(key, out EntityVfxRuntime rt) || rt == null)
+        {
+            rt = new EntityVfxRuntime
+            {
+                LastTickTime = now,
+                LastSeenTime = now,
+                LastAnchorX = anchorX,
+                LastAnchorY = anchorY,
+                HasAnchor = true,
+                RunBlend = isMoving ? 1f : 0f,
+                RngState = (uint)(entityKey * 747796405 ^ (tabId + 1) * 289133645 ^ 0x9E3779B9)
+            };
+            if (rt.RngState == 0u) rt.RngState = 0x12345678u;
+            _entityRuntimes[key] = rt;
+        }
+
+        rt.LastSeenTime = now;
+
+        // Ensure emitter pools match current asset definition
+        int pCount = (asset.ParticleDefs != null) ? asset.ParticleDefs.Length : 0;
+        if (pCount > 0 && (rt.Emitters == null || rt.Emitters.Length != pCount))
+        {
+            rt.Emitters = new EmitterRuntime[pCount];
+            for (int i = 0; i < pCount; i++)
+            {
+                int cap = (asset.ParticleDefs[i] != null) ? asset.ParticleDefs[i].MaxParticles : 32;
+                rt.Emitters[i] = new EmitterRuntime { Pool = new LiveParticle[cap] };
+            }
+        }
+
+        // Step simulation AT MOST ONCE per rendered frame (prevents double-stepping across Bottom + Top Z-passes)
+        float dt = now - rt.LastTickTime;
+        if (dt <= 0.0001f)
+        {
+            return rt;
+        }
+        rt.LastTickTime = now;
+        if (dt > 0.05f) dt = 0.05f;
+
+        // Detect teleport / map change -> clear world-space particles cleanly
+        if (rt.HasAnchor)
+        {
+            float dx = anchorX - rt.LastAnchorX;
+            float dy = anchorY - rt.LastAnchorY;
+            if ((dx * dx + dy * dy) > TELEPORT_RESET_DIST_SQ && rt.Emitters != null)
+            {
+                for (int i = 0; i < rt.Emitters.Length; i++)
+                {
+                    LiveParticle[] pool = rt.Emitters[i].Pool;
+                    for (int j = 0; j < pool.Length; j++) pool[j].Active = false;
+                    rt.Emitters[i].EmitAccumulator = 0f;
+                }
+            }
+        }
+        rt.LastAnchorX = anchorX;
+        rt.LastAnchorY = anchorY;
+        rt.HasAnchor = true;
+
+        float targetBlend = isMoving ? 1f : 0f;
+        rt.RunBlend = Mathf.MoveTowards(rt.RunBlend, targetBlend, dt * 6.5f);
+
+        if (pCount > 0 && rt.Emitters != null)
+        {
+            for (int i = 0; i < pCount; i++)
+            {
+                LoadedParticleDef def = asset.ParticleDefs[i];
+                if (def == null || def.Tex == null) continue;
+                StepEmitter(def, rt.Emitters[i], ref rt.RngState, anchorX, anchorY, dir, isMoving, dt);
+            }
+        }
+
+        return rt;
+    }
+
+    private static void StepEmitter(
+        LoadedParticleDef def,
+        EmitterRuntime em,
+        ref uint rng,
+        float anchorX,
+        float anchorY,
+        int dir,
+        bool isMoving,
+        float dt)
+    {
+        LiveParticle[] pool = em.Pool;
+        for (int i = 0; i < pool.Length; i++)
+        {
+            if (!pool[i].Active) continue;
+            pool[i].Age += dt;
+            if (pool[i].Age >= pool[i].Lifetime)
+            {
+                pool[i].Active = false;
+                continue;
+            }
+            pool[i].X += pool[i].Vx * dt;
+            pool[i].Y += pool[i].Vy * dt;
+            pool[i].Angle += pool[i].AngularVel * dt;
+        }
+
+        VfxParticleDto dto = def.Dto;
+        float rate = isMoving ? dto.emissionRateRun : dto.emissionRateIdle;
+        if (rate <= 0f) return;
+
+        // Halve particle emission on lowGraphic mode to keep weak devices smooth
+        if (GameCanvas.lowGraphic) rate *= 0.45f;
+
+        em.EmitAccumulator += rate * dt;
+        int toSpawn = Mathf.Min(8, (int)em.EmitAccumulator);
+        if (toSpawn <= 0) return;
+        em.EmitAccumulator -= toSpawn;
+
+        for (int s = 0; s < toSpawn; s++)
+        {
+            int slot = FindParticleSlot(em);
+            float sx = dto.spawnOffsetX * dir + NextRange(ref rng, -dto.spawnSpreadX, dto.spawnSpreadX);
+            float sy = dto.spawnOffsetY + NextRange(ref rng, -dto.spawnSpreadY, dto.spawnSpreadY);
+
+            float vx, vy;
+            if (isMoving)
+            {
+                vx = NextRange(ref rng, def.VelRunXMin, def.VelRunXMax);
+                vy = NextRange(ref rng, def.VelRunYMin, def.VelRunYMax);
+            }
+            else
+            {
+                vx = NextRange(ref rng, def.VelIdleXMin, def.VelIdleXMax);
+                vy = NextRange(ref rng, def.VelIdleYMin, def.VelIdleYMax);
+            }
+            if (dto.flipVelocityWithDir)
+            {
+                vx *= dir;
+            }
+
+            int pick = def.SpriteIndices[(int)(NextUInt(ref rng) % (uint)def.SpriteIndices.Length)];
+
+            ref LiveParticle p = ref pool[slot];
+            p.Active = true;
+            p.X = dto.worldSpace ? (anchorX + sx) : sx;
+            p.Y = dto.worldSpace ? (anchorY + sy) : sy;
+            p.Vx = vx;
+            p.Vy = vy;
+            p.Age = 0f;
+            p.Lifetime = NextRange(ref rng, def.LifeMin, def.LifeMax);
+            p.Angle = (def.RotMin != 0f || def.RotMax != 0f) ? NextRange(ref rng, 0f, 360f) : 0f;
+            p.AngularVel = NextRange(ref rng, def.RotMin, def.RotMax);
+            p.SpriteIdx = pick;
+            p.FlipX = (dir != 1) && (NextUInt(ref rng) & 1u) != 0u;
+        }
+    }
+
+    private static int FindParticleSlot(EmitterRuntime em)
+    {
+        LiveParticle[] pool = em.Pool;
+        int len = pool.Length;
+        for (int i = 0; i < len; i++)
+        {
+            int idx = (em.Cursor + i) % len;
+            if (!pool[idx].Active)
+            {
+                em.Cursor = (idx + 1) % len;
+                return idx;
+            }
+        }
+        int overwrite = em.Cursor % len;
+        em.Cursor = (overwrite + 1) % len;
+        return overwrite;
+    }
+
+    private static uint NextUInt(ref uint state)
+    {
+        uint x = state;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        state = (x != 0u) ? x : 0x6D2B79F5u;
+        return state;
+    }
+
+    private static float NextRange(ref uint state, float min, float max)
+    {
+        if (Mathf.Approximately(min, max)) return min;
+        float t = (NextUInt(ref state) & 0x00FFFFFFu) / 16777215f;
+        return min + (max - min) * t;
+    }
+
+    private static void PaintMountBody(
+        mGraphics g,
+        VfxAsset asset,
+        float cx,
+        float cy,
+        bool flipX,
+        bool isMoving,
+        float now,
+        int entitySeed)
+    {
+        LoadedSheetAnim anim = isMoving
+            ? (asset.MountRun ?? asset.MountIdle)
+            : (asset.MountIdle ?? asset.MountRun);
+        if (anim == null || anim.Tex == null || anim.CellW <= 0 || anim.CellH <= 0) return;
+
+        VfxMountPartDto mp = asset.Manifest.mountPart;
+        float s = (mp != null && mp.scale > 0.001f) ? mp.scale : 0.34f;
+        float anchorX = (mp != null && mp.anchorX >= 0f) ? mp.anchorX : (anim.CellW * 0.5f);
+        float anchorY = (mp != null && mp.anchorY >= 0f) ? mp.anchorY : anim.CellH;
+        float offX = (mp != null) ? mp.offsetX : 0f;
+        float offY = (mp != null) ? mp.offsetY : 0f;
+
+        float destW = anim.CellW * s;
+        float destH = anim.CellH * s;
+        float destX = flipX
+            ? (cx - offX - (anim.CellW - anchorX) * s)
+            : (cx + offX - anchorX * s);
+        float destY = cy + offY - anchorY * s;
+
+        int frameIdx = ComputeGridFrame(anim.FrameCount, anim.Fps, now, entitySeed);
+        PaintGridCell(g, anim.Tex, anim.Cols, anim.Rows, anim.CellW, anim.CellH, frameIdx, destX, destY, destW, destH, flipX, asset.Tint, anim.Additive);
+    }
+
+    private static void PaintOverlayLayersPass(
+        mGraphics g,
+        VfxAsset asset,
+        EntityVfxRuntime rt,
+        float anchorX,
+        float anchorY,
+        int dir,
+        bool isMoving,
+        bool isTopPass,
+        float now,
+        int entitySeed)
+    {
+        if (asset.OverlayLayers == null || asset.OverlayLayers.Length == 0) return;
+        float runBlend = (rt != null) ? rt.RunBlend : (isMoving ? 1f : 0f);
+
+        for (int i = 0; i < asset.OverlayLayers.Length; i++)
+        {
+            LoadedOverlayLayer ov = asset.OverlayLayers[i];
+            if (ov == null || ov.Tex == null || ov.IsTop != isTopPass) continue;
+
+            float stateScale = Mathf.Lerp(ov.ScaleIdle, ov.ScaleRun, runBlend);
+            float s = ov.BaseScale * stateScale;
+            float destW = ov.CellW * s;
+            float destH = ov.CellH * s;
+
+            float offX = ov.Dto.hasRunOffset ? Mathf.Lerp(ov.Dto.offsetX, ov.Dto.offsetXRun, runBlend) : ov.Dto.offsetX;
+            float offY = ov.Dto.hasRunOffset ? Mathf.Lerp(ov.Dto.offsetY, ov.Dto.offsetYRun, runBlend) : ov.Dto.offsetY;
+
+            bool flipX = ov.Dto.flipWithMount && (dir != 1);
+            float drawCx = anchorX + (ov.Dto.flipWithMount ? (offX * dir) : offX);
+            float drawCy = anchorY + offY;
+
+            int frameIdx = ComputeGridFrame(ov.FrameCount, ov.Fps, now, entitySeed + i * 17);
+            Color tint = new Color(1f, 1f, 1f, ov.Alpha * asset.Tint.a);
+            PaintGridCell(g, ov.Tex, ov.Cols, ov.Rows, ov.CellW, ov.CellH, frameIdx, drawCx - destW * 0.5f, drawCy - destH * 0.5f, destW, destH, flipX, tint, ov.Additive);
+        }
+    }
+
+    private static void PaintParticlesPass(
+        mGraphics g,
+        VfxAsset asset,
+        EntityVfxRuntime rt,
+        float anchorX,
+        float anchorY,
+        bool isTopPass)
+    {
+        if (asset.ParticleDefs == null || rt == null || rt.Emitters == null) return;
+        int count = Mathf.Min(asset.ParticleDefs.Length, rt.Emitters.Length);
+
+        for (int i = 0; i < count; i++)
+        {
+            LoadedParticleDef def = asset.ParticleDefs[i];
+            if (def == null || def.Tex == null || def.IsTop != isTopPass) continue;
+
+            Texture2D tex = def.Tex;
+            float texW = tex.width;
+            float texH = tex.height;
+            if (texW <= 0f || texH <= 0f) continue;
+
+            float cellU = 1f / def.Cols;
+            float cellV = 1f / def.Rows;
+            float padU = (def.Cols > 1) ? (0.5f / texW) : 0f;
+            float padV = (def.Rows > 1) ? (0.5f / texH) : 0f;
+            bool worldSpace = def.Dto.worldSpace;
+
+            LiveParticle[] pool = rt.Emitters[i].Pool;
+            for (int j = 0; j < pool.Length; j++)
+            {
+                ref LiveParticle p = ref pool[j];
+                if (!p.Active) continue;
+
+                float t = Mathf.Clamp01(p.Age / p.Lifetime);
+                float alpha = Mathf.Lerp(def.AlphaStart, def.AlphaEnd, t) * asset.Tint.a;
+                if (alpha <= 0.004f) continue;
+
+                float size = def.BaseSize * Mathf.Lerp(def.SizeStart, def.SizeEnd, t);
+                if (size <= 0.5f) continue;
+
+                int cellIdx = p.SpriteIdx;
+                int col = cellIdx % def.Cols;
+                int row = cellIdx / def.Cols;
+                float u0 = col * cellU + padU;
+                float uSpan = cellU - padU * 2f;
+                float v0 = 1f - (row + 1) * cellV + padV;
+                float vSpan = cellV - padV * 2f;
+
+                float wx = worldSpace ? p.X : (anchorX + p.X);
+                float wy = worldSpace ? p.Y : (anchorY + p.Y);
+                Color colTint = new Color(1f, 1f, 1f, alpha);
+
+                if (Mathf.Abs(p.Angle) >= 0.05f)
+                {
+                    g.drawTextureRegionUVRotated(tex, wx, wy, size, size, p.Angle, u0, v0, uSpan, vSpan, p.FlipX, colTint, def.Additive);
+                }
+                else
+                {
+                    g.drawTextureRegionUV(tex, wx - size * 0.5f, wy - size * 0.5f, size, size, u0, v0, uSpan, vSpan, p.FlipX, colTint, def.Additive);
+                }
+            }
+        }
+    }
+
+    private static int ComputeGridFrame(int frameCount, float fps, float now, int seed)
+    {
+        if (frameCount <= 1) return 0;
+        float f = now * Mathf.Max(0.1f, fps) + ((seed & 7) * 0.13f);
+        int idx = Mathf.FloorToInt(f) % frameCount;
+        return (idx < 0) ? (idx + frameCount) : idx;
+    }
+
+    private static void PaintGridCell(
+        mGraphics g,
+        Texture2D tex,
+        int cols,
+        int rows,
+        int cellW,
+        int cellH,
+        int frameIdx,
+        float destX,
+        float destY,
+        float destW,
+        float destH,
+        bool flipX,
+        Color tint,
+        bool additive)
+    {
+        float texW = tex.width;
+        float texH = tex.height;
+        if (texW <= 0f || texH <= 0f) return;
+
+        int col = frameIdx % cols;
+        int row = frameIdx / cols;
+        float px = col * cellW;
+        float py = row * cellH;
+        float padX = (cols > 1) ? 0.5f : 0f;
+        float padY = (rows > 1) ? 0.5f : 0f;
+
+        float u0 = (px + padX) / texW;
+        float uSpan = (cellW - padX * 2f) / texW;
+        float v0 = (texH - (py + cellH - padY)) / texH;
+        float vSpan = (cellH - padY * 2f) / texH;
+
+        g.drawTextureRegionUV(tex, destX, destY, destW, destH, u0, v0, uSpan, vSpan, flipX, tint, additive);
     }
 
     private static LoadedAtlasGroup LoadAtlasGroup(string folderPrefix, VfxTierDto hd, VfxTierDto sd, bool wantHd)
@@ -546,7 +1654,7 @@ public static class CustomVfxRenderer
         Texture2D[] pages = new Texture2D[chosen.pages.Length];
         for (int i = 0; i < chosen.pages.Length; i++)
         {
-            string key = folderPrefix + chosen.pages[i];
+            string key = NormalizeAssetKey(folderPrefix, chosen.pages[i]);
             pages[i] = GkkAssetPackManager.LoadVfxTextureDirect(key, false);
         }
 
@@ -564,7 +1672,7 @@ public static class CustomVfxRenderer
         for (int i = 0; i < names.Length; i++)
         {
             if (string.IsNullOrEmpty(names[i])) continue;
-            arr[i] = GkkAssetPackManager.LoadVfxTextureDirect(folderPrefix + names[i], false);
+            arr[i] = GkkAssetPackManager.LoadVfxTextureDirect(NormalizeAssetKey(folderPrefix, names[i]), false);
         }
         return arr;
     }
@@ -592,7 +1700,7 @@ public static class CustomVfxRenderer
         {
             int idx = Mathf.FloorToInt(elapsedMs / asset.EffectiveFrameMs);
             if (idx < 0) return 0;
-            if (idx >= asset.FrameCount) return -1; // One-shot finished
+            if (idx >= asset.FrameCount) return -1;
             return idx;
         }
     }
@@ -612,8 +1720,9 @@ public static class CustomVfxRenderer
         float bobY = (m.bobAmp > 0.001f && m.bobFreq > 0.001f)
             ? Mathf.Sin(now * m.bobFreq + (entitySeed & 7)) * m.bobAmp
             : 0f;
+        bool useAdd = asset.PrimaryAdditive && GkkQuadBatcher.SupportsAdditive;
 
-        // 1. Try Atlas rendering first
+        // 1. Try v1 Atlas rendering first
         LoadedAtlasGroup group = (asset.Layer == LayerMode.Both && isTopPass)
             ? asset.TopAtlas
             : asset.PrimaryAtlas;
@@ -625,7 +1734,7 @@ public static class CustomVfxRenderer
                 VfxFrameDto f = group.Tier.frames[frameIdx];
                 if (f == null || f.p < 0 || f.p >= group.Pages.Length || f.w <= 0 || f.h <= 0)
                 {
-                    return; // Transparent / empty frame (e.g. 000, 122-124)
+                    return;
                 }
 
                 Texture2D tex = group.Pages[f.p];
@@ -649,12 +1758,12 @@ public static class CustomVfxRenderer
                 float v0 = (texH - (f.y + f.h)) / texH;
                 float vSpan = f.h / texH;
 
-                g.drawTextureRegionUV(tex, destX, destY, destW, destH, u0, v0, uSpan, vSpan, flipX, asset.Tint);
+                g.drawTextureRegionUV(tex, destX, destY, destW, destH, u0, v0, uSpan, vSpan, flipX, asset.Tint, useAdd);
                 return;
             }
         }
 
-        // 2. Fallback to simple loose-frame PNG rendering (for quick titles/lanterns/auras)
+        // 2. Fallback to simple loose-frame PNG rendering
         Texture2D[] loose = isTopPass ? asset.LooseTopTex : asset.LooseBottomTex;
         if (loose == null || loose.Length == 0)
         {
@@ -678,7 +1787,20 @@ public static class CustomVfxRenderer
             : (anchorWorldX + m.offsetX - m.anchorX * ls);
         float ly = anchorWorldY + m.offsetY + bobY - m.anchorY * ls;
 
-        g.drawTextureRegionUV(lTex, lx, ly, lw, lh, 0f, 0f, 1f, 1f, flipX, asset.Tint);
+        g.drawTextureRegionUV(lTex, lx, ly, lw, lh, 0f, 0f, 1f, 1f, flipX, asset.Tint, useAdd);
+    }
+
+    private static void DestroySheet(ref LoadedSheetAnim anim)
+    {
+        if (anim != null)
+        {
+            if (anim.Tex != null)
+            {
+                UnityEngine.Object.Destroy(anim.Tex);
+                anim.Tex = null;
+            }
+            anim = null;
+        }
     }
 
     private static void DestroyArray(Texture2D[] arr)

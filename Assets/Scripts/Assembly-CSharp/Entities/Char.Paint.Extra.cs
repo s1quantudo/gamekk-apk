@@ -196,7 +196,11 @@ public partial class Char
 				}
 				if (partEff8 != null)
 				{
-					partEff8.paintBottomEff_new(g, cx, cy, getFrameHores(), (cdir == 1) ? 2 : 0);
+					bool isMountMoving = (statusMe == 2 || statusMe == 3 || statusMe == 4 || statusMe == 10);
+					if (!global::CustomVfxRenderer.TryPaintMount(g, ID_HORSE, cx, cy, cdir, isMountMoving, charID, false))
+					{
+						partEff8.paintBottomEff_new(g, cx, cy, getFrameHores(), (cdir == 1) ? 2 : 0);
+					}
 				}
 				if (partEff5 != null)
 				{
@@ -1203,7 +1207,11 @@ public partial class Char
 				}
 				if (partEff8 != null)
 				{
-					partEff8.paintTopEff_new(g, cx, cy, getFrameHores(), (cdir == 1) ? 2 : 0);
+					bool isMountMoving = (statusMe == 2 || statusMe == 3 || statusMe == 4 || statusMe == 10);
+					if (!global::CustomVfxRenderer.TryPaintMount(g, ID_HORSE, cx, cy, cdir, isMountMoving, charID, true))
+					{
+						partEff8.paintTopEff_new(g, cx, cy, getFrameHores(), (cdir == 1) ? 2 : 0);
+					}
 				}
 				if (partEff4 != null)
 				{

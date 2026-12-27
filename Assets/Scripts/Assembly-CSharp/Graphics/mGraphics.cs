@@ -533,7 +533,7 @@ public class mGraphics
         }
     }
 
-    public void drawTextureRegionUV(Texture2D tex, float x, float y, float w, float h, float u0, float v0, float uSpan, float vSpan, bool flipX, Color tint)
+    public void drawTextureRegionUV(Texture2D tex, float x, float y, float w, float h, float u0, float v0, float uSpan, float vSpan, bool flipX, Color tint, bool additive = false)
     {
         if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;
         float rw = w * zoomLevel;
@@ -587,7 +587,7 @@ public class mGraphics
 
         if (GkkQuadBatcher.IsActive)
         {
-            GkkQuadBatcher.PushRectUV(tex, drawX, drawY, drawW, drawH, uL, vBot, uR, vTop, tint);
+            GkkQuadBatcher.PushRectUV(tex, drawX, drawY, drawW, drawH, uL, vBot, uR, vTop, tint, additive);
             return;
         }
 
@@ -607,6 +607,67 @@ public class mGraphics
                 _uvRect.Set(uL, vBot, uR - uL, vTop - vBot);
             }
             _drawRect.Set(drawX, drawY, drawW, drawH);
+            GUI.DrawTextureWithTexCoords(_drawRect, tex, _uvRect, true);
+        }
+        finally
+        {
+            GUI.color = prev;
+            GUI.matrix = savedMatrix;
+        }
+    }
+
+    public void drawTextureRegionUVRotated(Texture2D tex, float centerX, float centerY, float w, float h, float angleDeg, float u0, float v0, float uSpan, float vSpan, bool flipX, Color tint, bool additive = false)
+    {
+        if (tex == null || Event.current == null || Event.current.type != EventType.Repaint) return;
+        float rw = w * zoomLevel;
+        float rh = h * zoomLevel;
+        if (rw <= 0f || rh <= 0f || uSpan <= 0f || vSpan <= 0f || tint.a <= 0.002f) return;
+
+        float rcx = centerX * zoomLevel + (isTranslate ? translateX : 0);
+        float rcy = centerY * zoomLevel + (isTranslate ? translateY : 0);
+        float halfExtent = Mathf.Max(rw, rh) * 0.72f;
+
+        if (isClip)
+        {
+            int cx = clipX + (isTranslate ? clipTX : 0);
+            int cy = clipY + (isTranslate ? clipTY : 0);
+            if (rcx + halfExtent <= cx || rcx - halfExtent >= cx + clipW
+                || rcy + halfExtent <= cy || rcy - halfExtent >= cy + clipH)
+            {
+                return;
+            }
+        }
+
+        float uL = flipX ? (u0 + uSpan) : u0;
+        float uR = flipX ? u0 : (u0 + uSpan);
+        float vBot = v0;
+        float vTop = v0 + vSpan;
+
+        if (GkkQuadBatcher.IsActive)
+        {
+            GkkQuadBatcher.PushRotatedRectUV(tex, rcx, rcy, rw, rh, angleDeg, uL, vBot, uR, vTop, tint, additive);
+            return;
+        }
+
+        Matrix4x4 savedMatrix = GUI.matrix;
+        Color prev = GUI.color;
+        try
+        {
+            GUI.color = tint;
+            if (Mathf.Abs(angleDeg) >= 0.05f)
+            {
+                GUIUtility.RotateAroundPivot(angleDeg, new Vector2(rcx, rcy));
+            }
+            if (flipX)
+            {
+                GUIUtility.ScaleAroundPivot(new Vector2(-1f, 1f), new Vector2(rcx, rcy));
+                _uvRect.Set(uR, vBot, uL - uR, vTop - vBot);
+            }
+            else
+            {
+                _uvRect.Set(uL, vBot, uR - uL, vTop - vBot);
+            }
+            _drawRect.Set(rcx - rw * 0.5f, rcy - rh * 0.5f, rw, rh);
             GUI.DrawTextureWithTexCoords(_drawRect, tex, _uvRect, true);
         }
         finally

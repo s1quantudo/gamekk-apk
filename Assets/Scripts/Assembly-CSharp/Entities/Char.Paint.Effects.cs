@@ -7,6 +7,12 @@ public partial class Char
 
 	public void paintHorseUI(mGraphics g, int x, int y)
 	{
+		if (ID_HORSE > -1 && global::CustomVfxRenderer.HasMountPartOverride(ID_HORSE))
+		{
+			global::CustomVfxRenderer.TryPaintMount(g, ID_HORSE, x, y, 1, false, charID ^ 0x485549, false);
+			global::CustomVfxRenderer.TryPaintMount(g, ID_HORSE, x, y, 1, false, charID ^ 0x485549, true);
+			return;
+		}
 		DataSkillEff partEff = getPartEff(ID_HORSE, true);
 		if (partEff == null || !partEff.isLoadData || partEff.listFrame == null || partEff.listFrame.size() <= 0)
 		{
@@ -41,6 +47,10 @@ public partial class Char
 		if (ID_HORSE <= -1)
 		{
 			return false;
+		}
+		if (global::CustomVfxRenderer.TryPaintMountUIBox(g, ID_HORSE, boxX, boxY, boxW, boxH))
+		{
+			return true;
 		}
 		DataSkillEff partEff = getPartEff(ID_HORSE, true);
 		if (partEff == null || !partEff.isLoadData || partEff.listFrame == null || partEff.listFrame.size() <= 0 || partEff.smallImage == null)

@@ -555,10 +555,17 @@ public partial class Char
 		heightCharName += ((isWolf || isMoto || isNewMount) ? 15 : 0);
 		if (ID_HORSE > -1)
 		{
-			DataSkillEff partEff = getPartEff(ID_HORSE, true);
-			if (partEff != null && partEff.isLoadData)
+			if (global::CustomVfxRenderer.HasMountPartOverride(ID_HORSE))
 			{
-				heightCharName += partEff.dyHorse;
+				heightCharName += global::CustomVfxRenderer.GetMountDyHorse(ID_HORSE);
+			}
+			else
+			{
+				DataSkillEff partEff = getPartEff(ID_HORSE, true);
+				if (partEff != null && partEff.isLoadData)
+				{
+					heightCharName += partEff.dyHorse;
+				}
 			}
 		}
 		if (isInvisible && !me)

@@ -67,6 +67,15 @@ public partial class Char
 			dxnewhorse = 0;
 			return;
 		}
+		bool isCustomMoving = (statusMe == 2 || statusMe == 3 || statusMe == 4 || statusMe == 10);
+		if (global::CustomVfxRenderer.TryGetMountRiderOffset(ID_HORSE, cdir, isCustomMoving, out int cDx, out int cDy, out int cRideCf))
+		{
+			dxnewhorse = cDx;
+			dynewhhorse = cDy;
+			FramecharRideHorse = cRideCf;
+			cf = cRideCf;
+			return;
+		}
 		DataSkillEff partEff = getPartEff(ID_HORSE, true);
 		if (partEff != null && partEff.isLoadData)
 		{
