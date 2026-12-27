@@ -135,11 +135,13 @@ public partial class Char
             return false;
         }
 
-        bool holdUp = GameCanvas.keyHold[Key.NUM2] || GameCanvas.keyHold[24];
+        bool allowRawPad = !Main.isPC || global::J2meKeypadOverlay.IsActive;
+        bool holdUp = GameCanvas.keyHold[Key.NUM2] || GameCanvas.keyHold[24] || (allowRawPad && GameCanvas.keyHold[2]);
         bool holdUpLeft = GameCanvas.keyHold[Key.NUM1];
         bool holdUpRight = GameCanvas.keyHold[Key.NUM3];
-        bool holdLeft = GameCanvas.keyHold[Key.NUM4] || GameCanvas.keyHold[23];
-        bool holdRight = GameCanvas.keyHold[Key.NUM6] || GameCanvas.keyHold[22];
+        bool holdDown = GameCanvas.keyHold[Key.NUM8] || GameCanvas.keyHold[25] || (allowRawPad && GameCanvas.keyHold[8]);
+        bool holdLeft = GameCanvas.keyHold[Key.NUM4] || GameCanvas.keyHold[23] || (allowRawPad && GameCanvas.keyHold[4]);
+        bool holdRight = GameCanvas.keyHold[Key.NUM6] || GameCanvas.keyHold[22] || (allowRawPad && GameCanvas.keyHold[6]);
 
         bool anyUp = holdUp || holdUpLeft || holdUpRight;
         bool moveLeft = holdLeft || holdUpLeft;
@@ -178,6 +180,8 @@ public partial class Char
         int horizSpeed = Mathf.Max(4, Mathf.RoundToInt(getSpeed() * mult));
         int upSpeed = Mathf.Max(4, Mathf.RoundToInt(5f * mult));
         int diagUpSpeed = Mathf.Max(3, Mathf.RoundToInt(4f * mult));
+        int downSpeed = Mathf.Max(4, Mathf.RoundToInt(5f * mult));
+        int diagDownSpeed = Mathf.Max(3, Mathf.RoundToInt(4f * mult));
 
         if (anyUp && moveLeft && !moveRight)
         {
@@ -200,6 +204,29 @@ public partial class Char
             cvx = 0;
             cvy = -upSpeed;
             flySwordDirAngle = 25;
+            flyHoverStartMs = 0L;
+        }
+        else if (holdDown && moveLeft && !moveRight)
+        {
+            cdir = -1;
+            cvx = -horizSpeed;
+            cvy = diagDownSpeed;
+            flySwordDirAngle = -18;
+            flyHoverStartMs = 0L;
+        }
+        else if (holdDown && moveRight && !moveLeft)
+        {
+            cdir = 1;
+            cvx = horizSpeed;
+            cvy = diagDownSpeed;
+            flySwordDirAngle = -18;
+            flyHoverStartMs = 0L;
+        }
+        else if (holdDown)
+        {
+            cvx = 0;
+            cvy = downSpeed;
+            flySwordDirAngle = -25;
             flyHoverStartMs = 0L;
         }
         else if (moveLeft && !moveRight)
@@ -317,12 +344,23 @@ public partial class Char
             }
         }
 
-        // Vertical step: allow 1-way pass-through upward across thin T_TOP floors, block true T_BOTTOM ceilings
+        // Vertical step: allow 1-way pass-through across thin T_TOP aerial platforms;
+        // block true T_BOTTOM ceilings upward, and cleanly land when descending onto T_SOLIDGROUND.
         int postCeilNextY = rawNextY;
+        bool landedOnSolidGround = false;
         if (moveVy < 0 && postCeilNextY > ch && TileMap.tileTypeAt(postWallNextX, postCeilNextY - ch, TileMap.T_BOTTOM))
         {
             postCeilNextY = cy;
             cvy = 0;
+        }
+        else if (moveVy > 0 && TileMap.tileTypeAt(postWallNextX, postCeilNextY, TileMap.T_SOLIDGROUND))
+        {
+            int groundY = TileMap.tileYofPixel(postCeilNextY);
+            if (groundY >= cy)
+            {
+                postCeilNextY = groundY;
+                landedOnSolidGround = true;
+            }
         }
 
         int clampedRawX = (TileMap.pxw > 0) ? Mathf.Clamp(rawNextX, 0, TileMap.pxw) : rawNextX;
@@ -392,6 +430,18 @@ public partial class Char
 
         cx = nextX;
         cy = nextY;
+        if (landedOnSolidGround)
+        {
+            isSwordFlying = false;
+            flySwordDirAngle = 0;
+            flySwordSmoothPitch = 0f;
+            flyHoverStartMs = 0L;
+            flyTrailCount = 0;
+            cvx = 0;
+            cvy = 0;
+            statusMe = 1;
+            syncFlySwordStateToServer(true);
+        }
     }
 
     private Waypoint findFlyWaypointMatch(int rawNextX, int rawNextY, int postWallNextX, int postCeilNextY, int moveVx, int moveVy)

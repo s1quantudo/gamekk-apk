@@ -31,6 +31,7 @@ public partial class GameCanvas
 			}
 			debug("PE", 1);
 			paintKiemduyetTime(g);
+			global::WorldVipBossVisuals.PaintTopMostOverlay(g);
 		}
 		catch (Exception ex)
 		{

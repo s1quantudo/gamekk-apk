@@ -719,6 +719,7 @@ public partial class Controller
 				case Cmd.OFFLINE_AUTO_FEATURE: OfflineAutoScr.onMessage(msg); break; // Treo OFF //OfflineAutoScr.cs
 				case Cmd.EQUIP3_SYNC_FEATURE: onEquip3SyncMessage(msg); break; // Trang bị 3
 				case Cmd.FLY_SWORD_FEATURE: FlySwordVisuals.onMessage(msg); break; // Ngự Kiếm Phi Hành
+				case Cmd.WORLD_VIP_BOSS_FEATURE: WorldVipBossVisuals.onMessage(msg); break; // Boss Độc Cô Cầu Bại
 			}
 		}
 		catch (Exception)

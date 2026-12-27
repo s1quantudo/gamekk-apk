@@ -49,7 +49,7 @@ public partial class GameScr
 		return GameCanvas.isPortraitUI() && !isPaintPopup() && !isOpenUI()
 			&& !GameCanvas.menu.showMenu && GameCanvas.currentDialog == null
 			&& ChatPopup.currentMultilineChatPopup == null && !ChatTextField.gI().isShow
-			&& !FeaturePanel.isShow && center != cmdDead;
+			&& !FeaturePanel.isShow;
 	}
 
 	public static void getPortraitHudBarRect(out int barX, out int barY, out int barW, out int barH,
@@ -95,6 +95,23 @@ public partial class GameScr
 		modH = 26;
 		xMod = gW - modW - 4;
 		yMod = gH - modH - 4;
+	}
+
+	public static void getPortraitDeadButtonsLayout(out int btn1X, out int btn2X, out int btnY, out int btnW, out int btnH)
+	{
+		int btnSz, xTray, yTray, xAuto, yAuto, xMenu, yMenu, xBag, yBag, xMod, yMod, modW, modH;
+		getPortraitBottomHudLayout(out btnSz, out xTray, out yTray, out xAuto, out yAuto, out xMenu, out yMenu, out xBag, out yBag, out xMod, out yMod, out modW, out modH);
+		int leftLimit = xBag + btnSz + 4;
+		int rightLimit = xMod - 4;
+		int availW = System.Math.Max(92, rightLimit - leftLimit);
+		const int gap = 4;
+		btnW = System.Math.Min(68, System.Math.Max(44, (availW - gap) / 2));
+		btnH = 24;
+		int totalW = btnW * 2 + gap;
+		int startX = leftLimit + (availW - totalW) / 2;
+		btn1X = startX;
+		btn2X = startX + btnW + gap;
+		btnY = gH - btnH - 4;
 	}
 
 	public static void getPortraitSkillSlotRect(int idx, out int sx, out int sy, out int sz)
@@ -245,15 +262,17 @@ public partial class GameScr
 	{
 		int visW = GameCanvas.getVisibleWidth();
 		int visH = GameCanvas.getVisibleHeight();
-		int cxL, cyL, cxR, cyR, cxU, cyU;
-		float scL, scR, scU;
+		int cxL, cyL, cxR, cyR, cxU, cyU, cxD, cyD;
+		float scL, scR, scU, scD;
 		global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_LEFT,  xL, yL, 34, visW, visH, out cxL, out cyL, out scL);
 		global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_RIGHT, xR, yR, 34, visW, visH, out cxR, out cyR, out scR);
 		global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_JUMP,  xU, yU, 34, visW, visH, out cxU, out cyU, out scU);
+		global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_DOWN,  xD, yD, 34, visW, visH, out cxD, out cyD, out scD);
 
 		paintSingleTouchKey(g, cxL, cyL, scL, 2, -2, 0, !global::TouchKeyLayout.IsEditing && mScreen.keyTouch == 4);
 		paintSingleTouchKey(g, cxR, cyR, scR, 0,  0, 0, !global::TouchKeyLayout.IsEditing && mScreen.keyTouch == 6);
 		paintSingleTouchKey(g, cxU, cyU, scU, 7,  0, -2, !global::TouchKeyLayout.IsEditing && mScreen.keyTouch == 3);
+		paintSingleTouchKey(g, cxD, cyD, scD, 5,  0,  2, !global::TouchKeyLayout.IsEditing && mScreen.keyTouch == 8);
 	}
 
 	private void paintTouchControl(mGraphics g)
@@ -358,7 +377,7 @@ public partial class GameScr
 				int visH = GameCanvas.getVisibleHeight();
 				global::TouchKeyLayout.DrawEditorBackdrop(visW, visH, mGraphics.zoomLevel);
 				paintTouchMoveKeys(g);
-				global::TouchKeyLayout.DrawEditorForeground(visW, visH, mGraphics.zoomLevel, xL, yL, xR, yR, xU, yU, 34);
+				global::TouchKeyLayout.DrawEditorForeground(visW, visH, mGraphics.zoomLevel, xL, yL, xR, yR, xU, yU, xD, yD, 34);
 			}
 			return;
 		}
@@ -1072,7 +1091,7 @@ public partial class GameScr
 			}
 		}
 
-		// 2. Giữa dưới cùng (sát mép trên bàn phím J2ME): 5 ô kỹ năng (bỏ hẳn 3 nút đáy ở ngoài map)
+		// 2. Giữa dưới cùng (sát mép trên bàn phím J2ME): 5 ô kỹ năng khi sống, hoặc 2 nút chức năng ở giữa khi chết (không đè Mod)
 		if (center != cmdDead)
 		{
 			for (int i = 0; i < 5; i++)
@@ -1092,6 +1111,17 @@ public partial class GameScr
 				}
 				mFont.number_yellow.drawString(g, (i + 1).ToString(), sx + 2, sy + 1, mFont.LEFT);
 			}
+		}
+		else
+		{
+			int btn1X, btn2X, btnY, btnW, btnH;
+			getPortraitDeadButtonsLayout(out btn1X, out btn2X, out btnY, out btnW, out btnH);
+			bool f1 = GameCanvas.isPointerHoldIn(btn1X - 2, btnY - 2, btnW + 4, btnH + 4) && GameCanvas.isPointerDown;
+			bool f2 = GameCanvas.isPointerHoldIn(btn2X - 2, btnY - 2, btnW + 4, btnH + 4) && GameCanvas.isPointerDown;
+			Paint.PaintObsidianButton(g, btn1X, btnY, btnW, btnH, f1, 5);
+			mFont.tahoma_7b_yellow.drawStringVCenter(g, mResources.DIES[2], btn1X + btnW / 2, btnY, btnH, mFont.CENTER);
+			Paint.PaintObsidianButton(g, btn2X, btnY, btnW, btnH, f2, 5);
+			mFont.tahoma_7b_yellow.drawStringVCenter(g, "Hồi sinh", btn2X + btnW / 2, btnY, btnH, mFont.CENTER);
 		}
 	}
 

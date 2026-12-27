@@ -99,30 +99,52 @@ public class GamePad
 				yM = GameCanvas.py;
 			}
 			resetHold();
-			if ((angle <= 360 && angle > 340) || (angle > 0 && angle <= 90))
+			if ((angle <= 360 && angle > 340) || (angle >= 0 && angle <= 25))
 			{
 				GameScr.auto = 0;
 				GameCanvas.keyHold[6] = true;
 			}
-			else if (angle > 290 && angle <= 340)
+			else if (angle > 25 && angle <= 65)
 			{
 				GameScr.auto = 0;
-				GameCanvas.keyHold[3] = true;
+				GameCanvas.keyHold[6] = true;
+				GameCanvas.keyHold[Key.NUM6] = true;
+				GameCanvas.keyHold[8] = true;
+				GameCanvas.keyHold[Key.NUM8] = true;
 			}
-			else if (angle > 250 && angle <= 290)
+			else if (angle > 65 && angle <= 115)
 			{
 				GameScr.auto = 0;
-				GameCanvas.keyHold[2] = true;
+				GameCanvas.keyHold[8] = true;
+				GameCanvas.keyHold[Key.NUM8] = true;
+			}
+			else if (angle > 115 && angle <= 155)
+			{
+				GameScr.auto = 0;
+				GameCanvas.keyHold[4] = true;
+				GameCanvas.keyHold[Key.NUM4] = true;
+				GameCanvas.keyHold[8] = true;
+				GameCanvas.keyHold[Key.NUM8] = true;
+			}
+			else if (angle > 155 && angle <= 200)
+			{
+				GameScr.auto = 0;
+				GameCanvas.keyHold[4] = true;
 			}
 			else if (angle > 200 && angle <= 250)
 			{
 				GameScr.auto = 0;
 				GameCanvas.keyHold[1] = true;
 			}
-			else if (angle > 90 && angle <= 200)
+			else if (angle > 250 && angle <= 290)
 			{
 				GameScr.auto = 0;
-				GameCanvas.keyHold[4] = true;
+				GameCanvas.keyHold[2] = true;
+			}
+			else if (angle > 290 && angle <= 340)
+			{
+				GameScr.auto = 0;
+				GameCanvas.keyHold[3] = true;
 			}
 		}
 		else
@@ -141,6 +163,8 @@ public class GamePad
 		GameCanvas.keyHold[Key.NUM3] = false;
 		GameCanvas.keyHold[Key.NUM4] = false;
 		GameCanvas.keyHold[Key.NUM6] = false;
+		GameCanvas.keyHold[Key.NUM8] = false;
+		GameCanvas.keyHold[8] = false;
 	}
 
 	public void paint(mGraphics g)

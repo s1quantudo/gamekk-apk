@@ -108,6 +108,7 @@ public partial class GameCanvas
 			GameScr.vFriend.removeAllElements();
 			GameScr.vEnemies.removeAllElements();
 			Char.clan = null;
+			global::WorldVipBossVisuals.ClearCurrentTab();
 			OfflineAutoScr.showPendingLoginNoticeIfAny();
 		}
 		catch (Exception)

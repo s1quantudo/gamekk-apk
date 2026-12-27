@@ -53,6 +53,7 @@ public partial class GameScr
 			((ItemTree)vItemTreeBehind.elementAt(i)).paint(g);
 		}
 		TileMap.paintTilemap(g);
+		global::WorldVipBossVisuals.PaintWorldGroundTelegraph(g);
 		for (int i = 0; i < vItemTreeBetwen.size(); i++)
 		{
 			((ItemTree)vItemTreeBetwen.elementAt(i)).paint(g);
@@ -146,6 +147,7 @@ public partial class GameScr
 		{
 		}
 		paintCaptcha(g);
+		global::WorldVipBossVisuals.PaintWorldBossHud(g);
 		GameCanvas.debug("PA11", 1);
 		for (int i = 0; i < vSet.size(); i++)
 		{

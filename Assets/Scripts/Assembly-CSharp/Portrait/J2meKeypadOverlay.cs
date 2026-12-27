@@ -189,7 +189,7 @@ public static partial class J2meKeypadOverlay
 
         // Row 4 (13..15)
         new KeyDef { Label = "7",  SubLabel = "",     DisplayName = "Skill 1",    KeyCode = 55,  Group = KeyGroup.Normal, DefNx = 0.3070f, DefNy = 0.8750f, DefNw = 0.172f, DefNh = 0.2080f },
-        new KeyDef { Label = "8",  SubLabel = "",     DisplayName = "Xuống / SK2",KeyCode = 56,  Group = KeyGroup.Normal, DefNx = 0.5000f, DefNy = 0.8750f, DefNw = 0.172f, DefNh = 0.2080f },
+        new KeyDef { Label = "8",  SubLabel = "",     DisplayName = "Xuống",      KeyCode = 56,  Group = KeyGroup.Normal, DefNx = 0.5000f, DefNy = 0.8750f, DefNw = 0.172f, DefNh = 0.2080f },
         new KeyDef { Label = "9",  SubLabel = "",     DisplayName = "Skill 3",    KeyCode = 57,  Group = KeyGroup.Normal, DefNx = 0.6930f, DefNy = 0.8750f, DefNw = 0.172f, DefNh = 0.2080f },
     };
 

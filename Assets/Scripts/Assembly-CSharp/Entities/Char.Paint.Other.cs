@@ -154,16 +154,16 @@ public partial class Char
 		{
 			paint_No(g);
 		}
+		if (!isSwordFlying)
+		{
+			FlySwordVisuals.PaintOnBack(g, this);
+		}
 		paintCharName_HP_MP_Overhead(g);
 		int appliedFlyBobY = 0;
 		if (isSwordFlying)
 		{
 			appliedFlyBobY = UnityEngine.Mathf.RoundToInt(FlySwordVisuals.GetCurrentFlyHoverBob(this));
 			FlySwordVisuals.PaintUnderFeet(g, this, appliedFlyBobY);
-		}
-		else
-		{
-			FlySwordVisuals.PaintOnBack(g, this);
 		}
 		short savedHorse = ID_HORSE;
 		bool appliedSwordTilt = false;

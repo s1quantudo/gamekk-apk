@@ -637,4 +637,6 @@ public class Cmd
 	public const sbyte EQUIP3_SYNC_FEATURE = 12;
 
 	public const sbyte FLY_SWORD_FEATURE = 13;
+
+	public const sbyte WORLD_VIP_BOSS_FEATURE = 14;
 }

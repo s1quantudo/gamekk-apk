@@ -28,7 +28,7 @@ public partial class GameScr
 		{
 			int edRes = global::TouchKeyLayout.UpdateEditor(
 				GameCanvas.getVisibleWidth(), GameCanvas.getVisibleHeight(),
-				xL, yL, xR, yR, xU, yU, 34,
+				xL, yL, xR, yR, xU, yU, xD, yD, 34,
 				GameCanvas.px, GameCanvas.py,
 				GameCanvas.isPointerDown, GameCanvas.isPointerJustRelease, GameCanvas.isPointerClick);
 			if (edRes == 1)
@@ -558,18 +558,7 @@ public partial class GameScr
 			updateKeyCaptcha();
 		}
 		GameCanvas.debug("F17", 0);
-		if (Main.isMayTinh)
-		{
-			if (GameCanvas.keyPressedz[(!GameCanvas.isChangMapKey) ? 21 : 2])
-			{
-				doChangeSkill();
-			}
-		}
-		else if (GameCanvas.keyPressedz[8] && GameCanvas.keyAsciiPress != 56)
-		{
-			GameCanvas.keyPressedz[8] = false;
-			doChangeSkill();
-		}
+		// Đã bỏ cơ chế ấn nút xuống / phím 8 để đổi chiêu nhằm dành trọn nút xuống cho Ngự Kiếm Phi Hành.
 		GameCanvas.debug("F20", 0);
 		if (GameCanvas.keyAsciiPress != 0)
 		{
@@ -624,10 +613,14 @@ public partial class GameScr
 				}
 				else if (GameCanvas.keyAsciiPress == 56)
 				{
-					isShortcut = true;
-					if (keySkill[1] != null)
+					// Bản dọc (J2ME): bỏ cơ chế phím 8 là phím tắt W (keySkill[1]), dành phím 8 cho thao tác đi/bay xuống.
+					if (!GameCanvas.isPortraitUI() && !global::J2meKeypadOverlay.IsActive)
 					{
-						doUseSkill(keySkill[1], true, true);
+						isShortcut = true;
+						if (keySkill[1] != null)
+						{
+							doUseSkill(keySkill[1], true, true);
+						}
 					}
 				}
 				else if (GameCanvas.keyAsciiPress == 57)
@@ -686,6 +679,9 @@ public partial class GameScr
 				bool[] keyHold4 = GameCanvas.keyHold;
 				bool flag;
 				GameCanvas.keyHold[23] = (flag = (GameCanvas.keyHold[24] = false));
+				GameCanvas.keyHold[25] = false;
+				GameCanvas.keyHold[Key.NUM8] = false;
+				GameCanvas.keyHold[8] = false;
 				keyHold4[22] = flag;
 				keyHold3[nUM3] = flag;
 				keyHold2[nUM2] = flag;
@@ -765,11 +761,12 @@ public partial class GameScr
 		{
 			int visW = GameCanvas.getVisibleWidth();
 			int visH = GameCanvas.getVisibleHeight();
-			int cxL, cyL, cxR, cyR, cxU, cyU;
-			float scL, scR, scU;
+			int cxL, cyL, cxR, cyR, cxU, cyU, cxD, cyD;
+			float scL, scR, scU, scD;
 			global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_LEFT,  xL, yL, 34, visW, visH, out cxL, out cyL, out scL);
 			global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_RIGHT, xR, yR, 34, visW, visH, out cxR, out cyR, out scR);
 			global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_JUMP,  xU, yU, 34, visW, visH, out cxU, out cyU, out scU);
+			global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_DOWN,  xD, yD, 34, visW, visH, out cxD, out cyD, out scD);
 
 			int halfU = System.Math.Max(12, (int)(17f * scU));
 			int diagW = System.Math.Max(16, (int)(26f * scU));
@@ -779,15 +776,17 @@ public partial class GameScr
 			}
 			int rL = System.Math.Max(18, (int)(19f * scL)) + 4;
 			int rR = System.Math.Max(19, (int)(21f * scR)) + 4;
+			int rD = System.Math.Max(19, (int)(21f * scD)) + 4;
 			if (Res.inRect(cxL - rL, cyL - rL, rL * 2, rL * 2, px, py)
-				|| Res.inRect(cxR - rR, cyR - rR, rR * 2, rR * 2, px, py))
+				|| Res.inRect(cxR - rR, cyR - rR, rR * 2, rR * 2, px, py)
+				|| Res.inRect(cxD - rD, cyD - rD, rD * 2, rD * 2, px, py))
 			{
 				return true;
 			}
-			// Vùng nối giữa phím Trái và phím Phải dưới đáy trái
-			int minMoveX = System.Math.Min(cxL - rL, cxU - halfU - diagW);
-			int maxMoveX = System.Math.Max(cxR + rR, cxU + halfU + diagW);
-			int minMoveY = System.Math.Min(cyL - rL, cyR - rR);
+			// Vùng nối giữa phím Trái, Xuống và phím Phải dưới đáy trái
+			int minMoveX = System.Math.Min(System.Math.Min(cxL - rL, cxD - rD), cxU - halfU - diagW);
+			int maxMoveX = System.Math.Max(System.Math.Max(cxR + rR, cxD + rD), cxU + halfU + diagW);
+			int minMoveY = System.Math.Min(System.Math.Min(cyL - rL, cyR - rR), cyD - rD);
 			if (px >= minMoveX && px <= maxMoveX && py >= minMoveY)
 			{
 				return true;
@@ -1036,7 +1035,7 @@ public partial class GameScr
 		// Danh sách nhân vật trong khu (nếu đang bật)
 		updatePointerHudCharList(ref flag);
 
-		// 3. 5 ô kỹ năng ở giữa dưới cùng
+		// 3. 5 ô kỹ năng ở giữa dưới cùng (hoặc 2 nút chức năng Quay về / Hồi sinh ở giữa khi chết)
 		if (center != cmdDead)
 		{
 			for (int i = 0; i < 5; i++)
@@ -1058,6 +1057,35 @@ public partial class GameScr
 						GameCanvas.isPointerJustRelease = false;
 						return;
 					}
+				}
+			}
+		}
+		else
+		{
+			int btn1X, btn2X, btnY, btnW, btnH;
+			getPortraitDeadButtonsLayout(out btn1X, out btn2X, out btnY, out btnW, out btnH);
+			if (GameCanvas.isPointerHoldIn(btn1X - 2, btnY - 2, btnW + 4, btnH + 4))
+			{
+				flag = true;
+				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+				{
+					Sound.play(Sound.MBClick, 0.5f);
+					Service.gI().returnTownFromDead();
+					GameCanvas.isPointerClick = false;
+					GameCanvas.isPointerJustRelease = false;
+					return;
+				}
+			}
+			if (GameCanvas.isPointerHoldIn(btn2X - 2, btnY - 2, btnW + 4, btnH + 4))
+			{
+				flag = true;
+				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+				{
+					Sound.play(Sound.MBClick, 0.5f);
+					Service.gI().wakeUpFromDead();
+					GameCanvas.isPointerClick = false;
+					GameCanvas.isPointerJustRelease = false;
+					return;
 				}
 			}
 		}

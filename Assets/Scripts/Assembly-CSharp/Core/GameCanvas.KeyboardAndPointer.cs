@@ -474,18 +474,22 @@ public partial class GameCanvas
 			keyHold[22] = false;
 			break;
 		case 50:
+			keyHold[2] = false;
 			keyHold[Key.NUM2] = false;
 			keyReleasedz[Key.NUM2] = true;
 			break;
 		case 52:
+			keyHold[4] = false;
 			keyHold[Key.NUM4] = false;
 			keyReleasedz[Key.NUM4] = true;
 			break;
 		case 54:
+			keyHold[6] = false;
 			keyHold[Key.NUM6] = false;
 			keyReleasedz[Key.NUM6] = true;
 			break;
 		case 56:
+			keyHold[8] = false;
 			keyHold[Key.NUM8] = false;
 			keyReleasedz[Key.NUM8] = true;
 			break;

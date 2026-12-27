@@ -32,6 +32,13 @@ public static class FlySwordVisuals
         public float BackOffsetY = -20.0f;
         public float BackAngle = -38.0f;
         public float BobAmp = 2.2f;
+        public float OrbitSpeed = 2.15f;
+        public float OrbitMinRadiusX = 36.0f;
+        public float OrbitPaddingX = 6.0f;
+        public float OrbitRadiusY = 4.0f;
+        public float OrbitMinScale = 0.76f;
+        public float OrbitMaxScale = 1.08f;
+        public float OrbitBackAlpha = 0.76f;
     }
 
     private sealed class TierFrames
@@ -106,7 +113,14 @@ public static class FlySwordVisuals
                 BackOffsetX = defaults.BackOffsetX,
                 BackOffsetY = defaults.BackOffsetY,
                 BackAngle = defaults.BackAngle,
-                BobAmp = defaults.BobAmp
+                BobAmp = defaults.BobAmp,
+                OrbitSpeed = defaults.OrbitSpeed,
+                OrbitMinRadiusX = defaults.OrbitMinRadiusX,
+                OrbitPaddingX = defaults.OrbitPaddingX,
+                OrbitRadiusY = defaults.OrbitRadiusY,
+                OrbitMinScale = defaults.OrbitMinScale,
+                OrbitMaxScale = defaults.OrbitMaxScale,
+                OrbitBackAlpha = defaults.OrbitBackAlpha
             };
             if (!string.IsNullOrEmpty(json))
             {
@@ -133,6 +147,13 @@ public static class FlySwordVisuals
         if (TryFloat(block, "backOffsetY", out v)) cfg.BackOffsetY = v;
         if (TryFloat(block, "backAngle", out v)) cfg.BackAngle = v;
         if (TryFloat(block, "bobAmp", out v)) cfg.BobAmp = Mathf.Max(0f, v);
+        if (TryFloat(block, "orbitSpeed", out v)) cfg.OrbitSpeed = Mathf.Max(0.2f, v);
+        if (TryFloat(block, "orbitMinRadiusX", out v)) cfg.OrbitMinRadiusX = Mathf.Max(16f, v);
+        if (TryFloat(block, "orbitPaddingX", out v)) cfg.OrbitPaddingX = Mathf.Max(0f, v);
+        if (TryFloat(block, "orbitRadiusY", out v)) cfg.OrbitRadiusY = Mathf.Max(2f, v);
+        if (TryFloat(block, "orbitMinScale", out v)) cfg.OrbitMinScale = Mathf.Clamp(v, 0.35f, 1.2f);
+        if (TryFloat(block, "orbitMaxScale", out v)) cfg.OrbitMaxScale = Mathf.Clamp(v, 0.5f, 1.5f);
+        if (TryFloat(block, "orbitBackAlpha", out v)) cfg.OrbitBackAlpha = Mathf.Clamp(v, 0.25f, 1.0f);
     }
 
     private static bool TryFloat(string block, string field, out float value)
@@ -346,6 +367,77 @@ public static class FlySwordVisuals
         g.drawTextureRotated(tex, x, y + bob, w, h, 0f, false, Color.white);
     }
 
+    private static bool TryGetTitleOrbitAnchor(Char c, out float centerX, out float centerY, out float titleHalfW, out float titleHalfH)
+    {
+        centerX = 0f;
+        centerY = 0f;
+        titleHalfW = 0f;
+        titleHalfH = 0f;
+        if (c == null || c.ID_NAME <= -1 || c.statusMe == 14 || c.isInvisible)
+        {
+            return false;
+        }
+        DataSkillEff titleEff = c.getPartEff(c.ID_NAME, false);
+        if (titleEff == null)
+        {
+            return false;
+        }
+        int anchorY = c.cy - c.getDyHorse();
+        float minX, maxX, minY, maxY;
+        if (titleEff.TryGetVisualBounds(out minX, out maxX, out minY, out maxY))
+        {
+            centerX = c.cx + (minX + maxX) * 0.5f;
+            centerY = anchorY + (minY + maxY) * 0.5f;
+            titleHalfW = Mathf.Max(20f, (maxX - minX) * 0.5f);
+            titleHalfH = Mathf.Max(8f, (maxY - minY) * 0.5f);
+            return true;
+        }
+        centerX = c.cx;
+        centerY = anchorY - 58f;
+        titleHalfW = 36f;
+        titleHalfH = 12f;
+        return true;
+    }
+
+    private static void PaintTitleOrbitPass(mGraphics g, Char c, TierConfig cfg, TierFrames tf, bool isFrontPass,
+                                            float centerX, float centerY, float titleHalfW, float titleHalfH)
+    {
+        float t = Time.realtimeSinceStartup;
+        float phase = (c.charID & 7) * 0.85f;
+        float theta = t * cfg.OrbitSpeed + phase;
+        float z = Mathf.Sin(theta); // < 0: behind title (back pass), >= 0: in front of title (front pass)
+        if (isFrontPass ? (z < 0f) : (z >= 0f))
+        {
+            return;
+        }
+
+        Texture2D tex = (tf.Back != null && tf.Back.Length > 0)
+            ? PickFrame(tf.Back, cfg.BackFps, t, c.charID)
+            : PickFrame(tf.Fly, cfg.BackFps, t, c.charID);
+        if (tex == null || tex.width <= 0) return;
+
+        // Keep strictly upright pointing straight up to the sky regardless of facing direction
+        float uprightAngle = (Mathf.Abs(Mathf.Abs(cfg.BackAngle) - 90f) < 15f) ? -90f : 0f;
+        float baseW = cfg.BackWidth;
+        float baseH = baseW * ((float)tex.height / (float)tex.width);
+        float uprightHalfW = (Mathf.Abs(uprightAngle) > 45f) ? (baseH * 0.5f) : (baseW * 0.5f);
+
+        float depthT = (z + 1f) * 0.5f;
+        float scale = Mathf.Lerp(cfg.OrbitMinScale, cfg.OrbitMaxScale, depthT);
+        float alpha = Mathf.Lerp(cfg.OrbitBackAlpha, 1.0f, depthT);
+        float shade = Mathf.Lerp(0.84f, 1.0f, depthT);
+
+        // Orbit diameter strictly encloses the full title width + sword half-width + padding so it never cuts through title
+        float radiusX = Mathf.Max(cfg.OrbitMinRadiusX, titleHalfW + uprightHalfW * cfg.OrbitMaxScale + cfg.OrbitPaddingX);
+        float radiusY = Mathf.Clamp(titleHalfH * 0.55f + cfg.OrbitRadiusY, 6f, 18f);
+        float bob = Mathf.Sin(t * 3.0f + phase) * cfg.BobAmp;
+
+        float sx = centerX + Mathf.Cos(theta) * radiusX;
+        float sy = centerY + z * radiusY + bob;
+
+        g.drawTextureRotated(tex, sx, sy, baseW * scale, baseH * scale, uprightAngle, false, new Color(shade, shade, shade, alpha));
+    }
+
     public static void PaintOnBack(mGraphics g, Char c)
     {
         if (c == null || c.isSwordFlying) return;
@@ -356,6 +448,13 @@ public static class FlySwordVisuals
         TierFrames tf = GetTierFrames(tier);
         if (tf == null) return;
         TierConfig cfg = _configs[tier];
+
+        float centerX, centerY, titleHalfW, titleHalfH;
+        if (TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
+        {
+            PaintTitleOrbitPass(g, c, cfg, tf, false, centerX, centerY, titleHalfW, titleHalfH);
+            return;
+        }
 
         float t = Time.realtimeSinceStartup;
         Texture2D tex = (tf.Back != null && tf.Back.Length > 0)
@@ -433,14 +532,26 @@ public static class FlySwordVisuals
 
     public static void PaintForeground(mGraphics g, Char c, float hoverBob)
     {
-        if (c == null || !c.isSwordFlying) return;
+        if (c == null) return;
         int tier = c.getEffectiveFlySwordDisplayTier();
         if (tier < 0) return;
 
         EnsureConfigLoaded();
         TierFrames tf = GetTierFrames(tier);
-        if (tf == null || tf.Front == null || tf.Front.Length == 0) return;
+        if (tf == null) return;
         TierConfig cfg = _configs[tier];
+
+        if (!c.isSwordFlying)
+        {
+            float centerX, centerY, titleHalfW, titleHalfH;
+            if (TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH))
+            {
+                PaintTitleOrbitPass(g, c, cfg, tf, true, centerX, centerY, titleHalfW, titleHalfH);
+            }
+            return;
+        }
+
+        if (tf.Front == null || tf.Front.Length == 0) return;
 
         float t = Time.realtimeSinceStartup;
         Texture2D tex = PickFrame(tf.Front, cfg.Fps, t, c.charID);

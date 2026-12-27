@@ -387,6 +387,8 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         public int yF;
         public int xU;
         public int yU;
+        public int xD;
+        public int yD;
         public int xHP;
         public int yHP;
         public int xMP;
@@ -934,6 +936,8 @@ public partial class GameScr : mScreen, IChatable, IActionListener
     private static ref int yF => ref _S.yF;
     private static ref int xU => ref _S.xU;
     private static ref int yU => ref _S.yU;
+    private static ref int xD => ref _S.xD;
+    private static ref int yD => ref _S.yD;
     private static ref int xHP => ref _S.xHP;
     private static ref int yHP => ref _S.yHP;
     private static ref int xMP => ref _S.xMP;

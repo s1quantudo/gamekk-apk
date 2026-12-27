@@ -237,6 +237,8 @@ public partial class GameScr
 		yR = gH - 42 - lift;
 		xU = xL + 34;
 		yU = gH - 78 - lift;
+		xD = xL + 34;
+		yD = gH - 42 - lift;
 		xF = gW - 60;
 		yF = gH - 58 - lift;
 		xHP = gW - 148;

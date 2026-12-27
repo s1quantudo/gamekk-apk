@@ -154,6 +154,13 @@ public class DataSkillEff
 
 	public int fh;
 
+	private bool _boundsComputed;
+	private bool _hasBounds;
+	private float _boundMinX;
+	private float _boundMaxX;
+	private float _boundMinY;
+	private float _boundMaxY;
+
 	public float customStartTime = -1f;
 
 	public bool customWasTimed;
@@ -283,6 +290,8 @@ public class DataSkillEff
 			}
 			fw = smallImage[0].w;
 			fh = (short)num2;
+			_boundsComputed = false;
+			_hasBounds = false;
 			short num4 = 0;
 			num4 = ((!flag) ? dataInputStream.readShort() : ((short)dataInputStream.readUnsignedByte()));
 			sequence = new sbyte[num4];
@@ -541,6 +550,64 @@ public class DataSkillEff
 		}
 		catch (Exception)
 		{
+		}
+	}
+
+	public bool TryGetVisualBounds(out float minX, out float maxX, out float minY, out float maxY)
+	{
+		if (!_boundsComputed)
+		{
+			_boundsComputed = true;
+			_hasBounds = false;
+			if (isLoadData && smallImage != null && listFrame != null && listFrame.size() > 0)
+			{
+				float loX = 99999f;
+				float hiX = -99999f;
+				float loY = 99999f;
+				float hiY = -99999f;
+				int fCount = listFrame.size();
+				for (int i = 0; i < fCount; i++)
+				{
+					FrameEff fe = listFrame.elementAt(i) as FrameEff;
+					if (fe == null) continue;
+					AccumulatePartsBounds(fe.listPartBottom, ref loX, ref hiX, ref loY, ref hiY);
+					AccumulatePartsBounds(fe.listPartTop, ref loX, ref hiX, ref loY, ref hiY);
+				}
+				if (hiX > loX && hiY > loY)
+				{
+					_boundMinX = loX;
+					_boundMaxX = hiX;
+					_boundMinY = loY;
+					_boundMaxY = hiY;
+					_hasBounds = true;
+				}
+			}
+		}
+		minX = _boundMinX;
+		maxX = _boundMaxX;
+		minY = _boundMinY;
+		maxY = _boundMaxY;
+		return _hasBounds;
+	}
+
+	private void AccumulatePartsBounds(MyVector parts, ref float loX, ref float hiX, ref float loY, ref float hiY)
+	{
+		if (parts == null || smallImage == null) return;
+		int count = parts.size();
+		for (int i = 0; i < count; i++)
+		{
+			PartFrame pf = parts.elementAt(i) as PartFrame;
+			if (pf == null || pf.idSmallImg < 0 || pf.idSmallImg >= smallImage.Length) continue;
+			SmallImage si = smallImage[pf.idSmallImg];
+			if (si == null || si.w <= 0 || si.h <= 0) continue;
+			float x0 = pf.dx;
+			float x1 = pf.dx + si.w;
+			float y0 = pf.dy;
+			float y1 = pf.dy + si.h;
+			if (x0 < loX) loX = x0;
+			if (x1 > hiX) hiX = x1;
+			if (y0 < loY) loY = y0;
+			if (y1 > hiY) hiY = y1;
 		}
 	}
 

@@ -11,7 +11,8 @@ public static class TouchKeyLayout
     public const int KEY_LEFT  = 0;
     public const int KEY_RIGHT = 1;
     public const int KEY_JUMP  = 2;
-    public const int KEY_COUNT = 3;
+    public const int KEY_DOWN  = 3;
+    public const int KEY_COUNT = 4;
 
     public const float MIN_SCALE = 0.60f;
     public const float MAX_SCALE = 1.80f;
@@ -25,13 +26,13 @@ public static class TouchKeyLayout
     private const string PREF_SC_PREFIX  = "gkk_tkey_v1_sc_";
     private const string PREF_NUDGE_PX   = "gkk_tkey_v1_nudge_px";
 
-    private static readonly string[] KEY_NAMES = new string[KEY_COUNT] { "Trái", "Phải", "Nhảy" };
+    private static readonly string[] KEY_NAMES = new string[KEY_COUNT] { "Trái", "Phải", "Nhảy", "Xuống" };
 
     private static bool loaded;
     private static bool hasCustom;
     private static readonly float[] savedRx = new float[KEY_COUNT];
     private static readonly float[] savedRy = new float[KEY_COUNT];
-    private static readonly float[] savedSc = new float[KEY_COUNT] { 1f, 1f, 1f };
+    private static readonly float[] savedSc = new float[KEY_COUNT] { 1f, 1f, 1f, 1f };
     private static int nudgeStepPx = 2;
 
     // Working buffers while HUD Layout Editor is open
@@ -39,7 +40,7 @@ public static class TouchKeyLayout
     private static bool workHasCustom;
     private static readonly float[] workRx = new float[KEY_COUNT];
     private static readonly float[] workRy = new float[KEY_COUNT];
-    private static readonly float[] workSc = new float[KEY_COUNT] { 1f, 1f, 1f };
+    private static readonly float[] workSc = new float[KEY_COUNT] { 1f, 1f, 1f, 1f };
 
     private static int selectedKey = KEY_LEFT;
     private static int draggingKey = -1;
@@ -218,13 +219,13 @@ public static class TouchKeyLayout
         return sb.ToString();
     }
 
-    private static void SaveWorkToPrefs(int visW, int visH, int defLX, int defLY, int defRX, int defRY, int defUX, int defUY, int baseSize)
+    private static void SaveWorkToPrefs(int visW, int visH, int defLX, int defLY, int defRX, int defRY, int defUX, int defUY, int defDX, int defDY, int baseSize)
     {
         CommitNudgeInputBuffer();
         hasCustom = workHasCustom;
         PlayerPrefs.SetInt(PREF_HAS_CUSTOM, hasCustom ? 1 : 0);
-        int[] defX = { defLX, defRX, defUX };
-        int[] defY = { defLY, defRY, defUY };
+        int[] defX = { defLX, defRX, defUX, defDX };
+        int[] defY = { defLY, defRY, defUY, defDY };
         int halfBase = baseSize / 2;
         for (int i = 0; i < KEY_COUNT; i++)
         {
@@ -279,11 +280,11 @@ public static class TouchKeyLayout
         return px >= cx - half && px <= cx + half && py >= cy - half && py <= cy + half;
     }
 
-    private static void InitWorkFromDefaultsIfNeeded(int visW, int visH, int defLX, int defLY, int defRX, int defRY, int defUX, int defUY, int baseSize)
+    private static void InitWorkFromDefaultsIfNeeded(int visW, int visH, int defLX, int defLY, int defRX, int defRY, int defUX, int defUY, int defDX, int defDY, int baseSize)
     {
         if (workHasCustom) return;
-        int[] defX = { defLX, defRX, defUX };
-        int[] defY = { defLY, defRY, defUY };
+        int[] defX = { defLX, defRX, defUX, defDX };
+        int[] defY = { defLY, defRY, defUY, defDY };
         int halfBase = baseSize / 2;
         for (int i = 0; i < KEY_COUNT; i++)
         {
@@ -295,13 +296,13 @@ public static class TouchKeyLayout
     }
 
     private static void NudgeSelectedKey(int dirX, int dirY, int visW, int visH,
-                                         int defLX, int defLY, int defRX, int defRY, int defUX, int defUY, int baseSize)
+                                         int defLX, int defLY, int defRX, int defRY, int defUX, int defUY, int defDX, int defDY, int baseSize)
     {
         CommitNudgeInputBuffer();
-        InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+        InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
 
-        int[] defX = { defLX, defRX, defUX };
-        int[] defY = { defLY, defRY, defUY };
+        int[] defX = { defLX, defRX, defUX, defDX };
+        int[] defY = { defLY, defRY, defUY, defDY };
         int curCx, curCy;
         float curSc;
         GetKeyLayout(selectedKey, defX[selectedKey], defY[selectedKey], baseSize, visW, visH, out curCx, out curCy, out curSc);
@@ -358,7 +359,7 @@ public static class TouchKeyLayout
     /// Returns: 0 = editing, 1 = saved & closed, 2 = cancelled & closed.
     /// </summary>
     public static int UpdateEditor(int visW, int visH,
-                                   int defLX, int defLY, int defRX, int defRY, int defUX, int defUY,
+                                   int defLX, int defLY, int defRX, int defRY, int defUX, int defUY, int defDX, int defDY,
                                    int baseSize, int px, int py,
                                    bool isPointerDown, bool isPointerJustRelease, bool isPointerClick)
     {
@@ -366,8 +367,8 @@ public static class TouchKeyLayout
         EnsureLoaded();
         UpdateNudgeInputState();
 
-        int[] defX = { defLX, defRX, defUX };
-        int[] defY = { defLY, defRY, defUY };
+        int[] defX = { defLX, defRX, defUX, defDX };
+        int[] defY = { defLY, defRY, defUY, defDY };
         int[] cxs = new int[KEY_COUNT];
         int[] cys = new int[KEY_COUNT];
         float[] scs = new float[KEY_COUNT];
@@ -405,7 +406,7 @@ public static class TouchKeyLayout
             // 1. Check slider track drag first
             if (px >= trackX - 6 && px <= trackX + trackW + 6 && py >= sliderY - 4 && py <= sliderY + 18)
             {
-                InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                 draggingSlider = true;
                 float t = Mathf.Clamp01((px - trackX) / (float)trackW);
                 workSc[selectedKey] = Mathf.Round((MIN_SCALE + t * (MAX_SCALE - MIN_SCALE)) * 20f) / 20f;
@@ -433,7 +434,7 @@ public static class TouchKeyLayout
                 }
                 if (hit >= 0)
                 {
-                    InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                    InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                     selectedKey = hit;
                     draggingKey = hit;
                     dragOffX = px - cxs[hit];
@@ -476,10 +477,10 @@ public static class TouchKeyLayout
             wasPointerDown = false;
             if (wasDrag) return 0;
 
-            // Key selector tabs: [Trái] [Phải] [Nhảy]
+            // Key selector tabs: [Trái] [Phải] [Nhảy] [Xuống]
             int tabY = cardY + 20;
-            int tabGap = 4;
-            int tabW = (cardW - 16 - tabGap * 2) / 3;
+            int tabGap = 3;
+            int tabW = (cardW - 16 - tabGap * (KEY_COUNT - 1)) / KEY_COUNT;
             for (int i = 0; i < KEY_COUNT; i++)
             {
                 int tx = cardX + 8 + i * (tabW + tabGap);
@@ -493,13 +494,13 @@ public static class TouchKeyLayout
             // '-' / '+' fine scale buttons
             if (px >= minusX - 2 && px <= minusX + 18 && py >= sliderY - 2 && py <= sliderY + 17)
             {
-                InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                 workSc[selectedKey] = Mathf.Clamp(Mathf.Round((workSc[selectedKey] - 0.05f) * 20f) / 20f, MIN_SCALE, MAX_SCALE);
                 return 0;
             }
             if (px >= plusX - 2 && px <= plusX + 18 && py >= sliderY - 2 && py <= sliderY + 17)
             {
-                InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                InitWorkFromDefaultsIfNeeded(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                 workSc[selectedKey] = Mathf.Clamp(Mathf.Round((workSc[selectedKey] + 0.05f) * 20f) / 20f, MIN_SCALE, MAX_SCALE);
                 return 0;
             }
@@ -529,22 +530,22 @@ public static class TouchKeyLayout
             // 4 Directional Nudge Buttons (3 rows: Row 1 Trên, Row 2 Trái - Phải, Row 3 Dưới)
             if (px >= upX && px <= upX + dpadW && py >= upY && py <= upY + dpadH)
             {
-                NudgeSelectedKey(0, -1, visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                NudgeSelectedKey(0, -1, visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                 return 0;
             }
             if (px >= leftX && px <= leftX + dpadW && py >= midY && py <= midY + dpadH)
             {
-                NudgeSelectedKey(-1, 0, visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                NudgeSelectedKey(-1, 0, visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                 return 0;
             }
             if (px >= rightX && px <= rightX + dpadW && py >= midY && py <= midY + dpadH)
             {
-                NudgeSelectedKey(1, 0, visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                NudgeSelectedKey(1, 0, visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                 return 0;
             }
             if (px >= downX && px <= downX + dpadW && py >= downY && py <= downY + dpadH)
             {
-                NudgeSelectedKey(0, 1, visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                NudgeSelectedKey(0, 1, visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                 return 0;
             }
 
@@ -560,7 +561,7 @@ public static class TouchKeyLayout
             {
                 if (px >= saveX && px <= saveX + actW)
                 {
-                    SaveWorkToPrefs(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, baseSize);
+                    SaveWorkToPrefs(visW, visH, defLX, defLY, defRX, defRY, defUX, defUY, defDX, defDY, baseSize);
                     CloseMobileNudgeKb();
                     editingNudgeInput = false;
                     IsEditing = false;
@@ -682,15 +683,15 @@ public static class TouchKeyLayout
     }
 
     public static void DrawEditorForeground(int visW, int visH, int zoom,
-                                            int defLX, int defLY, int defRX, int defRY, int defUX, int defUY,
+                                            int defLX, int defLY, int defRX, int defRY, int defUX, int defUY, int defDX, int defDY,
                                             int baseSize)
     {
         if (!IsEditing || Event.current == null || Event.current.type != EventType.Repaint) return;
         int z = Mathf.Max(1, zoom);
         EnsureStyles(z);
 
-        int[] defX = { defLX, defRX, defUX };
-        int[] defY = { defLY, defRY, defUY };
+        int[] defX = { defLX, defRX, defUX, defDX };
+        int[] defY = { defLY, defRY, defUY, defDY };
 
         // 1. Selection rings & live percentage badges for the 3 keys
         for (int i = 0; i < KEY_COUNT; i++)
@@ -741,8 +742,8 @@ public static class TouchKeyLayout
 
         // Key selector tabs
         int tabY = cardY + 20;
-        int tabGap = 4;
-        int tabW = (cardW - 16 - tabGap * 2) / 3;
+        int tabGap = 3;
+        int tabW = (cardW - 16 - tabGap * (KEY_COUNT - 1)) / KEY_COUNT;
         for (int i = 0; i < KEY_COUNT; i++)
         {
             int tx = cardX + 8 + i * (tabW + tabGap);

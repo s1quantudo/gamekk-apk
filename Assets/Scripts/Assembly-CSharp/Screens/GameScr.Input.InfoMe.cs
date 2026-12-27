@@ -296,11 +296,12 @@ public partial class GameScr
 			{
 				int visW = GameCanvas.getVisibleWidth();
 				int visH = GameCanvas.getVisibleHeight();
-				int cxL, cyL, cxR, cyR, cxU, cyU;
-				float scL, scR, scU;
+				int cxL, cyL, cxR, cyR, cxU, cyU, cxD, cyD;
+				float scL, scR, scU, scD;
 				global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_LEFT,  xL, yL, 34, visW, visH, out cxL, out cyL, out scL);
 				global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_RIGHT, xR, yR, 34, visW, visH, out cxR, out cyR, out scR);
 				global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_JUMP,  xU, yU, 34, visW, visH, out cxU, out cyU, out scU);
+				global::TouchKeyLayout.GetKeyLayout(global::TouchKeyLayout.KEY_DOWN,  xD, yD, 34, visW, visH, out cxD, out cyD, out scD);
 
 				int halfU = System.Math.Max(12, (int)(17f * scU));
 				int diagW = System.Math.Max(16, (int)(26f * scU));
@@ -356,6 +357,17 @@ public partial class GameScr
 				else if (GameCanvas.isPointerDown)
 				{
 					GameCanvas.keyHold[6] = false;
+				}
+				if (GameCanvas.isPointerDown && global::TouchKeyLayout.IsPointerInKey(GameCanvas.px, GameCanvas.py, cxD, cyD, 38, scD))
+				{
+					mScreen.keyTouch = 8;
+					GameCanvas.keyHold[8] = true;
+					resetAuto();
+					flag = true;
+				}
+				else if (GameCanvas.isPointerDown)
+				{
+					GameCanvas.keyHold[8] = false;
 				}
 			}
 			hudButtonTab = 0;
@@ -515,6 +527,8 @@ public partial class GameScr
 			GameCanvas.keyHold[Key.NUM3] = false;
 			GameCanvas.keyHold[Key.NUM4] = false;
 			GameCanvas.keyHold[Key.NUM6] = false;
+			GameCanvas.keyHold[Key.NUM8] = false;
+			GameCanvas.keyHold[8] = false;
 			GameCanvas.keyHold[22] = false;
 			GameCanvas.keyHold[23] = false;
 			GameCanvas.keyHold[24] = false;
