@@ -282,7 +282,7 @@ public class SelectServerScr : mScreen, IActionListener
                 && GameCanvas.isPointerHoldIn(rowX, rowY, rowW, ROW_H_SMALL);
             bool isActive = (i == indexRow) || isHeld;
 
-            // X6 Obsidian rounded 8px menu card (arc = 16 => radius = 8px)
+            // Obsidian rounded 8px menu card (arc = 16 => radius = 8px)
             g.fillRoundRectAlpha(rowX - 1, rowY + 2, rowW + 2, ROW_H_SMALL, 18, 0x000000, 0.38f);
             g.fillRoundRectAlpha(rowX, rowY, rowW, ROW_H_SMALL, 16,
                 isActive ? Paint.OBSIDIAN_CARD_ACTIVE : Paint.OBSIDIAN_CARD_BG, 0.95f);
@@ -482,13 +482,13 @@ public class SelectServerScr : mScreen, IActionListener
             case ACTION_SCREEN_1778_1000:w = 1778; h = 1000; break;
             // ACTION_SCREEN_1024_600 → default values above
         }
-        global::X6Manager.ApplySharedPcResolution(w, h);
+        global::MultiTabManager.ApplySharedPcResolution(w, h);
     }
 
     private static void ApplyZoom(int idAction)
     {
         int zoom = idAction - ACTION_ZOOM_1 + 1;
-        global::X6Manager.ApplySharedZoom(zoom);
+        global::MultiTabManager.ApplySharedZoom(zoom);
     }
 
     // ══════════════════════════════════════════════
@@ -568,14 +568,14 @@ public class SelectServerScr : mScreen, IActionListener
             case ACTION_ORIENTATION_AUTO_ALL:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_AUTO_LANDSCAPE);
+                global::MultiTabManager.ApplySharedMobileOrientation(global::Main.ORIENTATION_AUTO_LANDSCAPE);
                 break;
 
             case ACTION_ORIENTATION_PORTRAIT:
             case ACTION_ORIENTATION_PORTRAIT_UPSIDE_DOWN:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                global::X6Manager.ApplySharedMobileOrientation(global::Main.ORIENTATION_PORTRAIT);
+                global::MultiTabManager.ApplySharedMobileOrientation(global::Main.ORIENTATION_PORTRAIT);
                 break;
 
 
@@ -592,29 +592,29 @@ public class SelectServerScr : mScreen, IActionListener
             }
 
             case ACTION_FPS_30:
-                global::X6Manager.ApplySharedFPS(global::NsoFPS.FPS_30);
+                global::MultiTabManager.ApplySharedFPS(global::NsoFPS.FPS_30);
                 GameCanvas.startOKDlg("Đã đổi FPS: 30 (Tiết kiệm CPU/Pin)");
                 break;
 
             case ACTION_FPS_60:
-                global::X6Manager.ApplySharedFPS(60);
+                global::MultiTabManager.ApplySharedFPS(60);
                 GameCanvas.startOKDlg("Đã đổi FPS: 60");
                 break;
 
             case ACTION_FPS_90:
-                global::X6Manager.ApplySharedFPS(90);
+                global::MultiTabManager.ApplySharedFPS(90);
                 GameCanvas.startOKDlg("Đã đổi FPS: 90");
                 break;
 
             case ACTION_FPS_120:
-                global::X6Manager.ApplySharedFPS(120);
+                global::MultiTabManager.ApplySharedFPS(120);
                 GameCanvas.startOKDlg("Đã đổi FPS: 120");
                 break;
 
             case ACTION_OPEN_ZOOM_MENU:
             {
                 var v = new MyVector();
-                int curZoom = global::X6Manager.GetActiveZoomLevel();
+                int curZoom = global::MultiTabManager.GetActiveZoomLevel();
                 bool highResMobile = !Main.isPC && UnityEngine.Screen.height >= 720;
                 if (!highResMobile)
                 {
@@ -647,7 +647,7 @@ public class SelectServerScr : mScreen, IActionListener
             case ACTION_RESET_GAME:
                 GameCanvas.menu.showMenu = false;
                 GameCanvas.endDlg();
-                global::X6Manager.ResetGameAllTabs();
+                global::MultiTabManager.ResetGameAllTabs();
                 break;
 
             // ── Chơi mới ─────────────────────────

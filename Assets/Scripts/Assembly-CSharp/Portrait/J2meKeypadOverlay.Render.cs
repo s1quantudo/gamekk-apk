@@ -851,7 +851,7 @@ public static partial class J2meKeypadOverlay
             // Golden selection highlight in Edit Mode OR Hold-'*' (>= 0.5s) Tab Picker mode
             int digitTab = GetDigitTabIndex(i);
             bool starMode = !IsEditing && _keyIsDown[KEY_STAR_IDX] && _starComboActive;
-            bool starDigitActive = starMode && digitTab >= 0 && digitTab == X6Manager.currentTab;
+            bool starDigitActive = starMode && digitTab >= 0 && digitTab == MultiTabManager.currentTab;
             if (selected || starDigitActive)
             {
                 GUI.color = Color.white;
@@ -900,7 +900,7 @@ public static partial class J2meKeypadOverlay
                     _tabCornerStyle.margin = new RectOffset(0, 0, 0, 0);
                     _tabCornerStyle.clipping = TextClipping.Overflow;
                 }
-                Font cornerFont = X6Manager.GetCleanUiFont();
+                Font cornerFont = MultiTabManager.GetCleanUiFont();
                 if (cornerFont != null) _tabCornerStyle.font = cornerFont;
                 _tabCornerStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(baseDim * 0.145f), 9, 20);
                 float badgeW = Mathf.Clamp(drawR.width * 0.42f, 30f, 66f);
@@ -908,7 +908,7 @@ public static partial class J2meKeypadOverlay
                 Rect badgeR = new Rect(drawR.xMax - badgeW - 3f * uiScale, drawR.y + 3f * uiScale, badgeW, badgeH);
                 Color badgeBg = starDigitActive
                     ? new Color(0.76f, 0.24f, 0.10f, 0.95f)
-                    : (X6Manager.IsTabBooted(digitTab) ? new Color(0.10f, 0.42f, 0.28f, 0.92f) : new Color(0.18f, 0.12f, 0.12f, 0.88f));
+                    : (MultiTabManager.IsTabBooted(digitTab) ? new Color(0.10f, 0.42f, 0.28f, 0.92f) : new Color(0.18f, 0.12f, 0.12f, 0.88f));
                 DrawRectFill(badgeR, badgeBg, 3f);
                 DrawRectBorder(badgeR, new Color(1f, 0.82f, 0.40f, 0.90f), 1.0f, 3f);
                 _tabCornerStyle.normal.textColor = new Color(1f, 0.94f, 0.74f, 1f);

@@ -1159,6 +1159,14 @@ public partial class Char : MainObject
 		{
 			return;
 		}
+		if (isNoAutoPickBossZone())
+		{
+			return;
+		}
+		if (GameCanvas.currentDialog == GameCanvas.msgdlg && GameCanvas.msgdlg != null && GameCanvas.msgdlg.isWait)
+		{
+			return;
+		}
 		int num = 70;
 		if (GameScr.isUseitemAuto)
 		{
@@ -1168,6 +1176,7 @@ public partial class Char : MainObject
 		{
 			return;
 		}
+		long now = mSystem.currentTimeMillis();
 		for (int i = 0; i < GameScr.vItemMap.size(); i++)
 		{
 			ItemMap itemMap = (ItemMap)GameScr.vItemMap.elementAt(i);
@@ -1175,10 +1184,15 @@ public partial class Char : MainObject
 			{
 				continue;
 			}
+			if (now - itemMap.lastPickRequestTime < 300L)
+			{
+				continue;
+			}
 			int num2 = Math.abs(getMyChar().cx - itemMap.x);
 			int num3 = Math.abs(getMyChar().cy - itemMap.y);
 			if (num2 <= num && num3 <= num && shouldPickItemMap(itemMap))
 			{
+				itemMap.lastPickRequestTime = now;
 				Service.gI().pickItem(itemMap.itemMapID);
 			}
 		}

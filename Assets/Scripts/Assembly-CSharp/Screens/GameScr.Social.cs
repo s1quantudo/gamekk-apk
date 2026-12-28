@@ -682,7 +682,7 @@ public partial class GameScr
 		mFont.tahoma_7b_yellow.drawStringVCenter(g, "Đội", panelX + 8, panelY, headerH, mFont.LEFT);
 		drawSoftChevron(g, panelX + curHeaderW - 10, panelY + headerH / 2, true, 0xF5D98E);
 
-		// Panel Đội — bo tròn mềm mại, viền tinh tế, nền tối bán trong suốt đồng bộ Chat & X6
+		// Panel Đội — bo tròn mềm mại, viền tinh tế, nền tối bán trong suốt đồng bộ Chat & nút Tab
 		int contentW = 104;
 		int contentH = (vParty.size() == 0) ? 28 : (vParty.size() * 19 + ((vParty.size() < 6) ? 22 : 6));
 		int contentX = panelX;
@@ -884,7 +884,7 @@ public partial class GameScr
 	private bool getHudCharListLayout(MyVector filtered, out int cardX, out int cardY, out int cardW, out int cardH,
 		out int listX, out int listY, out int listW, out int listH, out int rowPitch)
 	{
-		cardW = 71; // 3/5 bề rộng 118px cũ, tương đồng 70px của X6 Tab
+		cardW = 71; // 3/5 bề rộng 118px cũ, tương đồng 70px của nút Tab
 		rowPitch = 14;
 		const int headerH = 14;
 		const int pad = 3;

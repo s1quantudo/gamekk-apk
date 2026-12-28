@@ -360,7 +360,7 @@ public partial class GameScr
 		{
 			int frameTop = popupY + 33;
 			int frameH = popupH - 40;
-			// X6 Obsidian layered sub-boxes for left & right columns (drawn behind slots & character)
+			// Obsidian layered sub-boxes for left & right columns (drawn behind slots & character)
 			Paint.PaintObsidianSubBox(g, popupX + 3, frameTop, rightColX - popupX - 2, frameH, 6);
 			Paint.PaintObsidianSubBox(g, rightColX + 3, frameTop, popupW - (rightColX - popupX) - 7, frameH, 6);
 		}
@@ -915,7 +915,7 @@ public partial class GameScr
 			return;
 		}
 
-		// === Dual panel layout (X6 Obsidian sub-boxes — hiển thị gọn 2 cột cho cả màn ngang & màn dọc) ===
+		// === Dual panel layout (Obsidian sub-boxes — hiển thị gọn 2 cột cho cả màn ngang & màn dọc) ===
 		bool isPortInfo = GameCanvas.isPortraitUI();
 		int panelY = popupY + 33;
 		int panelH = popupH - 40;

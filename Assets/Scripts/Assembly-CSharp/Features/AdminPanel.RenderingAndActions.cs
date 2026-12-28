@@ -394,7 +394,7 @@ public partial class AdminPanel
 					if (!int.TryParse(txt, out value) || value < 1 || value > 160)
 					{
 						_buffAbsValue = 0;
-						AdminX6Fail("Nhập một số nguyên từ 1 đến 160.");
+						AdminPanelFail("Nhập một số nguyên từ 1 đến 160.");
 						break;
 					}
 					_buffAbsValue = value;
@@ -403,10 +403,10 @@ public partial class AdminPanel
 				break;
 			case ACT_CONFIRM_LEVEL_RESET:
 				GameCanvas.endDlg();
-				SendConfirmedAdminX6(p as AdminX6Request);
+				SendConfirmedAdminPanel(p as AdminPanelRequest);
 				break;
 			case ACT_CANCEL_LEVEL_RESET:
-				_adminX6Pending = null;
+				_adminPanelPending = null;
 				GameCanvas.endDlg();
 				break;
 			case ACT_INPUT_ITEM_ID:

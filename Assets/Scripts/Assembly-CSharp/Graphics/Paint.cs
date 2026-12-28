@@ -41,7 +41,7 @@ public partial class Paint
         }
     }
     // -------------------------------------------------------------------------
-    // Constants — X6 Smoky Slate Navy & Warm Bronze-Gold Palette
+    // Constants — Smoky Slate Navy & Warm Bronze-Gold Palette
     // -------------------------------------------------------------------------
     public const int OBSIDIAN_BG           = 0x1B2436;
     public const int OBSIDIAN_SUB_BG       = 0x232F45;
@@ -203,11 +203,11 @@ public partial class Paint
     }
 
     // =========================================================================
-    // Frame drawing — X6 Obsidian rounded style (100% sprite-free)
+    // Frame drawing — Obsidian rounded style (100% sprite-free)
     // =========================================================================
 
     /// <summary>
-    /// Draws the full X6 Obsidian rounded frame (soft shadow + 8px rounded fill + double bronze-gold border).
+    /// Draws the full Obsidian rounded frame (soft shadow + 8px rounded fill + double bronze-gold border).
     /// Note: mGraphics arc parameter = 2 * logical radius (arc=16 => radius=8px).
     /// </summary>
     public void paintFrame(int x, int y, int w, int h, mGraphics g)
@@ -223,28 +223,28 @@ public partial class Paint
     }
 
     /// <summary>
-    /// Draws only the X6 Obsidian double rounded border (no fill) at any zoom level.
+    /// Draws only the Obsidian double rounded border (no fill) at any zoom level.
     /// </summary>
     public void paintFrameBorder(int x, int y, int w, int h, mGraphics g)
     {
         paintFrameTilesAndCorners(x, y, w, h, g);
     }
 
-    /// <summary>Fills the frame interior only (no border) in X6 Smoky Slate Navy style with Seigaiha pattern.</summary>
+    /// <summary>Fills the frame interior only (no border) in Smoky Slate Navy style with Seigaiha pattern.</summary>
     public void paintFrameInside(int x, int y, int w, int h, mGraphics g)
     {
         g.fillRoundRectAlpha(x, y, w, h, 16, OBSIDIAN_BG, 0.95f);
         paintSeigaihaOverlay(g, x + 3, y + 3, w - 6, h - 6, 36f, 18f, 0.055f);
     }
 
-    /// <summary>Fills the frame interior in the X6 selection highlight colour.</summary>
+    /// <summary>Fills the frame interior in the Obsidian selection highlight colour.</summary>
     public void paintFrameInsideSelected(int x, int y, int w, int h, mGraphics g)
     {
         g.fillRoundRectAlpha(x, y, w, h, 16, OBSIDIAN_CARD_ACTIVE, 0.96f);
     }
 
     /// <summary>
-    /// Draws an inner detail/sub-panel in matching X6 Smoky Slate Navy rounded style with a thin bronze-gold border.
+    /// Draws an inner detail/sub-panel in matching Smoky Slate Navy rounded style with a thin bronze-gold border.
     /// </summary>
     public static void paintSubFrame(mGraphics g, int x, int y, int w, int h, int radiusPx = 6)
     {
@@ -252,7 +252,7 @@ public partial class Paint
     }
 
     /// <summary>
-    /// Unified X6 Smoky Slate Navy button with subtle Seigaiha weave, soft sheen,
+    /// Unified Smoky Slate Navy button with subtle Seigaiha weave, soft sheen,
     /// symmetrical bronze inlays (when w &gt;= 44), and warm bronze-gold border.
     /// </summary>
     public static void PaintObsidianButton(mGraphics g, int x, int y, int w, int h, bool focused, int radius = 6, bool enabled = true)
@@ -289,7 +289,7 @@ public partial class Paint
     }
 
     /// <summary>
-    /// Draws an X6 item/accessory slot:
+    /// Draws an Obsidian item/accessory slot:
     /// - Locked / empty: deep slate 0x161F30 bg + 0x736044 bronze border + subtle emblem.
     /// - Unlocked (unlockedTint = true): deep jade-teal 0x1A4852 bg + bright jade 0x4AC8D8 border + subtle emblem.
     /// - Focused: bright 0xF6DA92 border + soft glow.
@@ -312,7 +312,7 @@ public partial class Paint
         }
     }
 
-    /// <summary>Draws only the X6 slot background fill + inner pattern (no border), used when the caller draws border after paintItem.</summary>
+    /// <summary>Draws only the Obsidian slot background fill + inner pattern (no border), used when the caller draws border after paintItem.</summary>
     public static void PaintObsidianSlotBg(mGraphics g, int x, int y, int w, int h, bool unlockedTint = false, int radius = 4)
     {
         if (g.isOutsideClip(x, y, w, h)) return;
@@ -347,7 +347,7 @@ public partial class Paint
         g.drawRoundRectThickness(x, y, w, h, arc, arc, (mGraphics.zoomLevel >= 3) ? 1.2f : 1f);
     }
 
-    /// <summary>Draws the X6 Obsidian slot selection glow and bright gold rounded border.</summary>
+    /// <summary>Draws the Obsidian slot selection glow and bright gold rounded border.</summary>
     public static void PaintObsidianSlotFocus(mGraphics g, int x, int y, int w, int h, int radius = 4)
     {
         if (g.isOutsideClip(x, y, w, h)) return;
@@ -361,7 +361,7 @@ public partial class Paint
     }
 
     /// <summary>
-    /// Draws a layered X6 sub-box / potential bar (rounded 6px, 0x232F45 fill, subtle Seigaiha overlay, 0x826D4D bronze border).
+    /// Draws a layered Obsidian sub-box / potential bar (rounded 6px, 0x232F45 fill, subtle Seigaiha overlay, 0x826D4D bronze border).
     /// </summary>
     public static void PaintObsidianSubBox(mGraphics g, int x, int y, int w, int h, int radiusPx = 6, bool focused = false)
     {
@@ -379,7 +379,7 @@ public partial class Paint
     }
 
     /// <summary>
-    /// Draws a rounded 4px X6 numeric/setting input box (0x192336 bg, 0x24334D focused, 0xD4B06A border).
+    /// Draws a rounded 4px Obsidian numeric/setting input box (0x192336 bg, 0x24334D focused, 0xD4B06A border).
     /// </summary>
     public static void PaintObsidianInputBox(mGraphics g, int x, int y, int w, int h, bool active, int activeBorder = OBSIDIAN_GOLD_BORDER, bool focused = false)
     {
@@ -396,7 +396,7 @@ public partial class Paint
     }
 
     /// <summary>
-    /// Draws a rounded 4px X6 progress bar (0x161F30 track + subtle Seigaiha weave, sheen fill, 0x736044 thin border).
+    /// Draws a rounded 4px Obsidian progress bar (0x161F30 track + subtle Seigaiha weave, sheen fill, 0x736044 thin border).
     /// </summary>
     public static void PaintObsidianProgressBar(mGraphics g, int x, int y, int w, int h, int fillW, int fillRgb, string label)
     {

@@ -31,7 +31,7 @@ public static class NsoFPS
         int fps = RMS.loadRMSInt(RMS_KEY);
         if (fps <= 0) fps = FPS_60;
         int normalized = Normalize(fps);
-        if (!X6Manager.IsResetting)
+        if (!MultiTabManager.IsResetting)
         {
             PlayerPrefs.SetInt(PREF_KEY, normalized);
             PlayerPrefs.Save();
@@ -66,7 +66,7 @@ public static class NsoFPS
     public static void Apply(int fps, bool save)
     {
         CurrentFPS = Normalize(fps);
-        if (save && !X6Manager.IsResetting)
+        if (save && !MultiTabManager.IsResetting)
         {
             PlayerPrefs.SetInt(PREF_KEY, CurrentFPS);
             if (CurrentFPS >= 0 && CurrentFPS <= 127)

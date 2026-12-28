@@ -67,8 +67,11 @@ public partial class Char
 			dxnewhorse = 0;
 			return;
 		}
-		bool isCustomMoving = (statusMe == 2 || statusMe == 3 || statusMe == 4 || statusMe == 10);
-		if (global::CustomVfxRenderer.TryGetMountRiderOffset(ID_HORSE, cdir, isCustomMoving, out int cDx, out int cDy, out int cRideCf))
+		int customMountState = (statusMe == 2 || statusMe == 10)
+			? global::SpineVfxRenderer.MOUNT_STATE_RUN
+			: (statusMe == 3 ? global::SpineVfxRenderer.MOUNT_STATE_JUMP
+				: (statusMe == 4 ? global::SpineVfxRenderer.MOUNT_STATE_FALL : global::SpineVfxRenderer.MOUNT_STATE_IDLE));
+		if (global::CustomVfxRenderer.TryGetMountRiderOffset(ID_HORSE, cdir, customMountState, charID, out int cDx, out int cDy, out int cRideCf))
 		{
 			dxnewhorse = cDx;
 			dynewhhorse = cDy;

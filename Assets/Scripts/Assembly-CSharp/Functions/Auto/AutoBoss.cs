@@ -882,7 +882,7 @@ namespace Functions.Auto
 
         private bool PickBossLoot(bool aggressive)
         {
-            if (Char.isANoPick)
+            if (Char.isANoPick || Char.isNoAutoPickBossZone())
             {
                 return false;
             }

@@ -704,7 +704,7 @@ public partial class Controller
 			}
 			case 62:
 			{
-				GameCanvas.debug("SXX6", 2);
+				GameCanvas.debug("SS_T6", 2);
 				int num9 = msg.reader().readInt();
 				Char obj4;
 				if (num9 == Char.getMyChar().charID)
@@ -3338,7 +3338,7 @@ public partial class Controller
 					sbyte typeAtk = msg.reader().readByte();
 					sbyte typeTool = msg.reader().readByte();
 					mob.setTypeAtk(idSkill_atk, typeAtk, typeTool);
-					GameCanvas.debug("SA87x6", 2);
+					GameCanvas.debug("SA87_6", 2);
 				}
 				break;
 			}

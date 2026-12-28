@@ -1300,7 +1300,7 @@ public partial class GameScr : mScreen, IChatable, IActionListener
     private static ref Texture2D s_texSoftTriDown => ref _S.s_texSoftTriDown;
 
 	// ==========================================================
-	// Bảng Danh Sách Nhân Vật trên màn hình chính (hoạt động đồng nhất cả 6 cửa sổ X6)
+	// Bảng Danh Sách Nhân Vật trên màn hình chính (hoạt động đồng nhất trên mọi tab)
 	// ==========================================================
 	private Scroll hudCharScroll = new Scroll();
 

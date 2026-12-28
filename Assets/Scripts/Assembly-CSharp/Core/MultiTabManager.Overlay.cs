@@ -2,11 +2,11 @@ using System;
 using System.Text;
 using UnityEngine;
 
-public static partial class X6Manager
+public static partial class MultiTabManager
 {
 
 
-    // Scale động theo mGraphics.zoomLevel để nút X6 đồng nhất tỷ lệ trên mọi điện thoại Android (x2..x4)
+    // Scale động theo mGraphics.zoomLevel để nút Tab đồng nhất tỷ lệ trên mọi điện thoại Android (x2..x4)
     private static int GetUiScale()
     {
         int z = mGraphics.zoomLevel;
@@ -948,7 +948,7 @@ public static partial class X6Manager
         int z = GetUiScale();
         Rect btn = GetTabButtonRect();
 
-        // Nút X6 giữ nguyên cơ chế kéo-thả tự do; click thường sẽ bung/ẩn panel.
+        // Nút Tab giữ nguyên cơ chế kéo-thả tự do; click thường sẽ bung/ẩn panel.
         if (isMouse && HandleDrag(btn))
         {
             eaten = true;
@@ -960,7 +960,7 @@ public static partial class X6Manager
             float borderW = Mathf.Max(1.4f, z * 0.45f);
             float headerRadius = Application.isMobilePlatform ? (6f * z) : 7f;
 
-            // Header X6 Tab1..6
+            // Header Tab 1..9
             Rect btnShadow = new Rect(btn.x, btn.y + Mathf.Max(1.5f, z * 0.5f), btn.width, btn.height);
             DrawRoundFill(btnShadow, new Color(0f, 0f, 0f, 0.42f), headerRadius);
             Color headerBg = showPanel
@@ -978,7 +978,7 @@ public static partial class X6Manager
             float padL = Application.isMobilePlatform ? (6f * z) : 9f;
             float padR = Application.isMobilePlatform ? (4.5f * z) : 7f;
             Rect labelRect = new Rect(btn.x + padL, btn.y, btn.width - padL - chevSize - padR * 1.4f, btn.height);
-            GUI.Label(labelRect, "X9 Tab" + (currentTab + 1), tabButtonStyle);
+            GUI.Label(labelRect, "Tab " + (currentTab + 1), tabButtonStyle);
 
             Rect chevRect = new Rect(btn.x + btn.width - padR - chevSize, btn.y + (btn.height - chevSize) * 0.5f, chevSize, chevSize);
             GUI.DrawTexture(chevRect, showPanel ? texChevronUp : texChevronDown, ScaleMode.StretchToFill, true);
@@ -1071,7 +1071,7 @@ public static partial class X6Manager
                 GUI.DrawTexture(iconRect, iconTex, ScaleMode.StretchToFill, true);
             }
 
-            // Chạm ra ngoài panel sẽ đóng gọn dropdown X6 và không lọt chạm xuống game
+            // Chạm ra ngoài panel sẽ đóng gọn dropdown Tab và không lọt chạm xuống game
             if (!eaten && ev.type == EventType.MouseDown && ev.button == 0
                 && !btn.Contains(ev.mousePosition) && !panel.Contains(ev.mousePosition))
             {

@@ -237,7 +237,7 @@ public partial class GameScr
 		}
 		else if (isBottomAtCmdCenter)
 		{
-			// Nhóm 1 (+ Cài Đặt XL) — Hạ đáy bảng ngang tâm dọc nút Đóng (tách thanh EXP & X6 Tab1)
+			// Nhóm 1 (+ Cài Đặt XL) — Hạ đáy bảng ngang tâm dọc nút Đóng (tách thanh EXP & nút Tab)
 			popupY = (cmdY + cmdH / 2) - popupH;
 			if (popupY < topMinY)
 			{

@@ -355,7 +355,7 @@ public static partial class J2meKeypadOverlay
 
     private static void SaveLayout()
     {
-        if (X6Manager.IsResetting) return;
+        if (MultiTabManager.IsResetting) return;
         try
         {
             var sb = new StringBuilder(384);
@@ -389,7 +389,7 @@ public static partial class J2meKeypadOverlay
         int sh = Screen.height;
         bool wantPortrait = Main.IsPortraitJ2meMode();
         bool active = wantPortrait && sw > 0 && sh > sw;
-        int zoom = Mathf.Max(1, X6Manager.GetActiveZoomLevel());
+        int zoom = Mathf.Max(1, MultiTabManager.GetActiveZoomLevel());
         Rect sa = Screen.safeArea;
 
         if (_metricsW == sw && _metricsH == sh && _metricsZoom == zoom && _metricsMode == active
@@ -531,7 +531,7 @@ public static partial class J2meKeypadOverlay
                 _keyIsDown[k] = false;
                 if (k != KEY_STAR_IDX && !wasSuppressed)
                 {
-                    X6Manager.KeyReleased(KeyDefs[k].KeyCode);
+                    MultiTabManager.KeyReleased(KeyDefs[k].KeyCode);
                 }
             }
         }
@@ -654,7 +654,7 @@ public static partial class J2meKeypadOverlay
             if (Time.realtimeSinceStartupAsDouble - _starDownTime >= STAR_HOLD_ACTIVATE_SEC)
             {
                 _starComboActive = true;
-                X6Manager.ShowHintToast("Chọn phím 1-9 để mở Tab 1 - Tab 9", 1.0d);
+                MultiTabManager.ShowHintToast("Chọn phím 1-9 để mở Tab 1 - Tab 9", 1.0d);
             }
         }
 
@@ -673,12 +673,12 @@ public static partial class J2meKeypadOverlay
                 {
                     _digitSuppressed[k] = true;
                     _starComboConsumed = true;
-                    X6Manager.SwitchTabFromHotkey(digitTab);
+                    MultiTabManager.SwitchTabFromHotkey(digitTab);
                 }
                 else
                 {
                     _digitSuppressed[k] = false;
-                    X6Manager.KeyPressed(KeyDefs[k].KeyCode);
+                    MultiTabManager.KeyPressed(KeyDefs[k].KeyCode);
                 }
             }
             else if (!nowDown && wasDown)
@@ -690,7 +690,7 @@ public static partial class J2meKeypadOverlay
                 }
                 else
                 {
-                    X6Manager.KeyReleased(KeyDefs[k].KeyCode);
+                    MultiTabManager.KeyReleased(KeyDefs[k].KeyCode);
                 }
             }
         }
@@ -705,8 +705,8 @@ public static partial class J2meKeypadOverlay
             _starComboConsumed = false;
             if (!wasActive && !consumed)
             {
-                X6Manager.KeyPressed(KeyDefs[KEY_STAR_IDX].KeyCode);
-                X6Manager.KeyReleased(KeyDefs[KEY_STAR_IDX].KeyCode);
+                MultiTabManager.KeyPressed(KeyDefs[KEY_STAR_IDX].KeyCode);
+                MultiTabManager.KeyReleased(KeyDefs[KEY_STAR_IDX].KeyCode);
             }
         }
     }

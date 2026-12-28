@@ -524,7 +524,7 @@ public partial class Service
 
 	private bool sendAdminScopedV1(int action, string targetChar, int selector, int level)
 	{
-		if (!AdminPanel.IsAdminX6Ready(Char.getMyChar()))
+		if (!AdminPanel.IsAdminPanelReady(Char.getMyChar()))
 			return false;
 		Message message = null;
 		try

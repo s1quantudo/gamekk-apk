@@ -2,7 +2,7 @@ using System;
 using System.Text;
 using UnityEngine;
 
-public static partial class X6Manager
+public static partial class MultiTabManager
 {
     public static void PrepareRenderCurrent()
     {
@@ -77,7 +77,7 @@ public static partial class X6Manager
             }
             catch (Exception e)
             {
-                Debug.LogError("X6 net tab " + (i + 1) + " error: " + e);
+                Debug.LogError("MultiTab net tab " + (i + 1) + " error: " + e);
             }
         }
     }
@@ -124,7 +124,7 @@ public static partial class X6Manager
         }
         catch (Exception e)
         {
-            Debug.LogError("X6 fixed tab " + (tab + 1) + " error: " + e);
+            Debug.LogError("MultiTab fixed tab " + (tab + 1) + " error: " + e);
         }
     }
 

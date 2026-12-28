@@ -1,4 +1,4 @@
-// Auto-generated per-tab strongly-typed state slots for GameContext (Phase 3 X6 unification).
+// Auto-generated per-tab strongly-typed state slots for GameContext (multi-tab unification).
 // Direct field access = zero dictionary lookup, zero boxing, IL2CPP-optimal.
 public sealed partial class GameContext
 {

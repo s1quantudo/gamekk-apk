@@ -135,8 +135,52 @@ public partial class Char
 		return true;
 	}
 
+	private static int docCoZoneMapId = -1;
+	private static int docCoZoneId = -1;
+	private static long docCoNoAutoPickUntilMs = 0L;
+
+	public static bool isNoAutoPickBossZone()
+	{
+		int mapId = TileMap.mapID;
+		if (mapId >= 169 && mapId <= 175)
+		{
+			return true;
+		}
+		int zoneId = TileMap.zoneID;
+		long now = mSystem.currentTimeMillis();
+		bool hasDocCo = false;
+		if (GameScr.vMob != null)
+		{
+			for (int i = 0; i < GameScr.vMob.size(); i++)
+			{
+				Mob m = GameScr.vMob.elementAt(i) as Mob;
+				if (m != null && m.templateId == 231)
+				{
+					hasDocCo = true;
+					break;
+				}
+			}
+		}
+		if (hasDocCo)
+		{
+			docCoZoneMapId = mapId;
+			docCoZoneId = zoneId;
+			docCoNoAutoPickUntilMs = now + 120000L;
+			return true;
+		}
+		if (docCoZoneMapId == mapId && docCoZoneId == zoneId && now < docCoNoAutoPickUntilMs)
+		{
+			return true;
+		}
+		return false;
+	}
+
 	public static bool shouldPickItemMap(ItemMap itemMap)
 	{
+		if (isNoAutoPickBossZone())
+		{
+			return false;
+		}
 		if (itemMap == null || itemMap.template == null)
 		{
 			return false;

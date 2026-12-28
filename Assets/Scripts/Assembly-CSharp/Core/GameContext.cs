@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 
 /// <summary>
-/// Per-tab execution context for GameKK X6 (replaces the 5 copy-pasted W1..W5 namespaces).
+/// Per-tab execution context for GameKK multi-tab (replaces legacy per-tab namespaces).
 /// Uses a [ThreadStatic] ambient pointer so each tab's main-thread tick and background threads
 /// (Session_ME socket threads, Auto/TanSat threads, ThreadPool jobs) stay strictly bound
 /// to the exact tab that created them — even after the user switches to another visible tab.
@@ -26,7 +26,7 @@ public sealed partial class GameContext
     public GameContext(int tabId)
     {
         TabId = tabId;
-        RmsPrefix = (tabId <= 0) ? string.Empty : ("x6_t" + (tabId + 1) + "_");
+        RmsPrefix = (tabId <= 0) ? string.Empty : ("tab_" + (tabId + 1) + "_");
     }
 
     public readonly struct Scope : IDisposable

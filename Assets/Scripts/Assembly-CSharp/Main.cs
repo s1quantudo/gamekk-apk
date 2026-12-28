@@ -213,7 +213,7 @@ public class Main : MonoBehaviour
 
     public static void SetMobileOrientationMode(int mode)
     {
-        if (X6Manager.IsResetting) return;
+        if (MultiTabManager.IsResetting) return;
         int normalized = NormalizeOrientationMode(mode);
         _cachedOrientationMode = normalized;
         if (normalized != ORIENTATION_PORTRAIT)
@@ -346,7 +346,7 @@ public class Main : MonoBehaviour
         SplashScr.gI().switchToMe();
         Sound.init();
         GameScr.LoadAutoSettings();
-        X6Manager.InitAfterMainBoot();
+        MultiTabManager.InitAfterMainBoot();
 
         // Tăng fixedDeltaTime để FixedUpdate không chạy quá thường (mặc định 0.02 = 50/s)
         // Đổi thành ~33ms = 30/s, đồng bộ với targetFrameRate
@@ -360,7 +360,7 @@ public class Main : MonoBehaviour
 
     public static void SavePcResolution(int sw, int sh)
     {
-        if (X6Manager.IsResetting) return;
+        if (MultiTabManager.IsResetting) return;
         if (sw <= 0 || sh <= 0)
         {
             sw = 1024;
@@ -468,7 +468,7 @@ public class Main : MonoBehaviour
                 J2meKeypadOverlay.ReleaseAllKeys();
             }
             gameViewportTouchId = -1;
-            X6Manager.SyncScreenMetricsAllTabs();
+            MultiTabManager.SyncScreenMetricsAllTabs();
         }
     }
 
@@ -478,13 +478,13 @@ public class Main : MonoBehaviour
         {
             J2meKeypadOverlay.ReleaseAllKeys();
             gameViewportTouchId = -1;
-            if (started && !X6Manager.IsResetting && isPC)
+            if (started && !MultiTabManager.IsResetting && isPC)
             {
                 NsoFPS.SetBackgroundThrottle(true);
             }
             return;
         }
-        if (!started || X6Manager.IsResetting) return;
+        if (!started || MultiTabManager.IsResetting) return;
         NsoFPS.SetBackgroundThrottle(false);
         NsoFPS.ReapplyRuntime();
         TileMap.InvalidateStaticTileCache();
@@ -502,7 +502,7 @@ public class Main : MonoBehaviour
             gameViewportTouchId = -1;
             return;
         }
-        if (!started || X6Manager.IsResetting) return;
+        if (!started || MultiTabManager.IsResetting) return;
         NsoFPS.ReapplyRuntime();
         TileMap.InvalidateStaticTileCache();
         if (!isPC)
@@ -518,14 +518,14 @@ public class Main : MonoBehaviour
         CheckScreenMetricsChanged();
         J2meKeypadOverlay.UpdateInput();
         checkMouseInput();
-        X6Manager.UpdateNetworkAll();
+        MultiTabManager.UpdateNetworkAll();
     }
 
     // FixedUpdate: game logic
     private void FixedUpdate()
     {
         if (!started || canvas == null) return;
-        X6Manager.FixedUpdateAll();
+        MultiTabManager.FixedUpdateAll();
         CustomVfxRenderer.TickEviction();
         updateCount++;
     }
@@ -534,7 +534,7 @@ public class Main : MonoBehaviour
     private void LateUpdate()
     {
         if (!started || canvas == null) return;
-        X6Manager.PrepareRenderCurrent();
+        MultiTabManager.PrepareRenderCurrent();
     }
 
     private static int MapPcKeyCode(KeyCode kc)
@@ -562,12 +562,12 @@ public class Main : MonoBehaviour
         }
         EventType type = Event.current.type;
 
-        // Render current x6 instance + Unity overlay.
+        // Render current tab instance + Unity overlay.
         // APK/iOS nếu chặn bằng paintCount <= updateCount sẽ có frame Repaint không vẽ gì,
         // gây hiện tượng màn hình chớp/giật rất mạnh. Luôn vẽ ở mọi Repaint.
         if (type == EventType.Repaint)
         {
-            X6Manager.PaintCurrent();
+            MultiTabManager.PaintCurrent();
             J2meKeypadOverlay.DrawOverlay();
             paintCount++;
         }
@@ -578,7 +578,7 @@ public class Main : MonoBehaviour
             return;
         }
 
-        if (X6Manager.OnGUIOverlay())
+        if (MultiTabManager.OnGUIOverlay())
         {
             Event.current.Use();
             return;
@@ -594,13 +594,13 @@ public class Main : MonoBehaviour
 
             // PC chat dùng Event.current.character để nhận đủ Unicode/tiếng Việt có dấu.
             // Nếu đi qua MyKeyMap thì chỉ còn ASCII nên gõ Unikey sẽ mất dấu.
-            if (Main.isPC && X6Manager.IsChatShow())
+            if (Main.isPC && MultiTabManager.IsChatShow())
             {
                 char ch = Event.current.character;
                 if ((Event.current.control || Event.current.command) && kc == KeyCode.V)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.PasteChatText(GUIUtility.systemCopyBuffer);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.PasteChatText(GUIUtility.systemCopyBuffer);
                     Event.current.Use();
                     return;
                 }
@@ -613,36 +613,36 @@ public class Main : MonoBehaviour
                 }
                 if (kc == KeyCode.Return || kc == KeyCode.KeypadEnter)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.KeyPressed(-5);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.KeyPressed(-5);
                     Event.current.Use();
                     return;
                 }
                 if (kc == KeyCode.Backspace)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.ChatKeyPressed(-8);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.ChatKeyPressed(-8);
                     Event.current.Use();
                     return;
                 }
                 if (kc == KeyCode.LeftArrow)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.ChatKeyPressed(14);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.ChatKeyPressed(14);
                     Event.current.Use();
                     return;
                 }
                 if (kc == KeyCode.RightArrow)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.ChatKeyPressed(15);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.ChatKeyPressed(15);
                     Event.current.Use();
                     return;
                 }
                 if (ch >= ' ' && !char.IsControl(ch))
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.ChatKeyPressed((int)ch);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.ChatKeyPressed((int)ch);
                     Event.current.Use();
                     return;
                 }
@@ -653,19 +653,19 @@ public class Main : MonoBehaviour
                 int mappedChatKey = MyKeyMap.map(kc);
                 if ((mappedChatKey >= 32 && mappedChatKey <= 126) || kc == KeyCode.Minus || kc == KeyCode.Equals)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
+                    MultiTabManager.SetKeyAsciiPress(0);
                     Event.current.Use();
                     return;
                 }
             }
 
-            if (Main.isPC && X6Manager.HasFocusedPcTField())
+            if (Main.isPC && MultiTabManager.HasFocusedPcTField())
             {
                 char chField = Event.current.character;
                 if ((Event.current.control || Event.current.command) && kc == KeyCode.V)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.PasteFocusedPcTField(GUIUtility.systemCopyBuffer);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.PasteFocusedPcTField(GUIUtility.systemCopyBuffer);
                     Event.current.Use();
                     return;
                 }
@@ -678,29 +678,29 @@ public class Main : MonoBehaviour
                 }
                 if (kc == KeyCode.Backspace)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.FocusedPcTFieldKeyPressed(8);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.FocusedPcTFieldKeyPressed(8);
                     Event.current.Use();
                     return;
                 }
                 if (kc == KeyCode.LeftArrow)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.FocusedPcTFieldKeyPressed(14);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.FocusedPcTFieldKeyPressed(14);
                     Event.current.Use();
                     return;
                 }
                 if (kc == KeyCode.RightArrow)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.FocusedPcTFieldKeyPressed(15);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.FocusedPcTFieldKeyPressed(15);
                     Event.current.Use();
                     return;
                 }
                 if (chField >= ' ' && !char.IsControl(chField))
                 {
-                    X6Manager.SetKeyAsciiPress(0);
-                    X6Manager.FocusedPcTFieldKeyPressed((int)chField);
+                    MultiTabManager.SetKeyAsciiPress(0);
+                    MultiTabManager.FocusedPcTFieldKeyPressed((int)chField);
                     Event.current.Use();
                     return;
                 }
@@ -708,7 +708,7 @@ public class Main : MonoBehaviour
                 int mappedFieldKey = MyKeyMap.map(kc);
                 if ((mappedFieldKey >= 32 && mappedFieldKey <= 126) || kc == KeyCode.Minus || kc == KeyCode.Equals)
                 {
-                    X6Manager.SetKeyAsciiPress(0);
+                    MultiTabManager.SetKeyAsciiPress(0);
                     Event.current.Use();
                     return;
                 }
@@ -722,7 +722,7 @@ public class Main : MonoBehaviour
             }
             if (num != 0)
             {
-                X6Manager.KeyPressed(num);
+                MultiTabManager.KeyPressed(num);
                 if (Main.isPC && (kc == KeyCode.F1 || kc == KeyCode.F2 || kc == KeyCode.Escape))
                     Event.current.Use();
             }
@@ -735,7 +735,7 @@ public class Main : MonoBehaviour
             int num2 = MapPcKeyCode(kc2);
             if (num2 != 0)
             {
-                X6Manager.KeyReleased(num2);
+                MultiTabManager.KeyReleased(num2);
                 if (Main.isPC && (kc2 == KeyCode.F1 || kc2 == KeyCode.F2 || kc2 == KeyCode.Escape))
                     Event.current.Use();
             }
@@ -755,7 +755,7 @@ public class Main : MonoBehaviour
             return;
         }
 
-        int zoom = X6Manager.GetActiveZoomLevel();
+        int zoom = MultiTabManager.GetActiveZoomLevel();
 
         // Chế độ Dọc (J2ME): tách hẳn touch vùng game phía trên với multi-touch bàn phím J2ME phía dưới
         if (J2meKeypadOverlay.IsActive)
@@ -774,12 +774,12 @@ public class Main : MonoBehaviour
                         if (t.phase != TouchPhase.Began) continue;
                         float guiY = Screen.height - t.position.y;
                         if (guiY < vpTop || guiY >= vpBottom) continue;
-                        if (X6Manager.IsGuiPointOnOverlay(t.position.x, guiY)) continue;
+                        if (MultiTabManager.IsGuiPointOnOverlay(t.position.x, guiY)) continue;
 
                         gameViewportTouchId = t.fingerId;
                         int x = (int)(t.position.x / zoom);
                         int y = (int)((guiY - vpTop) / zoom);
-                        X6Manager.PointerPressed(x, y);
+                        MultiTabManager.PointerPressed(x, y);
                         lastMousePos.Set(x, y);
                         break;
                     }
@@ -797,19 +797,19 @@ public class Main : MonoBehaviour
                         int y = (int)((guiY - vpTop) / zoom);
                         if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary)
                         {
-                            X6Manager.PointerDragged(x, y);
+                            MultiTabManager.PointerDragged(x, y);
                             lastMousePos.Set(x, y);
                         }
                         else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
                         {
-                            X6Manager.PointerReleased(x, y);
+                            MultiTabManager.PointerReleased(x, y);
                             gameViewportTouchId = -1;
                         }
                         break;
                     }
                     if (!found)
                     {
-                        X6Manager.PointerReleased((int)lastMousePos.x, (int)lastMousePos.y);
+                        MultiTabManager.PointerReleased((int)lastMousePos.x, (int)lastMousePos.y);
                         gameViewportTouchId = -1;
                     }
                 }
@@ -817,11 +817,11 @@ public class Main : MonoBehaviour
             }
             else if (gameViewportTouchId >= 0)
             {
-                X6Manager.PointerReleased((int)lastMousePos.x, (int)lastMousePos.y);
+                MultiTabManager.PointerReleased((int)lastMousePos.x, (int)lastMousePos.y);
                 gameViewportTouchId = -1;
             }
 
-            if (X6Manager.ShouldBlockGamePointer())
+            if (MultiTabManager.ShouldBlockGamePointer())
             {
                 if (!Input.GetMouseButton(0) && !Input.GetMouseButtonDown(0))
                 {
@@ -838,7 +838,7 @@ public class Main : MonoBehaviour
                 {
                     int x = (int)(mp.x / zoom);
                     int y = (int)((guiY - vpTop) / zoom);
-                    X6Manager.PointerPressed(x, y);
+                    MultiTabManager.PointerPressed(x, y);
                     lastMousePos.Set(x, y);
                     wasMouseDown = true;
                 }
@@ -849,14 +849,14 @@ public class Main : MonoBehaviour
                 float guiY = Mathf.Clamp(Screen.height - mp.y, vpTop, Mathf.Max(vpTop, vpBottom - 1f));
                 int x = (int)(mp.x / zoom);
                 int y = (int)((guiY - vpTop) / zoom);
-                X6Manager.PointerDragged(x, y);
+                MultiTabManager.PointerDragged(x, y);
                 lastMousePos.Set(x, y);
             }
             if (Input.GetMouseButtonUp(0) && wasMouseDown)
             {
                 Vector3 mp = Input.mousePosition;
                 float guiY = Mathf.Clamp(Screen.height - mp.y, vpTop, Mathf.Max(vpTop, vpBottom - 1f));
-                X6Manager.PointerReleased((int)(mp.x / zoom), (int)((guiY - vpTop) / zoom));
+                MultiTabManager.PointerReleased((int)(mp.x / zoom), (int)((guiY - vpTop) / zoom));
                 wasMouseDown = false;
             }
             return;
@@ -864,7 +864,7 @@ public class Main : MonoBehaviour
 
         gameViewportTouchId = -1;
 
-        if (X6Manager.ShouldBlockGamePointer())
+        if (MultiTabManager.ShouldBlockGamePointer())
         {
             if (!Input.GetMouseButton(0) && !Input.GetMouseButtonDown(0))
             {
@@ -878,7 +878,7 @@ public class Main : MonoBehaviour
             Vector3 mp = Input.mousePosition;
             int x = (int)(mp.x / zoom);
             int y = (int)((Screen.height - mp.y) / zoom);
-            X6Manager.PointerPressed(x, y);
+            MultiTabManager.PointerPressed(x, y);
             lastMousePos.Set(mp.x / zoom, mp.y / zoom);
             wasMouseDown = true;
         }
@@ -887,13 +887,13 @@ public class Main : MonoBehaviour
             Vector3 mp = Input.mousePosition;
             int x = (int)(mp.x / zoom);
             int y = (int)((Screen.height - mp.y) / zoom);
-            X6Manager.PointerDragged(x, y);
+            MultiTabManager.PointerDragged(x, y);
             lastMousePos.Set(mp.x / zoom, mp.y / zoom);
         }
         if (Input.GetMouseButtonUp(0) && wasMouseDown)
         {
             Vector3 mp = Input.mousePosition;
-            X6Manager.PointerReleased(
+            MultiTabManager.PointerReleased(
                 (int)(mp.x / zoom),
                 (int)((Screen.height - mp.y) / zoom));
             wasMouseDown = false;
@@ -904,7 +904,7 @@ public class Main : MonoBehaviour
     {
         Debug.Log("APP QUIT");
         GameCanvas.bRun = false;
-        X6Manager.CloseAll();
+        MultiTabManager.CloseAll();
         TileMap.ReleaseStaticTileCache();
         GkkQuadBatcher.ReleaseAll();
         GkkAssetPackManager.DisposeAll();

@@ -9,12 +9,12 @@ public partial class AdminPanel
 		return global::GameContext.Current.TabId;
 	}
 
-	internal static bool IsAdminX6Ready(Char actor)
+	internal static bool IsAdminPanelReady(Char actor)
 	{
 		return actor != null && global::System.Object.ReferenceEquals(actor, Char.getMyChar())
 			&& actor.isAdmin && (!actor.adminPinRequired || actor.adminPinUnlocked)
 			&& (!_pinRequired || _pinUnlocked) && GameScr.isPaintAdminPanel
-			&& Session_ME.connected && global::X6Manager.currentTab == AdminGameTab();
+			&& Session_ME.connected && global::MultiTabManager.currentTab == AdminGameTab();
 	}
 
 	private static string LevelModeLabel()
@@ -28,7 +28,7 @@ public partial class AdminPanel
 		return 0;
 	}
 
-	private static void AdminX6Fail(string message)
+	private static void AdminPanelFail(string message)
 	{
 		_lastResultOk = false;
 		_statusBanner = message;
@@ -36,27 +36,27 @@ public partial class AdminPanel
 		InfoMe.addInfo(message, 30, mFont.tahoma_7_red);
 	}
 
-	private static void ConfirmAdminX6(int mask)
+	private static void ConfirmAdminPanel(int mask)
 	{
-		_adminX6Pending = null;
+		_adminPanelPending = null;
 		Char actor = Char.getMyChar();
-		if (!IsAdminX6Ready(actor))
+		if (!IsAdminPanelReady(actor))
 		{
-			AdminX6Fail("Phiên Admin chưa sẵn sàng. Kiểm tra kết nối và PIN.");
+			AdminPanelFail("Phiên Admin chưa sẵn sàng. Kiểm tra kết nối và PIN.");
 			return;
 		}
 		string target = (_targetCharOrUser ?? string.Empty).Trim();
 		if (target.Length == 0 || target.Length > 64)
 		{
-			AdminX6Fail("Nhập đúng Tên TK (username) đang online.");
+			AdminPanelFail("Nhập đúng Tên TK (username) đang online.");
 			return;
 		}
 		if (mask == 0 && (_buffAbsValue < 1 || _buffAbsValue > 160))
 		{
-			AdminX6Fail("Giá trị phải từ 1 đến 160; máy chủ kiểm tra giới hạn thật.");
+			AdminPanelFail("Giá trị phải từ 1 đến 160; máy chủ kiểm tra giới hạn thật.");
 			return;
 		}
-		AdminX6Request request = new AdminX6Request
+		AdminPanelRequest request = new AdminPanelRequest
 		{
 			actor = actor, target = target, mode = _levelMode, mask = mask,
 			value = mask == 0 ? (int)_buffAbsValue : 0
@@ -64,23 +64,23 @@ public partial class AdminPanel
 		string op = mask == 0 ? LevelModeLabel() + " " + request.value : "Cấp lại lượt: " + ResetNames[ResetIndex()];
 		if ((mask & 1) != 0)
 			op += "\nHang cũ của nhân vật (nếu có) sẽ được đóng; người đang trong hang được đưa ra trước khi cấp lượt. Không cấp lại quà cũ.";
-		_adminX6Pending = request;
+		_adminPanelPending = request;
 		GameCanvas.startYesNoDlg(target + ": " + op + ". Xác nhận?",
 			new Command("Xác nhận", _listener, ACT_CONFIRM_LEVEL_RESET, request),
 			new Command(mResources.CANCEL, _listener, ACT_CANCEL_LEVEL_RESET, request));
 	}
 
-	private static void SendConfirmedAdminX6(AdminX6Request request)
+	private static void SendConfirmedAdminPanel(AdminPanelRequest request)
 	{
-		if (request == null || !global::System.Object.ReferenceEquals(_adminX6Pending, request))
+		if (request == null || !global::System.Object.ReferenceEquals(_adminPanelPending, request))
 		{
-			AdminX6Fail("Yêu cầu đã hết hiệu lực.");
+			AdminPanelFail("Yêu cầu đã hết hiệu lực.");
 			return;
 		}
-		_adminX6Pending = null;
-		if (!IsAdminX6Ready(request.actor))
+		_adminPanelPending = null;
+		if (!IsAdminPanelReady(request.actor))
 		{
-			AdminX6Fail("Đã đổi tab hoặc phiên Admin đã hết hiệu lực.");
+			AdminPanelFail("Đã đổi tab hoặc phiên Admin đã hết hiệu lực.");
 			return;
 		}
 		bool sent = request.mask == 0
@@ -88,7 +88,7 @@ public partial class AdminPanel
 			: Service.gI().sendAdminResetV1(request.target, request.mask);
 		if (!sent)
 		{
-			AdminX6Fail("Chưa gửi được yêu cầu. Kiểm tra phiên Admin.");
+			AdminPanelFail("Chưa gửi được yêu cầu. Kiểm tra phiên Admin.");
 			return;
 		}
 		_lastResultOk = false;
@@ -139,7 +139,7 @@ public partial class AdminPanel
 		y += 19;
 		if (IsTap(vx, y, vw, 18))
 		{
-			ConfirmAdminX6(_resetMask);
+			ConfirmAdminPanel(_resetMask);
 			return;
 		}
 		if (bottom - y - 20 >= 18) UpdateLogScrollArea(vx, y + 20, vw, bottom - y - 20);
@@ -169,7 +169,7 @@ public partial class AdminPanel
 
 	public static void resetState()
 	{
-		_adminX6Pending = null;
+		_adminPanelPending = null;
 		Char me = Char.getMyChar();
 		if (me != null)
 		{
@@ -203,7 +203,7 @@ public partial class AdminPanel
 
 	public static void clear()
 	{
-		_adminX6Pending = null;
+		_adminPanelPending = null;
 		_logScroll.clear();
 		_whitelistScroll.clear();
 	}
@@ -555,7 +555,7 @@ public partial class AdminPanel
 				if (_selectedTab != i)
 				{
 					_selectedTab = i;
-					_adminX6Pending = null;
+					_adminPanelPending = null;
 					_logScroll.clear();
 					if (_selectedTab == 3 && (!_pinRequired || _pinUnlocked))
 					{
@@ -763,7 +763,7 @@ public partial class AdminPanel
 			}
 			if (_buffTypeIdx == 4)
 			{
-				ConfirmAdminX6(0);
+				ConfirmAdminPanel(0);
 				return;
 			}
 			sbyte serverBuffType = (sbyte)(_buffTypeIdx + 1);

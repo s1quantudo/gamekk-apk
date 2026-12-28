@@ -434,7 +434,7 @@ public partial class GameScr
 				}
 			}
 		}
-		// Nút auto (xAutoBtn, yAutoBtn) - toggle Tàn Sát / Tắt Auto độc lập từng tab X6
+		// Nút auto (xAutoBtn, yAutoBtn) - toggle Tàn Sát / Tắt Auto độc lập từng tab
 		if (hudButtonTab == 0)
 		{
 			int _xBtn1 = getAutoBtnX();

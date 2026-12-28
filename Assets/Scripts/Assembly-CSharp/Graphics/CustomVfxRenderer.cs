@@ -4,7 +4,7 @@ using System.Text;
 using UnityEngine;
 
 /// <summary>
-/// Unified, data-driven Custom VFX & Mount renderer for GameKK (Android APK / PC X6 / iOS).
+/// Unified, data-driven Custom VFX & Mount renderer for GameKK (Android APK / PC / iOS).
 /// Reads directly from custom-vfx.gkkpak (AssetsData/custom_vfx/):
 ///   - custom_vfx/eff_<id>/vfx.json  : Overrides DataSkillEff (addEffect / cmd 125)
 ///   - custom_vfx/part_<id>/vfx.json : Overrides Char PartEff (ID_NAME, ID_RANK, ID_SUSAN, ID_PP, ID_MAT_NA, ID_HORSE...)
@@ -19,7 +19,7 @@ using UnityEngine;
 ///
 /// Memory & Performance guarantees:
 ///   - Lazy-loads textures only when rendered; GPU-only RGBA32 (mipChain=false, markNonReadable=true).
-///   - Shared static texture pool across all characters AND all PC X6 tabs; per-tab/entity particle isolation.
+///   - Shared static texture pool across all characters AND all multi-tab instances; per-tab/entity particle isolation.
 ///   - Automatically evicts idle GPU textures after 60s and idle particle runtimes after 5s.
 ///   - Exact wall-clock timing (Time.realtimeSinceStartup), batched via GkkQuadBatcher (Alpha + Additive).
 /// </summary>
@@ -193,6 +193,9 @@ public static class CustomVfxRenderer
         public VfxMountPartDto mountPart;
         public VfxLayerDto[] layers;
         public VfxParticleDto[] particles;
+
+        // v3 pure-C# Spine 3.8 skeleton (mount, pet, aura, skill VFX, decor)
+        public SpineVfxRenderer.VfxSpineDto spine;
     }
 
     private enum LayerMode
@@ -334,6 +337,7 @@ public static class CustomVfxRenderer
     private sealed class VfxAsset
     {
         public string FolderPrefix;
+        public string ManifestFile = "vfx.json";
         public VfxManifestDto Manifest;
         public LayerMode Layer;
         public AnchorMode Anchor;
@@ -358,6 +362,9 @@ public static class CustomVfxRenderer
         public LoadedSheetAnim MountFall;
         public LoadedOverlayLayer[] OverlayLayers;
         public LoadedParticleDef[] ParticleDefs;
+
+        // v3 Spine 3.8
+        public bool HasSpine;
 
         public bool TexturesLoaded;
         public bool LoadedAsHd;
@@ -433,6 +440,7 @@ public static class CustomVfxRenderer
         _partFolders.Clear();
         _autoFolders.Clear();
         _indexBuilt = false;
+        SpineVfxRenderer.ClearCache();
     }
 
     private static void EnsureIndexBuilt()
@@ -450,24 +458,42 @@ public static class CustomVfxRenderer
         for (int i = 0; i < keys.Count; i++)
         {
             string k = keys[i];
-            if (!k.EndsWith("/vfx.json", StringComparison.OrdinalIgnoreCase)) continue;
-            if (k.Length <= VFX_ROOT_PREFIX.Length + 9) continue;
+            int suffixLen;
+            bool isSpineFile = false;
+            if (k.EndsWith("/spine.json", StringComparison.OrdinalIgnoreCase))
+            {
+                suffixLen = 11; // "/spine.json"
+                isSpineFile = true;
+            }
+            else if (k.EndsWith("/vfx.json", StringComparison.OrdinalIgnoreCase))
+            {
+                suffixLen = 9; // "/vfx.json"
+            }
+            else
+            {
+                continue;
+            }
 
-            string folder = k.Substring(VFX_ROOT_PREFIX.Length, k.Length - VFX_ROOT_PREFIX.Length - 9);
+            if (k.Length <= VFX_ROOT_PREFIX.Length + suffixLen) continue;
+
+            string folder = k.Substring(VFX_ROOT_PREFIX.Length, k.Length - VFX_ROOT_PREFIX.Length - suffixLen);
             if (folder.IndexOf('/') >= 0) continue;
 
+            // Prefix format: "custom_vfx/part_76/" (or with "|spine.json" tag when loaded from spine.json for old-client safety)
             string fullPrefix = VFX_ROOT_PREFIX + folder + "/";
+            string entryRef = isSpineFile ? (fullPrefix + "|spine.json") : fullPrefix;
+
             if (TryParsePrefixedId(folder, "eff_", out int effId))
             {
-                _effFolders[effId] = fullPrefix;
+                if (isSpineFile || !_effFolders.ContainsKey(effId)) _effFolders[effId] = entryRef;
             }
             else if (TryParsePrefixedId(folder, "part_", out int partId))
             {
-                _partFolders[partId] = fullPrefix;
+                if (isSpineFile || !_partFolders.ContainsKey(partId)) _partFolders[partId] = entryRef;
             }
             else if (TryParsePrefixedId(folder, "auto_", out int autoId))
             {
-                _autoFolders[autoId] = fullPrefix;
+                if (isSpineFile || !_autoFolders.ContainsKey(autoId)) _autoFolders[autoId] = entryRef;
             }
         }
     }
@@ -516,7 +542,7 @@ public static class CustomVfxRenderer
         EnsureIndexBuilt();
         if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
         VfxAsset asset = GetOrParseManifest(prefix);
-        return asset != null && asset.HasMountPart;
+        return asset != null && (asset.HasMountPart || asset.HasSpine);
     }
 
     public static int GetMountDyHorse(int partId)
@@ -524,11 +550,21 @@ public static class CustomVfxRenderer
         EnsureIndexBuilt();
         if (!_partFolders.TryGetValue(partId, out string prefix)) return 0;
         VfxAsset asset = GetOrParseManifest(prefix);
-        if (asset == null || !asset.HasMountPart || asset.Manifest.mountPart == null) return 0;
+        if (asset == null) return 0;
+        if (asset.HasSpine && asset.Manifest.spine != null)
+        {
+            return SpineVfxRenderer.GetMountDyHorse(asset.Manifest.spine);
+        }
+        if (!asset.HasMountPart || asset.Manifest.mountPart == null) return 0;
         return asset.Manifest.mountPart.riderOffsetY;
     }
 
     public static bool TryGetMountRiderOffset(int partId, int cdir, bool isMoving, out int dx, out int dy, out int rideCf)
+    {
+        return TryGetMountRiderOffset(partId, cdir, isMoving ? SpineVfxRenderer.MOUNT_STATE_RUN : SpineVfxRenderer.MOUNT_STATE_IDLE, 0, out dx, out dy, out rideCf);
+    }
+
+    public static bool TryGetMountRiderOffset(int partId, int cdir, int mountState, int entityKey, out int dx, out int dy, out int rideCf)
     {
         dx = 0;
         dy = 0;
@@ -536,8 +572,16 @@ public static class CustomVfxRenderer
         EnsureIndexBuilt();
         if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
         VfxAsset asset = GetOrParseManifest(prefix);
-        if (asset == null || !asset.HasMountPart || asset.Manifest.mountPart == null) return false;
+        if (asset == null) return false;
 
+        if (asset.HasSpine && asset.Manifest.spine != null)
+        {
+            return SpineVfxRenderer.TryGetMountRiderOffset(asset.FolderPrefix, asset.Manifest.spine, cdir, mountState, entityKey, out dx, out dy, out rideCf);
+        }
+
+        if (!asset.HasMountPart || asset.Manifest.mountPart == null) return false;
+
+        bool isMoving = (mountState != SpineVfxRenderer.MOUNT_STATE_IDLE);
         VfxMountPartDto mp = asset.Manifest.mountPart;
         int rawDx = isMoving ? (mp.riderOffsetXRun != 0 ? mp.riderOffsetXRun : mp.riderOffsetX) : mp.riderOffsetX;
         dx = (cdir == 1) ? rawDx : -rawDx;
@@ -592,37 +636,84 @@ public static class CustomVfxRenderer
         int entityKey,
         bool isTopPass)
     {
+        return TryPaintMount(g, partId, cx, cy, cdir, isMoving ? SpineVfxRenderer.MOUNT_STATE_RUN : SpineVfxRenderer.MOUNT_STATE_IDLE, entityKey, isTopPass);
+    }
+
+    public static bool TryPaintMount(
+        mGraphics g,
+        int partId,
+        int cx,
+        int cy,
+        int cdir,
+        int mountState,
+        int entityKey,
+        bool isTopPass)
+    {
         EnsureIndexBuilt();
         if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
 
         VfxAsset asset = GetOrParseManifest(prefix);
-        if (asset == null || !asset.HasMountPart) return false;
+        if (asset == null || (!asset.HasMountPart && !asset.HasSpine)) return false;
 
         float now = Time.realtimeSinceStartup;
+        bool isMoving = (mountState != SpineVfxRenderer.MOUNT_STATE_IDLE);
+        int dir = (cdir == 1) ? 1 : -1;
+
+        if (asset.HasSpine)
+        {
+            asset.LastUsedTime = now;
+            bool hasMultiLayer = (asset.Manifest.layers != null && asset.Manifest.layers.Length > 0)
+                || (asset.Manifest.particles != null && asset.Manifest.particles.Length > 0);
+            EntityVfxRuntime rt = null;
+            if (hasMultiLayer && EnsureTexturesReady(asset, now))
+            {
+                rt = GetAndStepEntityRuntime(asset, entityKey, cx, cy, dir, isMoving, now);
+            }
+
+            if (!isTopPass)
+            {
+                if (rt != null)
+                {
+                    PaintParticlesPass(g, asset, rt, cx, cy, false);
+                    PaintOverlayLayersPass(g, asset, rt, cx, cy, dir, isMoving, false, now, entityKey);
+                }
+                SpineVfxRenderer.TryPaintMount(g, asset.FolderPrefix, asset.Manifest.spine, asset.Tint, cx, cy, cdir, mountState, entityKey, false);
+            }
+            else
+            {
+                SpineVfxRenderer.TryPaintMount(g, asset.FolderPrefix, asset.Manifest.spine, asset.Tint, cx, cy, cdir, mountState, entityKey, true);
+                if (rt != null)
+                {
+                    PaintOverlayLayersPass(g, asset, rt, cx, cy, dir, isMoving, true, now, entityKey);
+                    PaintParticlesPass(g, asset, rt, cx, cy, true);
+                }
+            }
+            return true;
+        }
+
         if (!EnsureTexturesReady(asset, now)) return true;
 
-        int dir = (cdir == 1) ? 1 : -1;
         bool flipX = (dir != 1);
 
-        EntityVfxRuntime rt = GetAndStepEntityRuntime(asset, entityKey, cx, cy, dir, isMoving, now);
+        EntityVfxRuntime rt2 = GetAndStepEntityRuntime(asset, entityKey, cx, cy, dir, isMoving, now);
 
         if (!isTopPass)
         {
-            PaintParticlesPass(g, asset, rt, cx, cy, false);
-            PaintOverlayLayersPass(g, asset, rt, cx, cy, dir, isMoving, false, now, entityKey);
+            PaintParticlesPass(g, asset, rt2, cx, cy, false);
+            PaintOverlayLayersPass(g, asset, rt2, cx, cy, dir, isMoving, false, now, entityKey);
             if (!asset.MountBodyOnTop)
             {
-                PaintMountBody(g, asset, cx, cy, flipX, isMoving, now, entityKey);
+                PaintMountBody(g, asset, cx, cy, flipX, mountState, now, entityKey);
             }
         }
         else
         {
             if (asset.MountBodyOnTop)
             {
-                PaintMountBody(g, asset, cx, cy, flipX, isMoving, now, entityKey);
+                PaintMountBody(g, asset, cx, cy, flipX, mountState, now, entityKey);
             }
-            PaintOverlayLayersPass(g, asset, rt, cx, cy, dir, isMoving, true, now, entityKey);
-            PaintParticlesPass(g, asset, rt, cx, cy, true);
+            PaintOverlayLayersPass(g, asset, rt2, cx, cy, dir, isMoving, true, now, entityKey);
+            PaintParticlesPass(g, asset, rt2, cx, cy, true);
         }
 
         return true;
@@ -637,7 +728,13 @@ public static class CustomVfxRenderer
         if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
 
         VfxAsset asset = GetOrParseManifest(prefix);
-        if (asset == null || !asset.HasMountPart) return false;
+        if (asset == null || (!asset.HasMountPart && !asset.HasSpine)) return false;
+
+        if (asset.HasSpine)
+        {
+            asset.LastUsedTime = Time.realtimeSinceStartup;
+            return SpineVfxRenderer.TryPaintMountUIBox(g, asset.FolderPrefix, asset.Manifest.spine, asset.Tint, partId, boxX, boxY, boxW, boxH);
+        }
 
         float now = Time.realtimeSinceStartup;
         if (!EnsureTexturesReady(asset, now)) return true;
@@ -717,6 +814,17 @@ public static class CustomVfxRenderer
         }
 
         float now = Time.realtimeSinceStartup;
+        if (asset.HasSpine)
+        {
+            asset.LastUsedTime = now;
+            float sax = cx;
+            float say = ResolveAnchorY(asset.Anchor, cy, dyOverhead, charHeight, dyHorse, eff.isHead);
+            int snormDir = (dir == 1) ? 1 : -1;
+            int sseed = eff.GetHashCode();
+            SpineVfxRenderer.TryPaintGeneric(g, asset.FolderPrefix, asset.Manifest.spine, asset.Tint, sax, say, snormDir, sseed, isTopPass, false);
+            return true;
+        }
+
         bool hasMultiLayer = (asset.Manifest.layers != null && asset.Manifest.layers.Length > 0)
             || (asset.Manifest.particles != null && asset.Manifest.particles.Length > 0);
 
@@ -766,11 +874,18 @@ public static class CustomVfxRenderer
         VfxAsset asset = GetOrParseManifest(prefix);
         if (asset == null) return false;
 
-        // If a caller reaches TryPaintPart for a v2 mount (e.g. paintHorseUI), delegate cleanly
+        // If a caller reaches TryPaintPart for a v2/v3 mount (e.g. paintHorseUI), delegate cleanly
         if (asset.HasMountPart)
         {
             int dir = (rotale == 2 || rotale == 6) ? 1 : -1;
-            return TryPaintMount(g, partId, x, y, dir, false, partId ^ (x * 31), isTopPass);
+            return TryPaintMount(g, partId, x, y, dir, SpineVfxRenderer.MOUNT_STATE_IDLE, partId ^ (x * 31), isTopPass);
+        }
+        if (asset.HasSpine)
+        {
+            asset.LastUsedTime = Time.realtimeSinceStartup;
+            int dir = (rotale == 2 || rotale == 6) ? -1 : 1;
+            SpineVfxRenderer.TryPaintGeneric(g, asset.FolderPrefix, asset.Manifest.spine, asset.Tint, x, y, dir, partId ^ (x * 31), isTopPass, false);
+            return true;
         }
 
         float now = Time.realtimeSinceStartup;
@@ -821,6 +936,15 @@ public static class CustomVfxRenderer
         if (asset == null) return false;
 
         float now = Time.realtimeSinceStartup;
+        if (asset.HasSpine)
+        {
+            asset.LastUsedTime = now;
+            int sseed = (x * 397) ^ y ^ autoId;
+            int snormDir = (dir <= 0) ? -1 : 1;
+            SpineVfxRenderer.TryPaintGeneric(g, asset.FolderPrefix, asset.Manifest.spine, asset.Tint, x, y, snormDir, sseed, false, true);
+            return true;
+        }
+
         if (!EnsureTexturesReady(asset, now)) return true;
 
         int seed = (x * 397) ^ y ^ autoId;
@@ -888,6 +1012,8 @@ public static class CustomVfxRenderer
                 _entityRuntimes.Remove(_evictRuntimes[i]);
             }
         }
+
+        SpineVfxRenderer.TickEviction(now);
     }
 
     private static bool ShouldDrawInPass(LayerMode layer, bool isTopPass)
@@ -924,17 +1050,26 @@ public static class CustomVfxRenderer
         return true;
     }
 
-    private static VfxAsset GetOrParseManifest(string folderPrefix)
+    private static VfxAsset GetOrParseManifest(string entryRef)
     {
-        if (_assets.TryGetValue(folderPrefix, out VfxAsset existing))
+        if (_assets.TryGetValue(entryRef, out VfxAsset existing))
         {
             return existing;
         }
 
-        byte[] raw = GkkAssetPackManager.LoadVfxBytes(folderPrefix + "vfx.json");
+        string folderPrefix = entryRef;
+        string manifestFile = "vfx.json";
+        int pipe = entryRef.IndexOf('|');
+        if (pipe > 0)
+        {
+            folderPrefix = entryRef.Substring(0, pipe);
+            manifestFile = entryRef.Substring(pipe + 1);
+        }
+
+        byte[] raw = GkkAssetPackManager.LoadVfxBytes(folderPrefix + manifestFile);
         if (raw == null || raw.Length == 0)
         {
-            _assets[folderPrefix] = null;
+            _assets[entryRef] = null;
             return null;
         }
 
@@ -946,12 +1081,12 @@ public static class CustomVfxRenderer
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[CustomVfx] Failed parsing " + folderPrefix + "vfx.json: " + e.Message);
+            Debug.LogWarning("[CustomVfx] Failed parsing " + folderPrefix + manifestFile + ": " + e.Message);
         }
 
         if (dto == null)
         {
-            _assets[folderPrefix] = null;
+            _assets[entryRef] = null;
             return null;
         }
 
@@ -993,10 +1128,12 @@ public static class CustomVfxRenderer
         bool mountBodyOnTop = hasMountPart
             && !string.IsNullOrEmpty(dto.mountPart.bodyLayer)
             && string.Equals(dto.mountPart.bodyLayer, "top", StringComparison.OrdinalIgnoreCase);
+        bool hasSpine = SpineVfxRenderer.HasValidSpineConfig(dto.spine);
 
         VfxAsset asset = new VfxAsset
         {
             FolderPrefix = folderPrefix,
+            ManifestFile = manifestFile,
             Manifest = dto,
             Layer = lm,
             Anchor = am,
@@ -1007,9 +1144,10 @@ public static class CustomVfxRenderer
             Tint = new Color(1f, 1f, 1f, a),
             HasMountPart = hasMountPart,
             MountBodyOnTop = mountBodyOnTop,
+            HasSpine = hasSpine,
             LastUsedTime = Time.realtimeSinceStartup
         };
-        _assets[folderPrefix] = asset;
+        _assets[entryRef] = asset;
         return asset;
     }
 
@@ -1470,13 +1608,26 @@ public static class CustomVfxRenderer
         float cx,
         float cy,
         bool flipX,
-        bool isMoving,
+        int mountState,
         float now,
         int entitySeed)
     {
-        LoadedSheetAnim anim = isMoving
-            ? (asset.MountRun ?? asset.MountIdle)
-            : (asset.MountIdle ?? asset.MountRun);
+        LoadedSheetAnim anim;
+        switch (mountState)
+        {
+            case SpineVfxRenderer.MOUNT_STATE_RUN:
+                anim = asset.MountRun ?? asset.MountIdle;
+                break;
+            case SpineVfxRenderer.MOUNT_STATE_JUMP:
+                anim = asset.MountJump ?? asset.MountRun ?? asset.MountIdle;
+                break;
+            case SpineVfxRenderer.MOUNT_STATE_FALL:
+                anim = asset.MountFall ?? asset.MountJump ?? asset.MountRun ?? asset.MountIdle;
+                break;
+            default:
+                anim = asset.MountIdle ?? asset.MountRun;
+                break;
+        }
         if (anim == null || anim.Tex == null || anim.CellW <= 0 || anim.CellH <= 0) return;
 
         VfxMountPartDto mp = asset.Manifest.mountPart;

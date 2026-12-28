@@ -28,13 +28,13 @@ public class RMS
         }
     }
 
-    // X6_RMS_PREFIX_PATCH: Each GameContext tab gets separate local storage (Tab 0 keeps legacy keys).
-    private static string X6GetPrefix()
+    // TAB_RMS_PREFIX_PATCH: Each GameContext tab gets separate local storage (Tab 0 keeps legacy keys).
+    private static string GetTabStoragePrefix()
     {
         return global::GameContext.Current.RmsPrefix;
     }
 
-    private static bool X6IsSharedGlobalKey(string name)
+    private static bool IsSharedGlobalKey(string name)
     {
         return name == "lastZoomlevel"
             || name == "mobileOrientationMode"
@@ -42,11 +42,11 @@ public class RMS
             || name == "nso_target_fps";
     }
 
-    private static string X6Key(string name)
+    private static string ResolveTabStorageKey(string name)
     {
         if (string.IsNullOrEmpty(name)) return name;
-        if (X6IsSharedGlobalKey(name)) return name;
-        string p = X6GetPrefix();
+        if (IsSharedGlobalKey(name)) return name;
+        string p = GetTabStoragePrefix();
         if (p.Length == 0) return name;
         if (name.StartsWith(p)) return name;
         return p + name;
@@ -70,7 +70,7 @@ public class RMS
 
 	public static void saveRMSImage(string idImage, sbyte[] data)
 	{
-		if (global::X6Manager.IsResetting) return;
+		if (global::MultiTabManager.IsResetting) return;
 		if (Thread.CurrentThread.Name == Main.mainThreadName)
 		{
 			__saveRMS(filename, data);
@@ -83,8 +83,8 @@ public class RMS
 
 	public static void saveRMS(string filename, sbyte[] data)
 	{
-		if (global::X6Manager.IsResetting) return;
-		filename = X6Key(filename);
+		if (global::MultiTabManager.IsResetting) return;
+		filename = ResolveTabStorageKey(filename);
 		if (Thread.CurrentThread.Name == Main.mainThreadName)
 		{
 			__saveRMS(filename, data);
@@ -97,7 +97,7 @@ public class RMS
 
 	public static sbyte[] loadRMS(string filename)
 	{
-		filename = X6Key(filename);
+		filename = ResolveTabStorageKey(filename);
 		if (Thread.CurrentThread.Name == Main.mainThreadName)
 		{
 			return __loadRMS(filename);
@@ -244,7 +244,7 @@ public class RMS
 
 	private static void __saveRMS(string filename, sbyte[] data)
 	{
-		if (global::X6Manager.IsResetting) return;
+		if (global::MultiTabManager.IsResetting) return;
 		string value = ByteArrayToString(ArrayCast.cast(data));
 		PlayerPrefs.SetString(filename, value);
 		PlayerPrefs.Save();
@@ -298,7 +298,7 @@ public class RMS
 	{
 		try
 		{
-			string key = X6Key(name);
+			string key = ResolveTabStorageKey(name);
 			if (!string.IsNullOrEmpty(key))
 			{
 				PlayerPrefs.DeleteKey(key);

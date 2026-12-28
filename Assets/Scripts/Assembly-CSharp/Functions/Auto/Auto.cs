@@ -860,6 +860,10 @@ namespace Functions.Auto
 
         public void PickItemNv()
         {
+            if (Char.isNoAutoPickBossZone())
+            {
+                return;
+            }
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {
                 ItemMap itemMap = (ItemMap)GameScr.vItemMap.elementAt(i);
@@ -878,6 +882,10 @@ namespace Functions.Auto
 
         public void PickByTab3()
         {
+            if (Char.isNoAutoPickBossZone())
+            {
+                return;
+            }
             if (Char.isANoPick || (!Char.isAPickYen && !Char.isAPickNL))
             {
                 return;
@@ -925,6 +933,10 @@ namespace Functions.Auto
 
         public void PickDa()
         {
+            if (Char.isNoAutoPickBossZone())
+            {
+                return;
+            }
             long now = mSystem.currentTimeMillis();
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {
@@ -946,7 +958,7 @@ namespace Functions.Auto
     public static ref long thoigian => ref _S.thoigian;
         public void PickItem(int itemID)
         {
-            if (!GameScr.HutVatPham)
+            if (!GameScr.HutVatPham || Char.isNoAutoPickBossZone())
             {
                 return;
             }
@@ -973,6 +985,10 @@ namespace Functions.Auto
         }
         public void PickHpMp()
         {
+            if (Char.isNoAutoPickBossZone())
+            {
+                return;
+            }
             long now = mSystem.currentTimeMillis();
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {
@@ -994,6 +1010,10 @@ namespace Functions.Auto
 
         public void PickNlsk()
         {
+            if (Char.isNoAutoPickBossZone())
+            {
+                return;
+            }
             long now = mSystem.currentTimeMillis();
             for (int i = 0; i < GameScr.vItemMap.size(); i++)
             {

@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Client-side visual & top-most priority dialogue controller for World VIP Boss Độc Cô Cầu Bại (mobId 231).
 /// Wire protocol: CMD -124 (SUB_COMMAND_NEW), feature = 14 (Cmd.WORLD_VIP_BOSS_FEATURE).
-/// Isolated per GameContext.Current.TabId for X6 multi-tab safety.
+/// Isolated per GameContext.Current.TabId for multi-tab safety.
 /// </summary>
 public static class WorldVipBossVisuals
 {

@@ -25,7 +25,7 @@ public partial class GameScr
 
 	public static bool IsTabVisible()
 	{
-		return global::X6Manager.currentTab == global::GameContext.Current.TabId;
+		return global::MultiTabManager.currentTab == global::GameContext.Current.TabId;
 	}
 
 	public static bool IsAutoActiveState()

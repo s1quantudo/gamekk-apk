@@ -11,7 +11,7 @@ Protections applied:
 2. Safe identifier renaming of GameKK-custom internal methods/constants (Paint.PaintOrganic*,
    Paint.PaintObsidian*, Paint.PaintTabCardDecor, PhucLoi, HoatDong, AdminPanel, DauGia,
    TinNhan, OfflineAutoScr, GameKKSecurity) with a strict safelist protecting all Unity
-   callbacks, serialized fields, interfaces, X6Bridge, X6AutoUse, MainFuctions, and W1..W5.
+   callbacks, serialized fields, interfaces, MultiTabManager, and MainFuctions.
 3. Automated post-obfuscation syntax balance & safelist verification gate.
 """
 
@@ -40,14 +40,14 @@ SAFELIST = {
     "ToString", "Equals", "GetHashCode", "GetType", "Dispose", "CompareTo", "Clone",
     "MoveNext", "Current", "GetEnumerator", "Add", "Remove", "Contains", "Count", "Length",
     # Project-specific protected classes & bridges
-    "X6Bridge", "X6AutoUse", "MainFuctions", "X6Manager", "TouchKeyLayout", "NsoFPS",
+    "MainFuctions", "MultiTabManager", "TouchKeyLayout", "NsoFPS",
     "NsoServerConfig", "Main", "GameCanvas", "GameScr", "GameMidlet", "Session_ME",
     "Controller", "Service", "LoginScr", "SelectServerScr", "SelectCharScr", "CreateCharScr",
     "RegisterScr", "MapScr", "SplashScr", "Paint", "mScreen", "mGraphics", "mFont",
     "mResources", "Command", "Char", "Item", "Mob", "Npc", "TileMap", "InfoDlg", "MsgDlg",
     "InputDlg", "Input2Dlg", "ChatPopup", "ChatTextField", "TField", "Scroll", "MyVector",
     "Message", "myReader", "myWriter", "RMS", "Sound", "ScaleGUI", "GkkStrDec",
-    "GkkAssetPackManager", "MapBackgroundDirect", "FlySwordVisuals", "CustomVfxRenderer", "GkkQuadBatcher", "J2meKeypadOverlay", "J2meKeypadTheme", "GameContext", "__TabState", "_InitTabState", "_S",
+    "GkkAssetPackManager", "MapBackgroundDirect", "FlySwordVisuals", "CustomVfxRenderer", "SpineVfxRenderer", "VfxSpineDto", "GkkQuadBatcher", "J2meKeypadOverlay", "J2meKeypadTheme", "GameContext", "__TabState", "_InitTabState", "_S",
     "Enter", "BindThread", "CreateThread", "StartThread", "QueueWorkItem",
     "W1", "W2", "W3", "W4", "W5",
     # UnityEngine / System common names
@@ -550,7 +550,7 @@ MonoImporter:
 
 
 def verify_all_files(all_files):
-    """Post-obfuscation verification: syntax balance, Unity callbacks, X6/W1..W5, zero plaintext IP."""
+    """Post-obfuscation verification: syntax balance, Unity callbacks, MultiTab contract, zero plaintext IP."""
     errors = []
 
     for path in all_files + [SCRIPTS_DIR / "GkkStrDec.cs"]:
@@ -590,7 +590,7 @@ def verify_all_files(all_files):
             if cb not in main_cs:
                 errors.append(f"Missing Unity callback '{cb}' in Main.cs")
 
-    # Verify Phase 3 GameContext X6 architecture contract (zero W1..W5 clones)
+    # Verify Phase 3 GameContext multi-tab architecture contract (zero W1..W5 clones)
     if (SCRIPTS_DIR / "GameInstances").exists():
         errors.append("Legacy GameInstances directory still exists; W1..W5 must be removed in Phase 3")
     gc_path = find_cs("GameContext.cs")
@@ -605,9 +605,9 @@ def verify_all_files(all_files):
     rms_path = find_cs("RMS.cs")
     if not rms_path or "RmsPrefix" not in rms_path.read_text(encoding="utf-8-sig"):
         errors.append("Missing GameContext.Current.RmsPrefix routing in RMS.cs")
-    x6_disp_path = find_cs("X6Manager.Dispatch.cs")
-    if not x6_disp_path or "GameContext.Enter(" not in x6_disp_path.read_text(encoding="utf-8-sig"):
-        errors.append("Missing GameContext.Enter dispatch in X6Manager.Dispatch.cs")
+    tab_disp_path = find_cs("MultiTabManager.Dispatch.cs")
+    if not tab_disp_path or "GameContext.Enter(" not in tab_disp_path.read_text(encoding="utf-8-sig"):
+        errors.append("Missing GameContext.Enter dispatch in MultiTabManager.Dispatch.cs")
     gs_paint_path = find_cs("GameScr.Paint.cs")
     if not gs_paint_path:
         errors.append("Missing GameScr.Paint.cs")

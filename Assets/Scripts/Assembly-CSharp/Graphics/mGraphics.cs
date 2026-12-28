@@ -99,6 +99,30 @@ public class mGraphics
         return isClip;
     }
 
+    public void getPixelTransformAndClip(
+        out float tx, out float ty,
+        out bool hasClip,
+        out float cx0, out float cy0, out float cx1, out float cy1)
+    {
+        tx = isTranslate ? translateX : 0f;
+        ty = isTranslate ? translateY : 0f;
+        hasClip = isClip;
+        if (isClip)
+        {
+            cx0 = clipX + (isTranslate ? clipTX : 0);
+            cy0 = clipY + (isTranslate ? clipTY : 0);
+            cx1 = cx0 + clipW;
+            cy1 = cy0 + clipH;
+        }
+        else
+        {
+            cx0 = 0f;
+            cy0 = 0f;
+            cx1 = 0f;
+            cy1 = 0f;
+        }
+    }
+
     public void restoreClipState(bool wasClip, int cx, int cy, int cw, int ch, int ctx, int cty)
     {
         isClip = wasClip;

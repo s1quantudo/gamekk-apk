@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Global HUD Layout Editor for the 3 touch movement keys (Left, Right, Jump).
-/// Uses pure UnityEngine types so both root GameScr and X6 W1..W5.GameScr share
+/// Uses pure UnityEngine types so all multi-tab GameScr instances share
 /// the exact same live state and persisted PlayerPrefs layout across all 6 tabs.
 /// </summary>
 public static class TouchKeyLayout

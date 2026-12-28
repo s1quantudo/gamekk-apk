@@ -2,7 +2,7 @@ using System;
 using System.Text;
 using UnityEngine;
 
-public static partial class X6Manager
+public static partial class MultiTabManager
 {
     public const int MAX_TAB = 9;
     public static int currentTab = 0; // 0 = Tab 1 (Root), 1..8 = Tab 2..9
@@ -40,7 +40,7 @@ public static partial class X6Manager
     };
     private static readonly string[] TabPrefixes = new string[]
     {
-        "x6_t2_", "x6_t3_", "x6_t4_", "x6_t5_", "x6_t6_", "x6_t7_", "x6_t8_", "x6_t9_"
+        "tab_2_", "tab_3_", "tab_4_", "tab_5_", "tab_6_", "tab_7_", "tab_8_", "tab_9_"
     };
 
     // Không đọc W1..W5.RMS trong OnGUI. Khi tab chưa boot, W*.Main.mainThreadName còn null
@@ -48,7 +48,7 @@ public static partial class X6Manager
     // Cache trực tiếp PlayerPrefs để vẽ trạng thái tab nhẹ và không khóa UI.
     private static readonly string[] accountKeys = new string[MAX_TAB]
     {
-        "acc", "x6_t2_acc", "x6_t3_acc", "x6_t4_acc", "x6_t5_acc", "x6_t6_acc", "x6_t7_acc", "x6_t8_acc", "x6_t9_acc"
+        "acc", "tab_2_acc", "tab_3_acc", "tab_4_acc", "tab_5_acc", "tab_6_acc", "tab_7_acc", "tab_8_acc", "tab_9_acc"
     };
     private static readonly string[] accountCache = new string[MAX_TAB];
     private static int accountCacheFrame = -999999;
@@ -85,7 +85,7 @@ public static partial class X6Manager
         }
         catch (Exception e)
         {
-            Debug.LogError("X6 cleanup legacy display prefs error: " + e);
+            Debug.LogError("MultiTab cleanup legacy display prefs error: " + e);
         }
     }
 
@@ -139,7 +139,7 @@ public static partial class X6Manager
         }
         catch (Exception e)
         {
-            Debug.LogError("X6 reset game error: " + e);
+            Debug.LogError("MultiTab reset game error: " + e);
         }
         for (int i = 0; i < MAX_TAB; i++)
         {
@@ -164,7 +164,7 @@ public static partial class X6Manager
             }
             catch (Exception e)
             {
-                Debug.LogError("X6 resize tab " + (i + 1) + " error: " + e);
+                Debug.LogError("MultiTab resize tab " + (i + 1) + " error: " + e);
             }
         }
     }
@@ -268,7 +268,7 @@ public static partial class X6Manager
                 }
                 catch (Exception e)
                 {
-                    Debug.LogError("X6 close tab " + (closeTab + 1) + " error: " + e);
+                    Debug.LogError("MultiTab close tab " + (closeTab + 1) + " error: " + e);
                 }
                 booted[closeTab] = false;
                 Tabs[closeTab] = new GameContext(closeTab);
@@ -313,7 +313,7 @@ public static partial class X6Manager
         }
         catch (Exception e)
         {
-            Debug.LogError("X6 boot tab " + (tab + 1) + " error: " + e);
+            Debug.LogError("MultiTab boot tab " + (tab + 1) + " error: " + e);
         }
     }
 
@@ -349,8 +349,8 @@ public static partial class X6Manager
     private static Texture2D[] texRotGrad;
     private const int GRAD_FRAMES = 24;
     private static double lastToggleTime;
-    private const string PREF_BTN_X = "x6_btn_x_v2";
-    private const string PREF_BTN_Y = "x6_btn_y_v2";
+    private const string PREF_BTN_X = "tab_btn_x_v2";
+    private const string PREF_BTN_Y = "tab_btn_y_v2";
     private static bool dragCandidate;
     private static bool dragMoved;
     private static bool consumeTouchUntilRelease;

@@ -1141,7 +1141,7 @@ public partial class Controller
 				break;
 			}
 			case -95:
-				GameCanvas.debug("SXX9", 2);
+				GameCanvas.debug("SS_T9", 2);
 				GameScr.gI().timeLengthMap = msg.reader().readInt();
 				GameScr.gI().timeStartMap = (int)(mSystem.getCurrentTimeMillis() / 1000);
 				break;

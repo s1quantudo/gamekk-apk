@@ -65,7 +65,7 @@ public partial class AdminPanel : IActionListener
         public int _aucQueueId;
         public int _levelMode;
         public int _resetMask;
-        public AdminX6Request _adminX6Pending;
+        public AdminPanelRequest _adminPanelPending;
         public int[] ResetMasks;
         public string[] ResetNames;
         public string[] SystemTitles;
@@ -300,7 +300,7 @@ public partial class AdminPanel : IActionListener
 	private const int ACT_CANCEL_LEVEL_RESET = 9758;
     private static ref int _levelMode => ref _S._levelMode;
     private static ref int _resetMask => ref _S._resetMask;
-    private static ref AdminX6Request _adminX6Pending => ref _S._adminX6Pending;
+    private static ref AdminPanelRequest _adminPanelPending => ref _S._adminPanelPending;
     private static int[] ResetMasks => _S.ResetMasks;
     private static string[] ResetNames => _S.ResetNames;
     private static string[] SystemTitles => _S.SystemTitles;
@@ -312,7 +312,7 @@ public partial class AdminPanel : IActionListener
     private static string[] _raceBannerInput => _S._raceBannerInput;
     private static bool[] _raceLoaded => _S._raceLoaded;
 
-	public sealed class AdminX6Request
+	public sealed class AdminPanelRequest
 	{
 		internal Char actor;
 		internal string target;

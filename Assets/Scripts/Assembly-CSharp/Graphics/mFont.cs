@@ -501,7 +501,7 @@ public class mFont
 			_drawString(g, st, x, y, align);
 			break;
 		case 38:
-			color1 = setColor(0xCBD5E1); // Soft silver-white for unchecked options on X6 Obsidian
+			color1 = setColor(0xCBD5E1); // Soft silver-white for unchecked options on Obsidian
 			color2 = setColor(0xCBD5E1);
 			_drawString(g, st, x, y, align);
 			break;

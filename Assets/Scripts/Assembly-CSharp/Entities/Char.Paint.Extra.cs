@@ -196,8 +196,11 @@ public partial class Char
 				}
 				if (partEff8 != null)
 				{
-					bool isMountMoving = (statusMe == 2 || statusMe == 3 || statusMe == 4 || statusMe == 10);
-					if (!global::CustomVfxRenderer.TryPaintMount(g, ID_HORSE, cx, cy, cdir, isMountMoving, charID, false))
+					int mountState = (statusMe == 2 || statusMe == 10)
+						? global::SpineVfxRenderer.MOUNT_STATE_RUN
+						: (statusMe == 3 ? global::SpineVfxRenderer.MOUNT_STATE_JUMP
+							: (statusMe == 4 ? global::SpineVfxRenderer.MOUNT_STATE_FALL : global::SpineVfxRenderer.MOUNT_STATE_IDLE));
+					if (!global::CustomVfxRenderer.TryPaintMount(g, ID_HORSE, cx, cy, cdir, mountState, charID, false))
 					{
 						partEff8.paintBottomEff_new(g, cx, cy, getFrameHores(), (cdir == 1) ? 2 : 0);
 					}
@@ -1207,8 +1210,11 @@ public partial class Char
 				}
 				if (partEff8 != null)
 				{
-					bool isMountMoving = (statusMe == 2 || statusMe == 3 || statusMe == 4 || statusMe == 10);
-					if (!global::CustomVfxRenderer.TryPaintMount(g, ID_HORSE, cx, cy, cdir, isMountMoving, charID, true))
+					int mountState = (statusMe == 2 || statusMe == 10)
+						? global::SpineVfxRenderer.MOUNT_STATE_RUN
+						: (statusMe == 3 ? global::SpineVfxRenderer.MOUNT_STATE_JUMP
+							: (statusMe == 4 ? global::SpineVfxRenderer.MOUNT_STATE_FALL : global::SpineVfxRenderer.MOUNT_STATE_IDLE));
+					if (!global::CustomVfxRenderer.TryPaintMount(g, ID_HORSE, cx, cy, cdir, mountState, charID, true))
 					{
 						partEff8.paintTopEff_new(g, cx, cy, getFrameHores(), (cdir == 1) ? 2 : 0);
 					}

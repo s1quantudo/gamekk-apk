@@ -80,7 +80,7 @@ public partial class GameScr
 	}
 	public static void HutVP()
 	{
-		if (!HutVatPham)
+		if (!HutVatPham || Char.isNoAutoPickBossZone())
 		{
 			return;
 		}
@@ -287,13 +287,13 @@ public partial class GameScr
     }
 
     //public static bool isTudanh;
-        // Hidden X6 tabs are never painted, and the skill animation only advances in paint
+        // Hidden background tabs are never painted, and the skill animation only advances in paint
     // (indexSkill++). Without this, the first AK attack leaves skillPaint set forever and
     // AK stops as soon as the user switches to another tab.
     private static bool AkSkillPaintBusy(Char me)
     {
         if (me.skillPaint == null) return false;
-        if (global::X6Manager.currentTab == global::GameContext.Current.TabId) return true;
+        if (global::MultiTabManager.currentTab == global::GameContext.Current.TabId) return true;
         return !me.ClearHiddenAkVisual();
     }
 
@@ -931,13 +931,22 @@ public partial class GameScr
 
 	public static void autoPickItem()
 	{
-		if (!isUseitemAuto)
+		if (!isUseitemAuto || Char.isNoAutoPickBossZone())
 		{
 			return;
 		}
+		if (GameCanvas.currentDialog == GameCanvas.msgdlg && GameCanvas.msgdlg != null && GameCanvas.msgdlg.isWait)
+		{
+			return;
+		}
+		long now = mSystem.currentTimeMillis();
 		for (int i = 0; i < vItemMap.size(); i++)
 		{
 			ItemMap itemMap = (ItemMap)vItemMap.elementAt(i);
+			if (itemMap == null || itemMap.template == null || now - itemMap.lastPickRequestTime < 300L)
+			{
+				continue;
+			}
 			if (Math.abs(Char.getMyChar().cx - itemMap.x) <= 320 && Math.abs(Char.getMyChar().cy - itemMap.y) <= 320)
 			{
 				isItemNearMe = true;
@@ -948,10 +957,12 @@ public partial class GameScr
 						isItemNearMe = false;
 						break;
 					}
+					itemMap.lastPickRequestTime = now;
 					Service.gI().pickItem(itemMap.itemMapID);
 				}
 				else
 				{
+					itemMap.lastPickRequestTime = now;
 					Service.gI().pickItem(itemMap.itemMapID);
 				}
 				continue;

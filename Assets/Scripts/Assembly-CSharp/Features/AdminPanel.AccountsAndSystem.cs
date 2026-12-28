@@ -376,7 +376,7 @@ public partial class AdminPanel
 			SystemButtonRect(vx, vw, i, out bx, out bw);
 			if (!IsTap(bx, y, bw, 18)) continue;
 			_sysSubMode = i;
-			_adminX6Pending = null;
+			_adminPanelPending = null;
 			if (_sysSubMode == 3)
 			{
 				Service.gI().sendAdminRaceOp(0, (sbyte)_raceTypeIdx, string.Empty, false);

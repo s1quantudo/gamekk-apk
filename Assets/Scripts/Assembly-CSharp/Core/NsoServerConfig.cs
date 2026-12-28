@@ -1,6 +1,6 @@
 // ============================================================================
 //  NsoServerConfig — CẤU HÌNH SERVER DÙNG CHUNG
-//  Dùng cho CẢ bản game gốc lẫn 6 tab X6 (W1..W5 = mở 6 nick cùng lúc).
+//  Dùng chung cho tất cả các tab trong bản Unity.
 //  Đợt 10: IP/Port giải mã động từ GameKKSecurity (không chứa IP trần trong binary).
 // ============================================================================
 public static class NsoServerConfig

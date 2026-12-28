@@ -290,7 +290,7 @@ public partial class TileMap
 		return _staticCacheValid
 			&& _staticCacheRT != null
 			&& _staticCacheRT.IsCreated()
-			&& _cacheTabId == X6Manager.currentTab
+			&& _cacheTabId == MultiTabManager.currentTab
 			&& _cacheMapId == mapID
 			&& _cacheTileId == tileID
 			&& _cacheZoom == mGraphics.zoomLevel
@@ -452,7 +452,7 @@ public partial class TileMap
 				RenderTexture.active = prevRT;
 			}
 
-			_cacheTabId = X6Manager.currentTab;
+			_cacheTabId = MultiTabManager.currentTab;
 			_cacheMapId = mapID;
 			_cacheTileId = tileID;
 			_cacheZoom = zoom;

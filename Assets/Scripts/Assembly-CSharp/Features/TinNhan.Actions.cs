@@ -11,7 +11,7 @@ public static partial class TinNhan
         bool portTin = GameCanvas.isPortraitUI();
         int tabPaneW = 82;
 
-        // Outer X6 Obsidian rounded frame (fill + shadow + bronze-gold border)
+        // Outer Obsidian rounded frame (fill + shadow + bronze-gold border)
         GameCanvas.paintz.paintFrame(GameScr.popupX, GameScr.popupY, GameScr.popupW, GameScr.popupH, g);
 
         int numTabs, tabTopY, tabH;
@@ -88,7 +88,7 @@ public static partial class TinNhan
         }
         PaintMailButton(g);
 
-        // X6 Obsidian footer bar
+        // Obsidian footer bar
         g.fillRoundRectAlpha(GameScr.popupX + 2, GameScr.popupY + GameScr.popupH - 40, GameScr.popupW - 4, 38, 12, Paint.OBSIDIAN_HEADER_BG, 0.96f);
         g.setColor(0x2B364D);
         g.fillRect(GameScr.popupX + 4, GameScr.popupY + GameScr.popupH - 40, GameScr.popupW - 8, 1);
@@ -123,7 +123,7 @@ public static partial class TinNhan
         GameCanvas.resetTrans(g);
         VoiceChat.PaintRecordingOverlay(g, cp.x, cp.y, cp.w, cp.h);
 
-        // Redraw outer X6 Obsidian bronze-gold rounded border cleanly on top + unified soft 'X' close button
+        // Redraw outer Obsidian bronze-gold rounded border cleanly on top + unified soft 'X' close button
         GameCanvas.paintz.paintFrameBorder(GameScr.popupX, GameScr.popupY, GameScr.popupW, GameScr.popupH, g);
         Paint.paintCloseButtonX(g, GameScr.popupX, GameScr.popupY, GameScr.popupW, isPointerDownClose);
 
@@ -797,7 +797,7 @@ public static partial class TinNhan
 
         bool isVoiceActive = VoiceChat.isMode && (_sendDown || VoiceChat.IsActive);
 
-        // "Gửi" X6 Obsidian button with exact horizontal & vertical centering
+        // "Gửi" Obsidian button with exact horizontal & vertical centering
         int sX = layout.sendX, sY = layout.inputY, sW = layout.sendW, sH = layout.inputH;
         if (isVoiceActive)
         {
@@ -1202,7 +1202,7 @@ public static partial class TinNhan
         }
     }
 
-    // Item cell paint in X6 Obsidian style: wine-red for unlocked, dark obsidian + lock badge for locked.
+    // Item cell paint in Obsidian style: wine-red for unlocked, dark obsidian + lock badge for locked.
     private static void PaintGridItem(mGraphics g, Item item, int x, int y, int cell)
     {
         if (item == null || item.template == null) return;

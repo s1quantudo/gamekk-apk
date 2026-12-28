@@ -11,13 +11,32 @@ using UnityEngine;
 public static class GkkQuadBatcher
 {
     private const int MAX_QUADS = 1024;
+    private const int MAX_TRIS = 2048;
     private const int MAX_MAT_CACHE = 512;
+
+    public const int BLEND_NORMAL = 0;
+    public const int BLEND_ADDITIVE = 1;
+    public const int BLEND_MULTIPLY = 2;
+    public const int BLEND_SCREEN = 3;
 
     private struct Quad
     {
         public float X0, Y0, X1, Y1, X2, Y2, X3, Y3;
         public float UTL, VTL, UTR, VTR, UBR, VBR, UBL, VBL;
         public Color32 Color;
+    }
+
+    private struct Tri
+    {
+        public float X0, Y0, U0, V0;
+        public float X1, Y1, U1, V1;
+        public float X2, Y2, U2, V2;
+        public Color32 Color;
+    }
+
+    private struct ClipVert
+    {
+        public float X, Y, U, V;
     }
 
     private struct MatEntry
@@ -30,13 +49,25 @@ public static class GkkQuadBatcher
     private static int _count;
     private static Material _currentMat;
 
+    private static readonly Tri[] _tris = new Tri[MAX_TRIS];
+    private static int _triCount;
+    private static Material _currentTriMat;
+
+    // Allocation-free scratch buffers for Sutherland-Hodgman rectangle clipping (triangle -> max 7 verts)
+    private static readonly ClipVert[] _clipBufA = new ClipVert[12];
+    private static readonly ClipVert[] _clipBufB = new ClipVert[12];
+
     private static bool _initAttempted;
     private static bool _supported;
     private static Shader _uiShader;
     private static Shader _addShader;
+    private static Shader _mulShader;
+    private static Shader _screenShader;
     private static Material _whiteMat;
     private static readonly Dictionary<int, MatEntry> _texMats = new Dictionary<int, MatEntry>(128);
     private static readonly Dictionary<int, MatEntry> _texAddMats = new Dictionary<int, MatEntry>(64);
+    private static readonly Dictionary<int, MatEntry> _texMulMats = new Dictionary<int, MatEntry>(16);
+    private static readonly Dictionary<int, MatEntry> _texScreenMats = new Dictionary<int, MatEntry>(16);
     private static readonly List<int> _evictKeys = new List<int>(64);
 
     // Frame viewport state
@@ -110,6 +141,18 @@ public static class GkkQuadBatcher
             _addShader = Shader.Find("Legacy Shaders/Particles/Additive");
         }
 
+        _mulShader = Resources.Load<Shader>("Shaders/GkkVfxMultiply");
+        if (_mulShader == null)
+        {
+            _mulShader = Shader.Find("GameKK/VfxMultiply");
+        }
+
+        _screenShader = Resources.Load<Shader>("Shaders/GkkVfxScreen");
+        if (_screenShader == null)
+        {
+            _screenShader = Shader.Find("GameKK/VfxScreen");
+        }
+
         _whiteMat = CreateSpriteMaterial(Texture2D.whiteTexture);
         _supported = (_whiteMat != null);
 
@@ -121,9 +164,9 @@ public static class GkkQuadBatcher
         return _supported;
     }
 
-    private static Material CreateAdditiveMaterial(Texture tex)
+    private static Material CreateBlendMaterial(Shader sh, Texture tex)
     {
-        Shader sh = _addShader != null ? _addShader : _uiShader;
+        if (sh == null) sh = _uiShader;
         if (sh == null || tex == null) return null;
         Material m = new Material(sh);
         m.hideFlags = HideFlags.HideAndDontSave;
@@ -133,6 +176,11 @@ public static class GkkQuadBatcher
             m.SetColor("_Color", Color.white);
         }
         return m;
+    }
+
+    private static Material CreateAdditiveMaterial(Texture tex)
+    {
+        return CreateBlendMaterial(_addShader, tex);
     }
 
     private static Material CreateSpriteMaterial(Texture tex)
@@ -163,13 +211,26 @@ public static class GkkQuadBatcher
 
     private static Material GetMaterialForTexture(Texture tex, bool additive = false)
     {
+        return GetMaterialForTextureBlend(tex, additive ? BLEND_ADDITIVE : BLEND_NORMAL);
+    }
+
+    private static Material GetMaterialForTextureBlend(Texture tex, int blendMode)
+    {
         if (tex == null) return null;
-        if (!additive && ReferenceEquals(tex, Texture2D.whiteTexture))
+        if (blendMode == BLEND_NORMAL && ReferenceEquals(tex, Texture2D.whiteTexture))
         {
             return _whiteMat;
         }
 
-        Dictionary<int, MatEntry> cache = additive ? _texAddMats : _texMats;
+        Dictionary<int, MatEntry> cache;
+        switch (blendMode)
+        {
+            case BLEND_ADDITIVE: cache = _texAddMats; break;
+            case BLEND_MULTIPLY: cache = _texMulMats; break;
+            case BLEND_SCREEN:   cache = _texScreenMats; break;
+            default:             cache = _texMats; break;
+        }
+
         int id = tex.GetInstanceID();
         if (cache.TryGetValue(id, out MatEntry entry))
         {
@@ -189,7 +250,14 @@ public static class GkkQuadBatcher
             PruneMaterialCache(cache);
         }
 
-        Material mat = additive ? CreateAdditiveMaterial(tex) : CreateSpriteMaterial(tex);
+        Material mat;
+        switch (blendMode)
+        {
+            case BLEND_ADDITIVE: mat = CreateAdditiveMaterial(tex); break;
+            case BLEND_MULTIPLY: mat = CreateBlendMaterial(_mulShader, tex); break;
+            case BLEND_SCREEN:   mat = CreateBlendMaterial(_screenShader, tex); break;
+            default:             mat = CreateSpriteMaterial(tex); break;
+        }
         if (mat != null)
         {
             cache[id] = new MatEntry { Tex = tex, Mat = mat };
@@ -242,6 +310,8 @@ public static class GkkQuadBatcher
     {
         _count = 0;
         _currentMat = null;
+        _triCount = 0;
+        _currentTriMat = null;
         _rotActive = false;
         if (Event.current == null || Event.current.type != EventType.Repaint || !EnsureInitialized())
         {
@@ -280,6 +350,8 @@ public static class GkkQuadBatcher
     {
         _count = 0;
         _currentMat = null;
+        _triCount = 0;
+        _currentTriMat = null;
         _frameActive = false;
         _rotActive = false;
         _bakedGlyphs.Clear();
@@ -295,27 +367,27 @@ public static class GkkQuadBatcher
             UnityEngine.Object.Destroy(_whiteMat);
             _whiteMat = null;
         }
-        foreach (var kv in _texMats)
-        {
-            if (kv.Value.Mat != null)
-            {
-                UnityEngine.Object.Destroy(kv.Value.Mat);
-            }
-        }
-        _texMats.Clear();
-        foreach (var kv in _texAddMats)
-        {
-            if (kv.Value.Mat != null)
-            {
-                UnityEngine.Object.Destroy(kv.Value.Mat);
-            }
-        }
-        _texAddMats.Clear();
+        DestroyMaterialCache(_texMats);
+        DestroyMaterialCache(_texAddMats);
+        DestroyMaterialCache(_texMulMats);
+        DestroyMaterialCache(_texScreenMats);
         _initAttempted = false;
         _supported = false;
     }
 
-    public static void Flush()
+    private static void DestroyMaterialCache(Dictionary<int, MatEntry> cache)
+    {
+        foreach (var kv in cache)
+        {
+            if (kv.Value.Mat != null)
+            {
+                UnityEngine.Object.Destroy(kv.Value.Mat);
+            }
+        }
+        cache.Clear();
+    }
+
+    private static void FlushQuadsOnly()
     {
         int count = _count;
         if (count <= 0)
@@ -357,6 +429,50 @@ public static class GkkQuadBatcher
 
         GL.End();
         GL.PopMatrix();
+    }
+
+    private static void FlushTrisOnly()
+    {
+        int count = _triCount;
+        if (count <= 0)
+        {
+            _currentTriMat = null;
+            return;
+        }
+
+        Material mat = _currentTriMat;
+        _triCount = 0;
+        _currentTriMat = null;
+        if (mat == null) return;
+
+        GL.PushMatrix();
+        GL.LoadPixelMatrix(0f, _screenW, _screenH, 0f);
+        mat.SetPass(0);
+        GL.Begin(GL.TRIANGLES);
+
+        Color32 lastCol = default(Color32);
+        for (int i = 0; i < count; i++)
+        {
+            ref Tri t = ref _tris[i];
+            if (i == 0 || t.Color.r != lastCol.r || t.Color.g != lastCol.g || t.Color.b != lastCol.b || t.Color.a != lastCol.a)
+            {
+                lastCol = t.Color;
+                GL.Color(lastCol);
+            }
+
+            GL.TexCoord2(t.U0, t.V0); GL.Vertex3(t.X0, t.Y0, 0f);
+            GL.TexCoord2(t.U1, t.V1); GL.Vertex3(t.X1, t.Y1, 0f);
+            GL.TexCoord2(t.U2, t.V2); GL.Vertex3(t.X2, t.Y2, 0f);
+        }
+
+        GL.End();
+        GL.PopMatrix();
+    }
+
+    public static void Flush()
+    {
+        if (_count > 0) FlushQuadsOnly();
+        if (_triCount > 0) FlushTrisOnly();
     }
 
     private static void PushRawQuad(
@@ -467,9 +583,10 @@ public static class GkkQuadBatcher
             y1 += _vpY;
         }
 
+        if (_triCount > 0) FlushTrisOnly();
         if (_count > 0 && !ReferenceEquals(_currentMat, mat))
         {
-            Flush();
+            FlushQuadsOnly();
         }
         _currentMat = mat;
 
@@ -516,9 +633,10 @@ public static class GkkQuadBatcher
         Material mat = GetMaterialForTexture(tex, additive);
         if (mat == null) return;
 
+        if (_triCount > 0) FlushTrisOnly();
         if (_count > 0 && !ReferenceEquals(_currentMat, mat))
         {
-            Flush();
+            FlushQuadsOnly();
         }
         _currentMat = mat;
 
@@ -536,6 +654,236 @@ public static class GkkQuadBatcher
         if (_count >= MAX_QUADS)
         {
             Flush();
+        }
+    }
+
+    /// <summary>
+    /// Đẩy lưới tam giác tùy ý (Spine 2D RegionAttachment / MeshAttachment / SkeletonClipping)
+    /// trực tiếp vào batch GPU GL.TRIANGLES theo đúng Painter's Order của mGraphics/OnGUI.
+    /// Hỗ trợ cắt clip thuần CPU (Sutherland-Hodgman) cho hộp UI, màn dọc J2ME và PC multi-tab sub-viewport.
+    /// Lưu ý: uvs dùng chuẩn top-down của spine-csharp (v=0 ở đỉnh ảnh) và được lật (1-v) sang Unity UV ngay khi đẩy đỉnh.
+    /// </summary>
+    public static void PushIndexedTriangles(
+        Texture tex,
+        float[] worldVerts,
+        float[] spineUVs,
+        int[] triangles,
+        int triangleCount,
+        float originPxX,
+        float originPxY,
+        float scalePxX,
+        float scalePxY,
+        Color32 color,
+        int blendMode,
+        bool hasClip,
+        float clipX0,
+        float clipY0,
+        float clipX1,
+        float clipY1)
+    {
+        if (!_frameActive || !_supported || tex == null || color.a == 0) return;
+        if (worldVerts == null || spineUVs == null || triangles == null || triangleCount < 3) return;
+
+        // Kết hợp vùng clip của mGraphics và sub-viewport (PC / màn dọc J2ME)
+        bool useClip = hasClip || _isSubViewport;
+        float cx0 = hasClip ? clipX0 : 0f;
+        float cy0 = hasClip ? clipY0 : 0f;
+        float cx1 = hasClip ? clipX1 : _vpW;
+        float cy1 = hasClip ? clipY1 : _vpH;
+        if (_isSubViewport)
+        {
+            if (cx0 < 0f) cx0 = 0f;
+            if (cy0 < 0f) cy0 = 0f;
+            if (cx1 > _vpW) cx1 = _vpW;
+            if (cy1 > _vpH) cy1 = _vpH;
+        }
+        if (useClip && (cx1 <= cx0 || cy1 <= cy0)) return;
+
+        Material mat = GetMaterialForTextureBlend(tex, blendMode);
+        if (mat == null) return;
+
+        if (_count > 0) FlushQuadsOnly();
+        if (_triCount > 0 && !ReferenceEquals(_currentTriMat, mat))
+        {
+            FlushTrisOnly();
+        }
+        _currentTriMat = mat;
+
+        float vpOffX = _isSubViewport ? _vpX : 0f;
+        float vpOffY = _isSubViewport ? _vpY : 0f;
+        bool rot = _rotActive;
+
+        for (int i = 0; i + 2 < triangleCount; i += 3)
+        {
+            int idx0 = triangles[i] << 1;
+            int idx1 = triangles[i + 1] << 1;
+            int idx2 = triangles[i + 2] << 1;
+
+            float x0 = originPxX + worldVerts[idx0] * scalePxX;
+            float y0 = originPxY - worldVerts[idx0 + 1] * scalePxY;
+            float x1 = originPxX + worldVerts[idx1] * scalePxX;
+            float y1 = originPxY - worldVerts[idx1 + 1] * scalePxY;
+            float x2 = originPxX + worldVerts[idx2] * scalePxX;
+            float y2 = originPxY - worldVerts[idx2 + 1] * scalePxY;
+
+            if (rot)
+            {
+                float d0x = x0 - _rotPivotX, d0y = y0 - _rotPivotY;
+                x0 = _rotPivotX + d0x * _rotCos - d0y * _rotSin;
+                y0 = _rotPivotY + d0x * _rotSin + d0y * _rotCos;
+
+                float d1x = x1 - _rotPivotX, d1y = y1 - _rotPivotY;
+                x1 = _rotPivotX + d1x * _rotCos - d1y * _rotSin;
+                y1 = _rotPivotY + d1x * _rotSin + d1y * _rotCos;
+
+                float d2x = x2 - _rotPivotX, d2y = y2 - _rotPivotY;
+                x2 = _rotPivotX + d2x * _rotCos - d2y * _rotSin;
+                y2 = _rotPivotY + d2x * _rotSin + d2y * _rotCos;
+            }
+
+            float u0 = spineUVs[idx0];
+            float v0 = 1f - spineUVs[idx0 + 1];
+            float u1 = spineUVs[idx1];
+            float v1 = 1f - spineUVs[idx1 + 1];
+            float u2 = spineUVs[idx2];
+            float v2 = 1f - spineUVs[idx2 + 1];
+
+            if (!useClip)
+            {
+                EmitRawTri(mat, x0 + vpOffX, y0 + vpOffY, u0, v0, x1 + vpOffX, y1 + vpOffY, u1, v1, x2 + vpOffX, y2 + vpOffY, u2, v2, color);
+                continue;
+            }
+
+            // Fast AABB reject / accept
+            float minX = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+            float maxX = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+            if (maxX <= cx0 || minX >= cx1) continue;
+
+            float minY = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+            float maxY = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+            if (maxY <= cy0 || minY >= cy1) continue;
+
+            if (minX >= cx0 && maxX <= cx1 && minY >= cy0 && maxY <= cy1)
+            {
+                EmitRawTri(mat, x0 + vpOffX, y0 + vpOffY, u0, v0, x1 + vpOffX, y1 + vpOffY, u1, v1, x2 + vpOffX, y2 + vpOffY, u2, v2, color);
+                continue;
+            }
+
+            // Sutherland-Hodgman clip against [cx0..cx1] x [cy0..cy1]
+            _clipBufA[0] = new ClipVert { X = x0, Y = y0, U = u0, V = v0 };
+            _clipBufA[1] = new ClipVert { X = x1, Y = y1, U = u1, V = v1 };
+            _clipBufA[2] = new ClipVert { X = x2, Y = y2, U = u2, V = v2 };
+
+            int cnt = ClipPolyEdge(_clipBufA, 3, _clipBufB, 0, cx0);
+            if (cnt < 3) continue;
+            cnt = ClipPolyEdge(_clipBufB, cnt, _clipBufA, 1, cx1);
+            if (cnt < 3) continue;
+            cnt = ClipPolyEdge(_clipBufA, cnt, _clipBufB, 2, cy0);
+            if (cnt < 3) continue;
+            cnt = ClipPolyEdge(_clipBufB, cnt, _clipBufA, 3, cy1);
+            if (cnt < 3) continue;
+
+            ClipVert rootV = _clipBufA[0];
+            float rx = rootV.X + vpOffX, ry = rootV.Y + vpOffY;
+            for (int k = 1; k + 1 < cnt; k++)
+            {
+                ClipVert va = _clipBufA[k];
+                ClipVert vb = _clipBufA[k + 1];
+                EmitRawTri(mat, rx, ry, rootV.U, rootV.V,
+                    va.X + vpOffX, va.Y + vpOffY, va.U, va.V,
+                    vb.X + vpOffX, vb.Y + vpOffY, vb.U, vb.V,
+                    color);
+            }
+        }
+    }
+
+    private static void EmitRawTri(
+        Material mat,
+        float x0, float y0, float u0, float v0,
+        float x1, float y1, float u1, float v1,
+        float x2, float y2, float u2, float v2,
+        Color32 color)
+    {
+        if (_triCount >= MAX_TRIS)
+        {
+            FlushTrisOnly();
+            _currentTriMat = mat;
+        }
+        ref Tri t = ref _tris[_triCount++];
+        t.X0 = x0; t.Y0 = y0; t.U0 = u0; t.V0 = v0;
+        t.X1 = x1; t.Y1 = y1; t.U1 = u1; t.V1 = v1;
+        t.X2 = x2; t.Y2 = y2; t.U2 = u2; t.V2 = v2;
+        t.Color = color;
+    }
+
+    // edge: 0 = left (X >= bound), 1 = right (X <= bound), 2 = top (Y >= bound), 3 = bottom (Y <= bound)
+    private static int ClipPolyEdge(ClipVert[] input, int inCount, ClipVert[] output, int edge, float bound)
+    {
+        int outCount = 0;
+        ClipVert prev = input[inCount - 1];
+        bool prevIn = IsVertInside(prev, edge, bound);
+
+        for (int i = 0; i < inCount; i++)
+        {
+            ClipVert curr = input[i];
+            bool currIn = IsVertInside(curr, edge, bound);
+
+            if (currIn)
+            {
+                if (!prevIn)
+                {
+                    output[outCount++] = IntersectEdge(prev, curr, edge, bound);
+                }
+                output[outCount++] = curr;
+            }
+            else if (prevIn)
+            {
+                output[outCount++] = IntersectEdge(prev, curr, edge, bound);
+            }
+
+            prev = curr;
+            prevIn = currIn;
+        }
+        return outCount;
+    }
+
+    private static bool IsVertInside(ClipVert v, int edge, float bound)
+    {
+        switch (edge)
+        {
+            case 0: return v.X >= bound;
+            case 1: return v.X <= bound;
+            case 2: return v.Y >= bound;
+            default: return v.Y <= bound;
+        }
+    }
+
+    private static ClipVert IntersectEdge(ClipVert a, ClipVert b, int edge, float bound)
+    {
+        float t;
+        if (edge == 0 || edge == 1)
+        {
+            float dx = b.X - a.X;
+            t = (Mathf.Abs(dx) > 1e-6f) ? ((bound - a.X) / dx) : 0f;
+            return new ClipVert
+            {
+                X = bound,
+                Y = a.Y + (b.Y - a.Y) * t,
+                U = a.U + (b.U - a.U) * t,
+                V = a.V + (b.V - a.V) * t
+            };
+        }
+        else
+        {
+            float dy = b.Y - a.Y;
+            t = (Mathf.Abs(dy) > 1e-6f) ? ((bound - a.Y) / dy) : 0f;
+            return new ClipVert
+            {
+                X = a.X + (b.X - a.X) * t,
+                Y = bound,
+                U = a.U + (b.U - a.U) * t,
+                V = a.V + (b.V - a.V) * t
+            };
         }
     }
 
