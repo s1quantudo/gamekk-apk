@@ -1,4 +1,4 @@
-﻿//
+//
 // System.Collections.Generic.List
 //
 // Authors:
@@ -85,7 +85,7 @@ namespace Spine {
 		public void GrowIfNeeded (int addedCount) {
 			int minimumSize = Count + addedCount;
 			if (minimumSize > Items.Length)
-				Capacity = Math.Max(Math.Max(Capacity * 2, DefaultCapacity), minimumSize);
+				Capacity = System.Math.Max(System.Math.Max(Capacity * 2, DefaultCapacity), minimumSize);
 		}
 
 		public ExposedList<T> Resize (int newSize) {

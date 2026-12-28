@@ -397,7 +397,7 @@ namespace Spine {
 						default: // HoldMix
 							timelineBlend = MixBlend.Setup;
 							TrackEntry holdMix = timelineHoldMix[i];
-							alpha = alphaHold * Math.Max(0, 1 - holdMix.mixTime / holdMix.mixDuration);
+							alpha = alphaHold * System.Math.Max(0, 1 - holdMix.mixTime / holdMix.mixDuration);
 							break;
 					}
 					from.totalAlpha += alpha;
@@ -558,13 +558,13 @@ namespace Spine {
 				}
 				bool current = diff > 0, dir = lastTotal >= 0;
 				// Detect cross at 0 (not 180).
-				if (Math.Sign(lastDiff) != Math.Sign(diff) && Math.Abs(lastDiff) <= 90) {
+				if (System.Math.Sign(lastDiff) != System.Math.Sign(diff) && System.Math.Abs(lastDiff) <= 90) {
 					// A cross after a 360 rotation is a loop.
-					if (Math.Abs(lastTotal) > 180) lastTotal += 360 * Math.Sign(lastTotal);
+					if (System.Math.Abs(lastTotal) > 180) lastTotal += 360 * System.Math.Sign(lastTotal);
 					dir = current;
 				}
 				total = diff + lastTotal - lastTotal % 360; // Store loops as part of lastTotal.
-				if (dir != current) total += 360 * Math.Sign(lastTotal);
+				if (dir != current) total += 360 * System.Math.Sign(lastTotal);
 				timelinesRotation[i] = total;
 			}
 			timelinesRotation[i + 1] = diff;
@@ -664,7 +664,7 @@ namespace Spine {
 
 				// Store the interrupted mix percentage.
 				if (from.mixingFrom != null && from.mixDuration > 0)
-					current.interruptAlpha *= Math.Min(1, from.mixTime / from.mixDuration);
+					current.interruptAlpha *= System.Math.Min(1, from.mixTime / from.mixDuration);
 
 				from.timelinesRotation.Clear(); // Reset rotation for mixing out, in case entry was mixed in.
 			}
@@ -749,7 +749,7 @@ namespace Spine {
 						if (last.loop) {
 							delay += duration * (1 + (int)(last.trackTime / duration)); // Completion of next loop.
 						} else {
-							delay += Math.Max(duration, last.trackTime); // After duration, else next update.
+							delay += System.Math.Max(duration, last.trackTime); // After duration, else next update.
 						}
 						delay -= data.GetMix(last.animation, animation);
 					} else
@@ -1108,7 +1108,7 @@ namespace Spine {
 					if (duration == 0) return animationStart;
 					return (trackTime % duration) + animationStart;
 				}
-				return Math.Min(trackTime + animationStart, animationEnd);
+				return System.Math.Min(trackTime + animationStart, animationEnd);
 			}
 		}
 
@@ -1373,7 +1373,7 @@ namespace Spine {
 			if (obj == null) throw new ArgumentNullException("obj", "obj cannot be null");
 			if (freeObjects.Count < max) {
 				freeObjects.Push(obj);
-				Peak = Math.Max(Peak, freeObjects.Count);
+				Peak = System.Math.Max(Peak, freeObjects.Count);
 			}
 			Reset(obj);
 		}
@@ -1388,7 +1388,7 @@ namespace Spine {
 //				if (freeObjects.Count < max) freeObjects.Push(obj);
 //				Reset(obj);
 //			}
-//			Peak = Math.Max(Peak, freeObjects.Count);
+//			Peak = System.Math.Max(Peak, freeObjects.Count);
 //		}
 
 		public void Clear () {

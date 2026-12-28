@@ -170,12 +170,12 @@ namespace Spine {
 					ty = targetY - bone.worldY;
 					break;
 				case TransformMode.NoRotationOrReflection: {
-					float s = Math.Abs(pa * pd - pb * pc) / (pa * pa + pc * pc);
+					float s = System.Math.Abs(pa * pd - pb * pc) / (pa * pa + pc * pc);
 					float sa = pa / bone.skeleton.ScaleX;
 					float sc = pc / bone.skeleton.ScaleY;
 					pb = -sc * s * bone.skeleton.ScaleX;
 					pd = sa * s * bone.skeleton.ScaleY;
-					rotationIK += (float)Math.Atan2(pc, pa) * MathUtils.RadDeg;
+					rotationIK += (float)System.Math.Atan2(pc, pa) * MathUtils.RadDeg;
 					goto default; // Fall through.
                 }
                 default: {
@@ -187,7 +187,7 @@ namespace Spine {
                 }
 			}
 
-			rotationIK += (float)Math.Atan2(ty, tx) * MathUtils.RadDeg;
+			rotationIK += (float)System.Math.Atan2(ty, tx) * MathUtils.RadDeg;
 			if (bone.ascaleX < 0) rotationIK += 180;
 			if (rotationIK > 180)
 				rotationIK -= 360;
@@ -206,7 +206,7 @@ namespace Spine {
 						ty = targetY - bone.worldY;
                         break;
 				}
-				float b = bone.data.length * sx, dd = (float)Math.Sqrt(tx * tx + ty * ty);
+				float b = bone.data.length * sx, dd = (float)System.Math.Sqrt(tx * tx + ty * ty);
 				if ((compress && dd < b) || (stretch && dd > b) && b > 0.0001f) {
 					float s = (dd / b - 1) * alpha + 1;
 					sx *= s;
@@ -246,7 +246,7 @@ namespace Spine {
 			} else
 				os2 = 0;
 			float cx = child.ax, cy, cwx, cwy, a = parent.a, b = parent.b, c = parent.c, d = parent.d;
-			bool u = Math.Abs(psx - psy) <= 0.0001f;
+			bool u = System.Math.Abs(psx - psy) <= 0.0001f;
 			if (!u) {
 				cy = 0;
 				cwx = a * cx + parent.worldX;
@@ -263,7 +263,7 @@ namespace Spine {
 			d = pp.d;
 			float id = 1 / (a * d - b * c), x = cwx - pp.worldX, y = cwy - pp.worldY;
 			float dx = (x * d - y * b) * id - px, dy = (y * a - x * c) * id - py;
-			float l1 = (float)Math.Sqrt(dx * dx + dy * dy), l2 = child.data.length * csx, a1, a2;
+			float l1 = (float)System.Math.Sqrt(dx * dx + dy * dy), l2 = child.data.length * csx, a1, a2;
 			if (l1 < 0.0001f) {
 				Apply(parent, targetX, targetY, false, stretch, false, alpha);
 				child.UpdateWorldTransform(cx, cy, 0, child.ascaleX, child.ascaleY, child.ashearX, child.ashearY);
@@ -275,9 +275,9 @@ namespace Spine {
 			float dd = tx * tx + ty * ty;
 			if (softness != 0) {
 				softness *= psx * (csx + 1) / 2;
-				float td = (float)Math.Sqrt(dd), sd = td - l1 - l2 * psx + softness;
+				float td = (float)System.Math.Sqrt(dd), sd = td - l1 - l2 * psx + softness;
 				if (sd > 0) {
-					float p = Math.Min(1, sd / (softness * 2)) - 1;
+					float p = System.Math.Min(1, sd / (softness * 2)) - 1;
 					p = (sd - softness * (1 - p * p)) / td;
 					tx -= p * tx;
 					ty -= p * ty;
@@ -291,29 +291,29 @@ namespace Spine {
 					cos = -1;
 				else if (cos > 1) {
 					cos = 1;
-					if (stretch) sx *= ((float)Math.Sqrt(dd) / (l1 + l2) - 1) * alpha + 1;
+					if (stretch) sx *= ((float)System.Math.Sqrt(dd) / (l1 + l2) - 1) * alpha + 1;
 				}
-				a2 = (float)Math.Acos(cos) * bendDir;
+				a2 = (float)System.Math.Acos(cos) * bendDir;
 				a = l1 + l2 * cos;
-				b = l2 * (float)Math.Sin(a2);
-				a1 = (float)Math.Atan2(ty * a - tx * b, tx * a + ty * b);
+				b = l2 * (float)System.Math.Sin(a2);
+				a1 = (float)System.Math.Atan2(ty * a - tx * b, tx * a + ty * b);
 			} else {
 				a = psx * l2;
 				b = psy * l2;
-				float aa = a * a, bb = b * b, ta = (float)Math.Atan2(ty, tx);
+				float aa = a * a, bb = b * b, ta = (float)System.Math.Atan2(ty, tx);
 				c = bb * l1 * l1 + aa * dd - aa * bb;
 				float c1 = -2 * bb * l1, c2 = bb - aa;
 				d = c1 * c1 - 4 * c2 * c;
 				if (d >= 0) {
-					float q = (float)Math.Sqrt(d);
+					float q = (float)System.Math.Sqrt(d);
 					if (c1 < 0) q = -q;
 					q = -(c1 + q) / 2;
 					float r0 = q / c2, r1 = c / q;
-					float r = Math.Abs(r0) < Math.Abs(r1) ? r0 : r1;
+					float r = System.Math.Abs(r0) < System.Math.Abs(r1) ? r0 : r1;
 					if (r * r <= dd) {
-						y = (float)Math.Sqrt(dd - r * r) * bendDir;
-						a1 = ta - (float)Math.Atan2(y, r);
-						a2 = (float)Math.Atan2(y / psy, (r - l1) / psx);
+						y = (float)System.Math.Sqrt(dd - r * r) * bendDir;
+						a1 = ta - (float)System.Math.Atan2(y, r);
+						a2 = (float)System.Math.Atan2(y / psy, (r - l1) / psx);
 						goto break_outer; // break outer;
 					}
 				}
@@ -321,9 +321,9 @@ namespace Spine {
 				float maxAngle = 0, maxX = l1 + a, maxDist = maxX * maxX, maxY = 0;
 				c = -a * l1 / (aa - bb);
 				if (c >= -1 && c <= 1) {
-					c = (float)Math.Acos(c);
-					x = a * (float)Math.Cos(c) + l1;
-					y = b * (float)Math.Sin(c);
+					c = (float)System.Math.Acos(c);
+					x = a * (float)System.Math.Cos(c) + l1;
+					y = b * (float)System.Math.Sin(c);
 					d = x * x + y * y;
 					if (d < minDist) {
 						minAngle = c;
@@ -339,15 +339,15 @@ namespace Spine {
 					}
 				}
 				if (dd <= (minDist + maxDist) / 2) {
-					a1 = ta - (float)Math.Atan2(minY * bendDir, minX);
+					a1 = ta - (float)System.Math.Atan2(minY * bendDir, minX);
 					a2 = minAngle * bendDir;
 				} else {
-					a1 = ta - (float)Math.Atan2(maxY * bendDir, maxX);
+					a1 = ta - (float)System.Math.Atan2(maxY * bendDir, maxX);
 					a2 = maxAngle * bendDir;
 				}
 			}
 			break_outer:
-			float os = (float)Math.Atan2(cy, cx) * s2;
+			float os = (float)System.Math.Atan2(cy, cx) * s2;
 			float rotation = parent.arotation;
 			a1 = (a1 - os) * MathUtils.RadDeg + os1 - rotation;
 			if (a1 > 180)

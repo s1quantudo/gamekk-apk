@@ -115,13 +115,13 @@ namespace Spine {
 					} else if (percentSpacing) {
 						if (scale) {
 							float x = setupLength * bone.a, y = setupLength * bone.c;
-							float length = (float)Math.Sqrt(x * x + y * y);
+							float length = (float)System.Math.Sqrt(x * x + y * y);
 							lengths.Items[i] = length;
 						}
 						spaces.Items[++i] = spacing;
 					} else {
 						float x = setupLength * bone.a, y = setupLength * bone.c;
-						float length = (float)Math.Sqrt(x * x + y * y);
+						float length = (float)System.Math.Sqrt(x * x + y * y);
 						if (scale) lengths.Items[i] = length;
 						spaces.Items[++i] = (lengthSpacing ? setupLength + spacing : spacing) * length / setupLength;
 					}
@@ -150,7 +150,7 @@ namespace Spine {
 				if (scale) {
 					float length = lengths.Items[i];
 					if (length >= PathConstraint.Epsilon) {
-						float s = ((float)Math.Sqrt(dx * dx + dy * dy) / length - 1) * rotateMix + 1;
+						float s = ((float)System.Math.Sqrt(dx * dx + dy * dy) / length - 1) * rotateMix + 1;
 						bone.a *= s;
 						bone.c *= s;
 					}
@@ -296,18 +296,18 @@ namespace Spine {
 				ddfy = tmpy * 2 + dddfy;
 				dfx = (cx1 - x1) * 0.75f + tmpx + dddfx * 0.16666667f;
 				dfy = (cy1 - y1) * 0.75f + tmpy + dddfy * 0.16666667f;
-				pathLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
+				pathLength += (float)System.Math.Sqrt(dfx * dfx + dfy * dfy);
 				dfx += ddfx;
 				dfy += ddfy;
 				ddfx += dddfx;
 				ddfy += dddfy;
-				pathLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
+				pathLength += (float)System.Math.Sqrt(dfx * dfx + dfy * dfy);
 				dfx += ddfx;
 				dfy += ddfy;
-				pathLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
+				pathLength += (float)System.Math.Sqrt(dfx * dfx + dfy * dfy);
 				dfx += ddfx + dddfx;
 				dfy += ddfy + dddfy;
-				pathLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
+				pathLength += (float)System.Math.Sqrt(dfx * dfx + dfy * dfy);
 				curves[i] = pathLength;
 				x1 = x2;
 				y1 = y2;
@@ -374,23 +374,23 @@ namespace Spine {
 					ddfy = tmpy * 2 + dddfy;
 					dfx = (cx1 - x1) * 0.3f + tmpx + dddfx * 0.16666667f;
 					dfy = (cy1 - y1) * 0.3f + tmpy + dddfy * 0.16666667f;
-					curveLength = (float)Math.Sqrt(dfx * dfx + dfy * dfy);
+					curveLength = (float)System.Math.Sqrt(dfx * dfx + dfy * dfy);
 					segments[0] = curveLength;
 					for (ii = 1; ii < 8; ii++) {
 						dfx += ddfx;
 						dfy += ddfy;
 						ddfx += dddfx;
 						ddfy += dddfy;
-						curveLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
+						curveLength += (float)System.Math.Sqrt(dfx * dfx + dfy * dfy);
 						segments[ii] = curveLength;
 					}
 					dfx += ddfx;
 					dfy += ddfy;
-					curveLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
+					curveLength += (float)System.Math.Sqrt(dfx * dfx + dfy * dfy);
 					segments[8] = curveLength;
 					dfx += ddfx + dddfx;
 					dfy += ddfy + dddfy;
-					curveLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
+					curveLength += (float)System.Math.Sqrt(dfx * dfx + dfy * dfy);
 					segments[9] = curveLength;
 					segment = 0;
 				}
@@ -432,7 +432,7 @@ namespace Spine {
 			if (p < PathConstraint.Epsilon || float.IsNaN(p)) {
 				output[o] = x1;
 				output[o + 1] = y1;
-				output[o + 2] = (float)Math.Atan2(cy1 - y1, cx1 - x1);
+				output[o + 2] = (float)System.Math.Atan2(cy1 - y1, cx1 - x1);
 				return;
 			}
 			float tt = p * p, ttt = tt * p, u = 1 - p, uu = u * u, uuu = uu * u;
@@ -442,9 +442,9 @@ namespace Spine {
 			output[o + 1] = y;
 			if (tangents) {
 				if (p < 0.001f)
-					output[o + 2] = (float)Math.Atan2(cy1 - y1, cx1 - x1);
+					output[o + 2] = (float)System.Math.Atan2(cy1 - y1, cx1 - x1);
 				else
-					output[o + 2] = (float)Math.Atan2(y - (y1 * uu + cy1 * ut * 2 + cy2 * tt), x - (x1 * uu + cx1 * ut * 2 + cx2 * tt));
+					output[o + 2] = (float)System.Math.Atan2(y - (y1 * uu + cy1 * ut * 2 + cy2 * tt), x - (x1 * uu + cx1 * ut * 2 + cx2 * tt));
 			}
 		}
 

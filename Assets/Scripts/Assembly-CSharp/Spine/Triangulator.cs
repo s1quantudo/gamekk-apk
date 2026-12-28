@@ -58,7 +58,7 @@ namespace Spine {
 
 			var triangles = this.triangles;
 			triangles.Clear();
-			triangles.EnsureCapacity(Math.Max(0, vertexCount - 2) << 2);
+			triangles.EnsureCapacity(System.Math.Max(0, vertexCount - 2) << 2);
 
 			while (vertexCount > 3) {
 				// Find ear tip.

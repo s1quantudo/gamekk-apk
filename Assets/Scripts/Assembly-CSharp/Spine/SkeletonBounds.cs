@@ -113,10 +113,10 @@ namespace Spine {
 				for (int ii = 0, nn = polygon.Count; ii < nn; ii += 2) {
 					float x = vertices[ii];
 					float y = vertices[ii + 1];
-					minX = Math.Min(minX, x);
-					minY = Math.Min(minY, y);
-					maxX = Math.Max(maxX, x);
-					maxY = Math.Max(maxY, y);
+					minX = System.Math.Min(minX, x);
+					minY = System.Math.Min(minY, y);
+					maxX = System.Math.Max(maxX, x);
+					maxY = System.Math.Max(maxY, y);
 				}
 			}
 			this.minX = minX;

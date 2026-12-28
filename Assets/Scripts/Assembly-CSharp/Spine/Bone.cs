@@ -112,9 +112,9 @@ namespace Spine {
 		public float WorldRotationY { get { return MathUtils.Atan2(d, b) * MathUtils.RadDeg; } }
 
 		/// <summary>Returns the magnitide (always positive) of the world scale X.</summary>
-		public float WorldScaleX { get { return (float)Math.Sqrt(a * a + c * c); } }
+		public float WorldScaleX { get { return (float)System.Math.Sqrt(a * a + c * c); } }
 		/// <summary>Returns the magnitide (always positive) of the world scale Y.</summary>
-		public float WorldScaleY { get { return (float)Math.Sqrt(b * b + d * d); } }
+		public float WorldScaleY { get { return (float)System.Math.Sqrt(b * b + d * d); } }
 
 		/// <param name="parent">May be null.</param>
 		public Bone (BoneData data, Skeleton skeleton, Bone parent) {
@@ -188,7 +188,7 @@ namespace Spine {
 			case TransformMode.NoRotationOrReflection: {
 					float s = pa * pa + pc * pc, prx;
 					if (s > 0.0001f) {
-						s = Math.Abs(pa * pd - pb * pc) / s;
+						s = System.Math.Abs(pa * pd - pb * pc) / s;
 						pa /= skeleton.ScaleX;
 						pc /= skeleton.ScaleY;
 						pb = pc * s;
@@ -216,11 +216,11 @@ namespace Spine {
 					float cos = MathUtils.CosDeg(rotation), sin = MathUtils.SinDeg(rotation);
 					float za = (pa * cos + pb * sin) / skeleton.ScaleX;
 					float zc = (pc * cos + pd * sin) / skeleton.ScaleY;
-					float s = (float)Math.Sqrt(za * za + zc * zc);
+					float s = (float)System.Math.Sqrt(za * za + zc * zc);
 					if (s > 0.00001f) s = 1 / s;
 					za *= s;
 					zc *= s;
-					s = (float)Math.Sqrt(za * za + zc * zc);
+					s = (float)System.Math.Sqrt(za * za + zc * zc);
 					if (data.transformMode == TransformMode.NoScale
 						&& (pa * pd - pb * pc < 0) != (skeleton.ScaleX < 0 != skeleton.ScaleY < 0)) s = -s;
 
@@ -269,8 +269,8 @@ namespace Spine {
 				ax = worldX;
 				ay = worldY;
 				arotation = MathUtils.Atan2(c, a) * MathUtils.RadDeg;
-				ascaleX = (float)Math.Sqrt(a * a + c * c);
-				ascaleY = (float)Math.Sqrt(b * b + d * d);
+				ascaleX = (float)System.Math.Sqrt(a * a + c * c);
+				ascaleY = (float)System.Math.Sqrt(b * b + d * d);
 				ashearX = 0;
 				ashearY = MathUtils.Atan2(a * b + c * d, a * d - b * c) * MathUtils.RadDeg;
 				return;
@@ -289,7 +289,7 @@ namespace Spine {
 			float rc = id * c - ic * a;
 			float rd = id * d - ic * b;
 			ashearX = 0;
-			ascaleX = (float)Math.Sqrt(ra * ra + rc * rc);
+			ascaleX = (float)System.Math.Sqrt(ra * ra + rc * rc);
 			if (ascaleX > 0.0001f) {
 				float det = ra * rd - rb * rc;
 				ascaleY = det / ascaleX;
@@ -297,7 +297,7 @@ namespace Spine {
 				arotation = MathUtils.Atan2(rc, ra) * MathUtils.RadDeg;
 			} else {
 				ascaleX = 0;
-				ascaleY = (float)Math.Sqrt(rb * rb + rd * rd);
+				ascaleY = (float)System.Math.Sqrt(rb * rb + rd * rd);
 				ashearY = 0;
 				arotation = 90 - MathUtils.Atan2(rd, rb) * MathUtils.RadDeg;
 			}

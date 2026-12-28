@@ -184,8 +184,8 @@ namespace Spine {
 					}
 					region.x = x;
 					region.y = y;
-					region.width = Math.Abs(width);
-					region.height = Math.Abs(height);
+					region.width = System.Math.Abs(width);
+					region.height = System.Math.Abs(height);
 
 					if (ReadTuple(reader, tuple) == 4) { // split is optional
 						region.splits = new [] {int.Parse(tuple[0], CultureInfo.InvariantCulture),

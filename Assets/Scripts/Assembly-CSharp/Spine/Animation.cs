@@ -562,43 +562,43 @@ namespace Spine {
 						case MixBlend.Setup:
 							bx = bone.data.scaleX;
 							by = bone.data.scaleY;
-							bone.scaleX = bx + (Math.Abs(x) * Math.Sign(bx) - bx) * alpha;
-							bone.scaleY = by + (Math.Abs(y) * Math.Sign(by) - by) * alpha;
+							bone.scaleX = bx + (System.Math.Abs(x) * System.Math.Sign(bx) - bx) * alpha;
+							bone.scaleY = by + (System.Math.Abs(y) * System.Math.Sign(by) - by) * alpha;
 							break;
 						case MixBlend.First:
 						case MixBlend.Replace:
 							bx = bone.scaleX;
 							by = bone.scaleY;
-							bone.scaleX = bx + (Math.Abs(x) * Math.Sign(bx) - bx) * alpha;
-							bone.scaleY = by + (Math.Abs(y) * Math.Sign(by) - by) * alpha;
+							bone.scaleX = bx + (System.Math.Abs(x) * System.Math.Sign(bx) - bx) * alpha;
+							bone.scaleY = by + (System.Math.Abs(y) * System.Math.Sign(by) - by) * alpha;
 							break;
 						case MixBlend.Add:
 							bx = bone.scaleX;
 							by = bone.scaleY;
-							bone.scaleX = bx + (Math.Abs(x) * Math.Sign(bx) - bone.data.scaleX) * alpha;
-							bone.scaleY = by + (Math.Abs(y) * Math.Sign(by) - bone.data.scaleY) * alpha;
+							bone.scaleX = bx + (System.Math.Abs(x) * System.Math.Sign(bx) - bone.data.scaleX) * alpha;
+							bone.scaleY = by + (System.Math.Abs(y) * System.Math.Sign(by) - bone.data.scaleY) * alpha;
 							break;
 					}
 				} else {
 					switch (blend) {
 						case MixBlend.Setup:
-							bx = Math.Abs(bone.data.scaleX) * Math.Sign(x);
-							by = Math.Abs(bone.data.scaleY) * Math.Sign(y);
+							bx = System.Math.Abs(bone.data.scaleX) * System.Math.Sign(x);
+							by = System.Math.Abs(bone.data.scaleY) * System.Math.Sign(y);
 							bone.scaleX = bx + (x - bx) * alpha;
 							bone.scaleY = by + (y - by) * alpha;
 							break;
 						case MixBlend.First:
 						case MixBlend.Replace:
-							bx = Math.Abs(bone.scaleX) * Math.Sign(x);
-							by = Math.Abs(bone.scaleY) * Math.Sign(y);
+							bx = System.Math.Abs(bone.scaleX) * System.Math.Sign(x);
+							by = System.Math.Abs(bone.scaleY) * System.Math.Sign(y);
 							bone.scaleX = bx + (x - bx) * alpha;
 							bone.scaleY = by + (y - by) * alpha;
 							break;
 						case MixBlend.Add:
-							bx = Math.Sign(x);
-							by = Math.Sign(y);
-							bone.scaleX = Math.Abs(bone.scaleX) * bx + (x - Math.Abs(bone.data.scaleX) * bx) * alpha;
-							bone.scaleY = Math.Abs(bone.scaleY) * by + (y - Math.Abs(bone.data.scaleY) * by) * alpha;
+							bx = System.Math.Sign(x);
+							by = System.Math.Sign(y);
+							bone.scaleX = System.Math.Abs(bone.scaleX) * bx + (x - System.Math.Abs(bone.data.scaleX) * bx) * alpha;
+							bone.scaleY = System.Math.Abs(bone.scaleY) * by + (y - System.Math.Abs(bone.data.scaleY) * by) * alpha;
 							break;
 					}
 				}

@@ -592,7 +592,7 @@ namespace Spine {
 							for (int frameIndex = 0; frameIndex < frameCount; frameIndex++)
 								timeline.SetFrame(frameIndex, input.ReadFloat(), input.ReadStringRef());
 							timelines.Add(timeline);
-							duration = Math.Max(duration, timeline.frames[frameCount - 1]);
+							duration = System.Math.Max(duration, timeline.frames[frameCount - 1]);
 							break;
 						}
 					case SLOT_COLOR: {
@@ -609,7 +609,7 @@ namespace Spine {
 								if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 							}
 							timelines.Add(timeline);
-							duration = Math.Max(duration, timeline.frames[(frameCount - 1) * ColorTimeline.ENTRIES]);
+							duration = System.Math.Max(duration, timeline.frames[(frameCount - 1) * ColorTimeline.ENTRIES]);
 							break;
 						}
 					case SLOT_TWO_COLOR: {
@@ -631,7 +631,7 @@ namespace Spine {
 								if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 							}
 							timelines.Add(timeline);
-							duration = Math.Max(duration, timeline.frames[(frameCount - 1) * TwoColorTimeline.ENTRIES]);
+							duration = System.Math.Max(duration, timeline.frames[(frameCount - 1) * TwoColorTimeline.ENTRIES]);
 							break;
 						}
 					}
@@ -653,7 +653,7 @@ namespace Spine {
 								if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 							}
 							timelines.Add(timeline);
-							duration = Math.Max(duration, timeline.frames[(frameCount - 1) * RotateTimeline.ENTRIES]);
+							duration = System.Math.Max(duration, timeline.frames[(frameCount - 1) * RotateTimeline.ENTRIES]);
 							break;
 						}
 					case BONE_TRANSLATE:
@@ -676,7 +676,7 @@ namespace Spine {
 								if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 							}
 							timelines.Add(timeline);
-							duration = Math.Max(duration, timeline.frames[(frameCount - 1) * TranslateTimeline.ENTRIES]);
+							duration = System.Math.Max(duration, timeline.frames[(frameCount - 1) * TranslateTimeline.ENTRIES]);
 							break;
 						}
 					}
@@ -696,7 +696,7 @@ namespace Spine {
 					if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 				}
 				timelines.Add(timeline);
-				duration = Math.Max(duration, timeline.frames[(frameCount - 1) * IkConstraintTimeline.ENTRIES]);
+				duration = System.Math.Max(duration, timeline.frames[(frameCount - 1) * IkConstraintTimeline.ENTRIES]);
 			}
 
 			// Transform constraint timelines.
@@ -711,7 +711,7 @@ namespace Spine {
 					if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 				}
 				timelines.Add(timeline);
-				duration = Math.Max(duration, timeline.frames[(frameCount - 1) * TransformConstraintTimeline.ENTRIES]);
+				duration = System.Math.Max(duration, timeline.frames[(frameCount - 1) * TransformConstraintTimeline.ENTRIES]);
 			}
 
 			// Path constraint timelines.
@@ -739,7 +739,7 @@ namespace Spine {
 									if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 								}
 								timelines.Add(timeline);
-								duration = Math.Max(duration, timeline.frames[(frameCount - 1) * PathConstraintPositionTimeline.ENTRIES]);
+								duration = System.Math.Max(duration, timeline.frames[(frameCount - 1) * PathConstraintPositionTimeline.ENTRIES]);
 								break;
 							}
 						case PATH_MIX: {
@@ -750,7 +750,7 @@ namespace Spine {
 									if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 								}
 								timelines.Add(timeline);
-								duration = Math.Max(duration, timeline.frames[(frameCount - 1) * PathConstraintMixTimeline.ENTRIES]);
+								duration = System.Math.Max(duration, timeline.frames[(frameCount - 1) * PathConstraintMixTimeline.ENTRIES]);
 								break;
 							}
 					}
@@ -800,7 +800,7 @@ namespace Spine {
 							if (frameIndex < frameCount - 1) ReadCurve(input, frameIndex, timeline);
 						}
 						timelines.Add(timeline);
-						duration = Math.Max(duration, timeline.frames[frameCount - 1]);
+						duration = System.Math.Max(duration, timeline.frames[frameCount - 1]);
 					}
 				}
 			}
@@ -835,7 +835,7 @@ namespace Spine {
 					timeline.SetFrame(i, time, drawOrder);
 				}
 				timelines.Add(timeline);
-				duration = Math.Max(duration, timeline.frames[drawOrderCount - 1]);
+				duration = System.Math.Max(duration, timeline.frames[drawOrderCount - 1]);
 			}
 
 			// Event timeline.
@@ -857,7 +857,7 @@ namespace Spine {
 					timeline.SetFrame(i, e);
 				}
 				timelines.Add(timeline);
-				duration = Math.Max(duration, timeline.frames[eventCount - 1]);
+				duration = System.Math.Max(duration, timeline.frames[eventCount - 1]);
 			}
 
 			timelines.TrimExcess();

@@ -618,10 +618,10 @@ namespace Spine {
 				if (vertices != null) {
 					for (int ii = 0; ii < verticesLength; ii += 2) {
 						float vx = vertices[ii], vy = vertices[ii + 1];
-						minX = Math.Min(minX, vx);
-						minY = Math.Min(minY, vy);
-						maxX = Math.Max(maxX, vx);
-						maxY = Math.Max(maxY, vy);
+						minX = System.Math.Min(minX, vx);
+						minY = System.Math.Min(minY, vy);
+						maxX = System.Math.Max(maxX, vx);
+						maxY = System.Math.Max(maxY, vy);
 					}
 				}
 			}
