@@ -204,6 +204,7 @@ public static class SpineVfxRenderer
         public Bone RiderBone;
         public float RiderBoneBaseY;
         public float CachedRiderDeltaY;
+        public Bone SeatBone;
         public float LastTickTime;
         public float LastSeenTime;
         public float AccumulatedDt;
@@ -350,6 +351,64 @@ public static class SpineVfxRenderer
 
         dy = baseDy + bobDy;
         rideCf = isRun ? dto.riderCfRun : dto.riderCfIdle;
+        return true;
+    }
+
+    public static bool TryGetMountSeatLogicalPos(
+        string folderPrefix,
+        VfxSpineDto dto,
+        int cx,
+        int cy,
+        int cdir,
+        int entityKey,
+        string preferredBoneName,
+        out float seatLogicalX,
+        out float seatLogicalY)
+    {
+        seatLogicalX = cx;
+        seatLogicalY = cy;
+        if (!HasValidSpineConfig(dto)) return false;
+
+        int tabId = GameContext.Current != null ? GameContext.Current.TabId : 0;
+        SpineRuntimeKey key = new SpineRuntimeKey
+        {
+            TabId = tabId,
+            EntityId = entityKey,
+            FolderPrefix = folderPrefix
+        };
+        if (!_runtimes.TryGetValue(key, out EntitySpineRuntime rt) || rt == null || rt.Skeleton == null)
+        {
+            return false;
+        }
+
+        Bone bone = rt.SeatBone;
+        if (!string.IsNullOrEmpty(preferredBoneName))
+        {
+            if (bone == null || !string.Equals(bone.Data.Name, preferredBoneName, StringComparison.Ordinal))
+            {
+                Bone found = rt.Skeleton.FindBone(preferredBoneName);
+                if (found != null)
+                {
+                    bone = found;
+                    rt.SeatBone = found;
+                }
+            }
+        }
+        if (bone == null)
+        {
+            bone = rt.RiderBone ?? rt.Skeleton.RootBone;
+        }
+        if (bone == null) return false;
+
+        int dir = (cdir == 1) ? 1 : -1;
+        int defFacing = (dto.defaultFacing < 0) ? -1 : 1;
+        bool flipX = (dir != defFacing);
+        float scale = (dto.scale > 0.0001f) ? dto.scale : 0.32f;
+        float mountLogicalX = cx + dto.offsetX * dir;
+        float mountLogicalY = cy + dto.offsetY;
+
+        seatLogicalX = mountLogicalX + (flipX ? -bone.WorldX : bone.WorldX) * scale;
+        seatLogicalY = mountLogicalY - bone.WorldY * scale;
         return true;
     }
 
@@ -685,6 +744,7 @@ public static class SpineVfxRenderer
             }
 
             Bone rBone = !string.IsNullOrEmpty(dto.riderBone) ? sk.FindBone(dto.riderBone) : null;
+            Bone sBone = sk.FindBone("BODY_ALL") ?? rBone ?? sk.RootBone;
             sk.UpdateWorldTransform();
             float rBaseY = (rBone != null) ? rBone.WorldY : 0f;
 
@@ -697,6 +757,7 @@ public static class SpineVfxRenderer
                 SplitSlotIndex = splitIdx,
                 RiderBone = rBone,
                 RiderBoneBaseY = rBaseY,
+                SeatBone = sBone,
                 LastTickTime = now,
                 LastSeenTime = now
             };
@@ -859,7 +920,7 @@ public static class SpineVfxRenderer
         return null;
     }
 
-    private static void RenderSkeletonSlice(
+    internal static void RenderSkeletonSlice(
         Skeleton sk,
         int slotStart,
         int slotEnd,

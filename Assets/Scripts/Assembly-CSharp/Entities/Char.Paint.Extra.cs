@@ -181,11 +181,17 @@ public partial class Char
 			}
 			else
 			{
+				if (global::CharSpineRenderer.IsEnabled && !global::CharSpineRenderer.IsReady)
+				{
+					global::CharSpineRenderer.PrewarmAsync();
+				}
+				bool wantSpineChar = !isMoto && !isWolf && !isNewMount && partEff2 == null && global::CharSpineRenderer.IsEnabled && global::CharSpineRenderer.IsReady;
+				bool spineCharDrawn = false;
 				if (partEff4 != null)
 				{
 					partEff4.paintBottomEff_new(g, cx, cy - getDyHorse(), FrameSusan, (cdir != 1) ? 2 : 0);
 				}
-				if (partEff != null)
+				if (partEff != null && !wantSpineChar)
 				{
 					paintWeaponBot(g, cx, cy, 2, partEff);
 				}
@@ -213,7 +219,10 @@ public partial class Char
 				{
 					partEff6.paintBottomEff_new(g, cx, cy - getDyHorse(), FrameName, 0);
 				}
-				paintPP_Bot(g);
+				if (!wantSpineChar)
+				{
+					paintPP_Bot(g);
+				}
 				if (isMoto)
 				{
 					int[] array2 = geteffOngbo();
@@ -1135,67 +1144,88 @@ public partial class Char
 							}
 						}
 					}
-					if (array != null && partEff11 == null)
+					if (wantSpineChar)
 					{
-						SmallImage.drawSmallImage(g, array[tickCoat], cx + dxnewhorse - 7 * cdir, cy - dynewhhorse - 18, transform, mGraphics.TOP | mGraphics.HCENTER);
-					}
-					if (part4 != null)
-					{
-						SmallImage.drawSmallImage(g, part4.pi[CharInfo[cf][3][0]].id, cx + dxnewhorse + (CharInfo[cf][3][1] + part4.pi[CharInfo[cf][3][0]].dx) * cdir, cy - dynewhhorse - CharInfo[cf][3][2] + part4.pi[CharInfo[cf][3][0]].dy, transform, anchor);
-					}
-					if (partEff8 == null)
-					{
-						if (partEff7 != null)
+						SkillInfoPaint[] skArr = (skillPaint != null) ? skillInfoPaint1() : null;
+						bool isCastingSkill = (skArr != null && indexSkill < skArr.Length);
+						int activeSkillId = -1;
+						if (isCastingSkill)
 						{
-							partEff7.paintBottomEff_new(g, cx, cy, getFrameLeg(), (cdir != 1) ? 2 : 0);
-							partEff7.paintTopEff_new(g, cx, cy, getFrameLeg(), (cdir != 1) ? 2 : 0);
+							if (me && myskill != null && myskill.template != null)
+							{
+								activeSkillId = myskill.template.id;
+							}
+							else if (skillPaint != null)
+							{
+								activeSkillId = skillPaint.id;
+							}
+						}
+						spineCharDrawn = global::CharSpineRenderer.TryPaintChar(g, this, partEff8 != null, isCastingSkill, activeSkillId, dxnewhorse, dynewhhorse);
+					}
+					if (!spineCharDrawn)
+					{
+						if (array != null && partEff11 == null)
+						{
+							SmallImage.drawSmallImage(g, array[tickCoat], cx + dxnewhorse - 7 * cdir, cy - dynewhhorse - 18, transform, mGraphics.TOP | mGraphics.HCENTER);
+						}
+						if (part4 != null)
+						{
+							SmallImage.drawSmallImage(g, part4.pi[CharInfo[cf][3][0]].id, cx + dxnewhorse + (CharInfo[cf][3][1] + part4.pi[CharInfo[cf][3][0]].dx) * cdir, cy - dynewhhorse - CharInfo[cf][3][2] + part4.pi[CharInfo[cf][3][0]].dy, transform, anchor);
+						}
+						if (partEff8 == null)
+						{
+							if (partEff7 != null)
+							{
+								partEff7.paintBottomEff_new(g, cx, cy, getFrameLeg(), (cdir != 1) ? 2 : 0);
+								partEff7.paintTopEff_new(g, cx, cy, getFrameLeg(), (cdir != 1) ? 2 : 0);
+							}
+							else
+							{
+								SmallImage.drawSmallImage(g, part2.pi[CharInfo[cf][1][0]].id, cx + (CharInfo[cf][1][1] + part2.pi[CharInfo[cf][1][0]].dx) * cdir, cy - CharInfo[cf][1][2] + part2.pi[CharInfo[cf][1][0]].dy, transform, anchor);
+							}
+						}
+						if (statusMe != 2)
+						{
+							paintClanEffect(g, cx + 7 * cdir, cy - 2 - getDyHorse());
+						}
+						if (statusMe != 1 && statusMe != 6)
+						{
+							if (partEff10 != null)
+							{
+								partEff10.paintBottomEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameHair(), (cdir != 1) ? 2 : 0);
+								partEff10.paintTopEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameHair(), (cdir != 1) ? 2 : 0);
+							}
+							else
+							{
+								SmallImage.drawSmallImage(g, part.pi[CharInfo[cf][0][0]].id, cx + dxnewhorse + (CharInfo[cf][0][1] + part.pi[CharInfo[cf][0][0]].dx) * cdir, cy - dynewhhorse - CharInfo[cf][0][2] + part.pi[CharInfo[cf][0][0]].dy, transform, anchor);
+							}
+						}
+						if (partEff9 != null)
+						{
+							partEff9.paintBottomEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameBody(), (cdir != 1) ? 2 : 0);
+							partEff9.paintTopEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameBody(), (cdir != 1) ? 2 : 0);
 						}
 						else
 						{
-							SmallImage.drawSmallImage(g, part2.pi[CharInfo[cf][1][0]].id, cx + (CharInfo[cf][1][1] + part2.pi[CharInfo[cf][1][0]].dx) * cdir, cy - CharInfo[cf][1][2] + part2.pi[CharInfo[cf][1][0]].dy, transform, anchor);
+							SmallImage.drawSmallImage(g, part3.pi[CharInfo[cf][2][0]].id, cx + dxnewhorse + (CharInfo[cf][2][1] + part3.pi[CharInfo[cf][2][0]].dx) * cdir, cy - CharInfo[cf][2][2] + part3.pi[CharInfo[cf][2][0]].dy - dynewhhorse, transform, anchor);
 						}
-					}
-					if (statusMe != 2)
-					{
-						paintClanEffect(g, cx + 7 * cdir, cy - 2 - getDyHorse());
-					}
-					if (statusMe != 1 && statusMe != 6)
-					{
-						if (partEff10 != null)
+						if (statusMe == 1 || statusMe == 6)
 						{
-							partEff10.paintBottomEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameHair(), (cdir != 1) ? 2 : 0);
-							partEff10.paintTopEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameHair(), (cdir != 1) ? 2 : 0);
+							if (partEff10 != null)
+							{
+								partEff10.paintBottomEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameHair(), (cdir != 1) ? 2 : 0);
+								partEff10.paintTopEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameHair(), (cdir != 1) ? 2 : 0);
+							}
+							else
+							{
+								SmallImage.drawSmallImage(g, part.pi[CharInfo[cf][0][0]].id, cx + dxnewhorse + (CharInfo[cf][0][1] + part.pi[CharInfo[cf][0][0]].dx) * cdir, cy - dynewhhorse - CharInfo[cf][0][2] + part.pi[CharInfo[cf][0][0]].dy, transform, anchor);
+							}
 						}
-						else
+						if (partEff3 != null)
 						{
-							SmallImage.drawSmallImage(g, part.pi[CharInfo[cf][0][0]].id, cx + dxnewhorse + (CharInfo[cf][0][1] + part.pi[CharInfo[cf][0][0]].dx) * cdir, cy - dynewhhorse - CharInfo[cf][0][2] + part.pi[CharInfo[cf][0][0]].dy, transform, anchor);
+							partEff3.paintBottomEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameMatna(), (cdir != 1) ? 2 : 0);
+							partEff3.paintTopEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameMatna(), (cdir != 1) ? 2 : 0);
 						}
-					}
-					if (partEff9 != null)
-					{
-						partEff9.paintBottomEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameBody(), (cdir != 1) ? 2 : 0);
-						partEff9.paintTopEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameBody(), (cdir != 1) ? 2 : 0);
-					}
-					else
-					{
-						SmallImage.drawSmallImage(g, part3.pi[CharInfo[cf][2][0]].id, cx + dxnewhorse + (CharInfo[cf][2][1] + part3.pi[CharInfo[cf][2][0]].dx) * cdir, cy - CharInfo[cf][2][2] + part3.pi[CharInfo[cf][2][0]].dy - dynewhhorse, transform, anchor);
-					}
-					if (statusMe == 1 || statusMe == 6)
-					{
-						if (partEff10 != null)
-						{
-							partEff10.paintBottomEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameHair(), (cdir != 1) ? 2 : 0);
-							partEff10.paintTopEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameHair(), (cdir != 1) ? 2 : 0);
-						}
-						else
-						{
-							SmallImage.drawSmallImage(g, part.pi[CharInfo[cf][0][0]].id, cx + dxnewhorse + (CharInfo[cf][0][1] + part.pi[CharInfo[cf][0][0]].dx) * cdir, cy - dynewhhorse - CharInfo[cf][0][2] + part.pi[CharInfo[cf][0][0]].dy, transform, anchor);
-						}
-					}
-					if (partEff3 != null)
-					{
-						partEff3.paintBottomEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameMatna(), (cdir != 1) ? 2 : 0);
-						partEff3.paintTopEff_new(g, cx + dxnewhorse, cy - dynewhhorse, getFrameMatna(), (cdir != 1) ? 2 : 0);
 					}
 					if (statusMe == 2)
 					{
@@ -1223,7 +1253,10 @@ public partial class Char
 				{
 					partEff4.paintTopEff_new(g, cx, cy - getDyHorse(), FrameSusan, (cdir != 1) ? 2 : 0);
 				}
-				paintPP_Top(g);
+				if (!spineCharDrawn)
+				{
+					paintPP_Top(g);
+				}
 				if (partEff6 != null)
 				{
 					partEff6.paintTopEff_new(g, cx, cy - getDyHorse(), FrameName, 0);
@@ -1232,7 +1265,7 @@ public partial class Char
 				{
 					partEff5.paintTopEff_new(g, cx, cy - getDyHorse(), FrameRank, (cdir != 1) ? 2 : 0);
 				}
-				if (partEff != null)
+				if (partEff != null && !spineCharDrawn)
 				{
 					paintWeaponTop(g, cx, cy, 2, partEff);
 				}

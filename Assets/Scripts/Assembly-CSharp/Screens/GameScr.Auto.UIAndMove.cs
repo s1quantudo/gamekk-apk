@@ -369,7 +369,7 @@ public partial class GameScr
 
 	private void paintUIAutoPortrait(mGraphics g, int boxX, int boxY, int boxW, int boxH)
 	{
-		int rowCount = (_autoTabIndex == 0) ? 20 : ((_autoTabIndex == 1) ? 12 : ((_autoTabIndex == 2) ? 6 : 7));
+		int rowCount = (_autoTabIndex == 0) ? 21 : ((_autoTabIndex == 1) ? 12 : ((_autoTabIndex == 2) ? 6 : 7));
 		scrMain.setStyle(rowCount, PORTRAIT_AUTO_ROW_STEP, boxX + 1, boxY + 1, boxW - 2, boxH - 2, true, 1);
 		scrMain.setClip(g, boxX + 1, boxY + 1, boxW - 2, boxH - 2);
 
@@ -418,8 +418,9 @@ public partial class GameScr
 			paintCheckBoxAt(g, "Ẩn trang phục", isHideFashion, string.Empty, lx, y0 + 15 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
 			paintCheckBoxAt(g, "Ẩn thú cưỡi", isHideMount, string.Empty, lx, y0 + 16 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
 			paintCheckBoxAt(g, "Tắt thanh thông báo", isHideNotifyBar, string.Empty, lx, y0 + 17 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "Nhân vật Spine", global::CharSpineRenderer.IsEnabled, string.Empty, lx, y0 + 18 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
 
-			int yLoad = y0 + 18 * PORTRAIT_AUTO_ROW_STEP;
+			int yLoad = y0 + 19 * PORTRAIT_AUTO_ROW_STEP;
 			int loadW = System.Math.Min(156, boxW - 20);
 			paintOcdMiniBtn(g, "LoadSetting (Tab 1)", boxX + (boxW - loadW) / 2, yLoad, loadW, 18, true);
 		}
@@ -538,7 +539,8 @@ public partial class GameScr
 			{
 				paintOcdMiniBtn(g, "Chỉnh", col1X + 92, yJoy - 1, 34, 15, true);
 			}
-			int yLoad = ystart + 5 * AUTO_UI_ROW_STEP;
+			paintCheckBoxAt(g, "Nhân vật Spine", global::CharSpineRenderer.IsEnabled, string.Empty, col1X, ystart + 5 * AUTO_UI_ROW_STEP, 86, 25);
+			int yLoad = ystart + 6 * AUTO_UI_ROW_STEP;
 			paintOcdMiniBtn(g, "LoadSetting", col1X + 2, yLoad - 2, 96, 18, true);
 
 			// Cột 2: 3 mục Voice liền nhau + Auto PK + Bật nhân vật + SP next map

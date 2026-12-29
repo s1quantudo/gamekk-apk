@@ -441,6 +441,7 @@ public static class CustomVfxRenderer
         _autoFolders.Clear();
         _indexBuilt = false;
         SpineVfxRenderer.ClearCache();
+        CharSpineRenderer.ClearCache();
     }
 
     private static void EnsureIndexBuilt()
@@ -588,6 +589,25 @@ public static class CustomVfxRenderer
         dy = isMoving ? (mp.riderOffsetYRun > 0 ? mp.riderOffsetYRun : mp.riderOffsetY) : mp.riderOffsetY;
         rideCf = isMoving ? mp.riderCfRun : mp.riderCfIdle;
         return true;
+    }
+
+    public static bool TryGetMountSeatLogicalPos(
+        int partId,
+        int cx,
+        int cy,
+        int cdir,
+        int entityKey,
+        string preferredBoneName,
+        out float seatLogicalX,
+        out float seatLogicalY)
+    {
+        seatLogicalX = cx;
+        seatLogicalY = cy;
+        EnsureIndexBuilt();
+        if (!_partFolders.TryGetValue(partId, out string prefix)) return false;
+        VfxAsset asset = GetOrParseManifest(prefix);
+        if (asset == null || !asset.HasSpine || asset.Manifest.spine == null) return false;
+        return SpineVfxRenderer.TryGetMountSeatLogicalPos(asset.FolderPrefix, asset.Manifest.spine, cx, cy, cdir, entityKey, preferredBoneName, out seatLogicalX, out seatLogicalY);
     }
 
     public static bool HasAutoOverride(int autoId)
@@ -1014,6 +1034,7 @@ public static class CustomVfxRenderer
         }
 
         SpineVfxRenderer.TickEviction(now);
+        CharSpineRenderer.TickEviction(now);
     }
 
     private static bool ShouldDrawInPass(LayerMode layer, bool isTopPass)

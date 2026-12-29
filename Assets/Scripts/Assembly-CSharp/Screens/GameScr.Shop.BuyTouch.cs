@@ -192,7 +192,7 @@ public partial class GameScr
 					int y0 = pBoxY + 6;
 					int relY = GameCanvas.py - y0 + scrMain.cmy;
 					int row = (relY >= -2) ? (relY / PORTRAIT_AUTO_ROW_STEP) : -1;
-					if (_autoTabIndex == 0 && row >= 0 && row < 19)
+					if (_autoTabIndex == 0 && row >= 0 && row < 20)
 					{
 						if (row == 3 && isGameSpeed && GameCanvas.px >= rightEdge - 36)
 						{
@@ -215,7 +215,7 @@ public partial class GameScr
 						{
 							GameCanvas.inputDlg.show("Tốc độ NextMap (milisecond)", new Command("Đặt", 1100075), TField.INPUT_TYPE_NUMERIC);
 						}
-						else if (row == 18)
+						else if (row == 19)
 						{
 							LoadSettingFromTab1();
 							Sound.play(Sound.MBClick, 0.5f);
@@ -286,6 +286,9 @@ public partial class GameScr
 							case 17:
 								isHideNotifyBar = !isHideNotifyBar;
 								if (isHideNotifyBar) InfoMe.clearDisplay();
+								break;
+							case 18:
+								global::CharSpineRenderer.IsEnabled = !global::CharSpineRenderer.IsEnabled;
 								break;
 							}
 							SaveAutoSettings();
@@ -455,7 +458,7 @@ public partial class GameScr
 						GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
 						return;
 					}
-					int yLoad = yBase + 5 * AUTO_UI_ROW_STEP - scrMain.cmy;
+					int yLoad = yBase + 6 * AUTO_UI_ROW_STEP - scrMain.cmy;
 					if (GameCanvas.px >= col1X && GameCanvas.px <= col1X + 102 && GameCanvas.py >= yLoad - 3 && GameCanvas.py <= yLoad + 18)
 					{
 						LoadSettingFromTab1();
@@ -488,8 +491,8 @@ public partial class GameScr
 						int yy = yBase + r * AUTO_UI_ROW_STEP - scrMain.cmy;
 						if (GameCanvas.py < yy - 2 || GameCanvas.py > yy + 17) continue;
 
-						// Cột 1 (hàng 0..4 là checkbox, hàng 5 là LoadSetting đã xử lý trên)
-						if (r < 5 && GameCanvas.px >= col1X && GameCanvas.px <= col1X + 84)
+						// Cột 1 (hàng 0..5 là checkbox, hàng 6 là LoadSetting đã xử lý trên)
+						if (r < 6 && GameCanvas.px >= col1X && GameCanvas.px <= col1X + 84)
 						{
 							if (r == 0)
 							{
@@ -553,6 +556,10 @@ public partial class GameScr
 							{
 								isTouchKey = !isTouchKey;
 								RMS.saveRMSInt("isSoftKey", isTouchKey ? 1 : 2);
+							}
+							else if (r == 5)
+							{
+								global::CharSpineRenderer.IsEnabled = !global::CharSpineRenderer.IsEnabled;
 							}
 							SaveAutoSettings();
 							GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
