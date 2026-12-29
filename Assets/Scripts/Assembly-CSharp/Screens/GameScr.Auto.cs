@@ -143,11 +143,6 @@ public partial class GameScr
 		{
 			isTouchKey = (savedSoftKey == 1);
 		}
-		isVoicePrivate = false;
-		isVoicePublic = false;
-		isVoiceWorld = false;
-		isVoiceClan = false;
-		isVoiceGroup = false;
 		isAutoPK = false;
 		autoPkMode = 0;
 		nhanvat = true;
@@ -221,9 +216,10 @@ public partial class GameScr
 			dos.writeBoolean(isGameSpeed);
 			dos.writeInt(gameSpeedValue);
 			dos.writeBoolean(isTouchKey);
-			dos.writeBoolean(isVoicePrivate);
-			dos.writeBoolean(isVoicePublic);
-			dos.writeBoolean(isVoiceWorld);
+			// Legacy reserved slots (formerly voice chat toggles) kept for RMS binary compatibility
+			dos.writeBoolean(false);
+			dos.writeBoolean(false);
+			dos.writeBoolean(false);
 			dos.writeBoolean(isAutoPK);
 			dos.writeByte((sbyte)autoPkMode);
 			dos.writeBoolean(nhanvat);
@@ -344,9 +340,10 @@ public partial class GameScr
 			isGameSpeed = dis.readBoolean();
 			gameSpeedValue = dis.readInt();
 			isTouchKey = dis.readBoolean();
-			isVoicePrivate = dis.readBoolean();
-			isVoicePublic = dis.readBoolean();
-			isVoiceWorld = dis.readBoolean();
+			// Skip legacy reserved slots (formerly voice chat toggles)
+			dis.readBoolean();
+			dis.readBoolean();
+			dis.readBoolean();
 			isAutoPK = dis.readBoolean();
 			autoPkMode = dis.readByte();
 			nhanvat = dis.readBoolean();

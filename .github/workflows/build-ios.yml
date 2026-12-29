@@ -172,6 +172,7 @@ jobs:
           IOS_DIR="$PWD/build/iOS"
           PLIST="$IOS_DIR/Info.plist"
           if [ -f "$PLIST" ]; then
+            /usr/libexec/PlistBuddy -c "Delete :NSMicrophoneUsageDescription" "$PLIST" 2>/dev/null || true
             /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$PLIST" 2>/dev/null || true
             /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST"
             /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"

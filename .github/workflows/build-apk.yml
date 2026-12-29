@@ -124,6 +124,9 @@ jobs:
                       stripped.append(name)
                       continue
                   data = zin.read(name)
+                  if name == 'AndroidManifest.xml':
+                      if b'RECORD_AUDIO' in data or 'RECORD_AUDIO'.encode('utf-16le') in data:
+                          raise SystemExit("PRIVACY FAIL: RECORD_AUDIO permission still present in AndroidManifest.xml!")
                   if name.endswith('global-metadata.dat') or name.endswith('libil2cpp.so'):
                       if b'160.30.21.229' in data:
                           raise SystemExit(f"SECURITY FAIL: Plaintext IP leaked inside {name}")

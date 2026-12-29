@@ -192,7 +192,7 @@ public partial class GameScr
 					int y0 = pBoxY + 6;
 					int relY = GameCanvas.py - y0 + scrMain.cmy;
 					int row = (relY >= -2) ? (relY / PORTRAIT_AUTO_ROW_STEP) : -1;
-					if (_autoTabIndex == 0 && row >= 0 && row < 20)
+					if (_autoTabIndex == 0 && row >= 0 && row < 17)
 					{
 						if (row == 3 && isGameSpeed && GameCanvas.px >= rightEdge - 36)
 						{
@@ -203,7 +203,7 @@ public partial class GameScr
 							resetButton();
 							global::TouchKeyLayout.OpenEditor();
 						}
-						else if (row == 8 && isAutoPK && GameCanvas.px >= rightEdge - 60)
+						else if (row == 5 && isAutoPK && GameCanvas.px >= rightEdge - 60)
 						{
 							autoPkMode = (autoPkMode + 1) % 3;
 							RMS.saveRMSInt("autoPkMode", autoPkMode);
@@ -211,11 +211,11 @@ public partial class GameScr
 							Service.gI().changePk(desiredPk);
 							SaveAutoSettings();
 						}
-						else if (row == 10)
+						else if (row == 7)
 						{
 							GameCanvas.inputDlg.show("Tốc độ NextMap (milisecond)", new Command("Đặt", 1100075), TField.INPUT_TYPE_NUMERIC);
 						}
-						else if (row == 19)
+						else if (row == 16)
 						{
 							LoadSettingFromTab1();
 							Sound.play(Sound.MBClick, 0.5f);
@@ -262,10 +262,7 @@ public partial class GameScr
 								isTouchKey = !isTouchKey;
 								RMS.saveRMSInt("isSoftKey", isTouchKey ? 1 : 2);
 								break;
-							case 5: isVoicePrivate = !isVoicePrivate; break;
-							case 6: isVoicePublic = !isVoicePublic; break;
-							case 7: isVoiceWorld = !isVoiceWorld; break;
-							case 8:
+							case 5:
 								isAutoPK = !isAutoPK;
 								RMS.saveRMSInt("isAutoPK", isAutoPK ? 1 : 0);
 								if (isAutoPK)
@@ -276,18 +273,18 @@ public partial class GameScr
 								}
 								else _autoPkSyncedOnce = false;
 								break;
-							case 9: nhanvat = !nhanvat; break;
-							case 11: isHidePlayer = !isHidePlayer; break;
-							case 12: isPaintChatSummary = !isPaintChatSummary; break;
-							case 13: isHideWeaponFashion = !isHideWeaponFashion; break;
-							case 14: isHideMask = !isHideMask; break;
-							case 15: isHideFashion = !isHideFashion; break;
-							case 16: doToggleHideMount(); break;
-							case 17:
+							case 6: nhanvat = !nhanvat; break;
+							case 8: isHidePlayer = !isHidePlayer; break;
+							case 9: isPaintChatSummary = !isPaintChatSummary; break;
+							case 10: isHideWeaponFashion = !isHideWeaponFashion; break;
+							case 11: isHideMask = !isHideMask; break;
+							case 12: isHideFashion = !isHideFashion; break;
+							case 13: doToggleHideMount(); break;
+							case 14:
 								isHideNotifyBar = !isHideNotifyBar;
 								if (isHideNotifyBar) InfoMe.clearDisplay();
 								break;
-							case 18:
+							case 15:
 								global::CharSpineRenderer.IsEnabled = !global::CharSpineRenderer.IsEnabled;
 								break;
 							}
@@ -466,7 +463,7 @@ public partial class GameScr
 						GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
 						return;
 					}
-					int yPk = yBase + 3 * AUTO_UI_ROW_STEP - scrMain.cmy;
+					int yPk = yBase + 0 * AUTO_UI_ROW_STEP - scrMain.cmy;
 					if (isAutoPK && GameCanvas.px >= col2X + 60 && GameCanvas.px <= col2X + 112 && GameCanvas.py >= yPk - 2 && GameCanvas.py <= yPk + 15)
 					{
 						autoPkMode = (autoPkMode + 1) % 3;
@@ -477,7 +474,7 @@ public partial class GameScr
 						GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;
 						return;
 					}
-					int ySp = yBase + 5 * AUTO_UI_ROW_STEP - scrMain.cmy;
+					int ySp = yBase + 2 * AUTO_UI_ROW_STEP - scrMain.cmy;
 					if (GameCanvas.px >= col2X + 84 && GameCanvas.px <= col2X + 118 && GameCanvas.py >= ySp - 1 && GameCanvas.py <= ySp + 15)
 					{
 						GameCanvas.inputDlg.show("Tốc độ NextMap (milisecond)", new Command("Đặt", 1100075), TField.INPUT_TYPE_NUMERIC);
@@ -567,13 +564,10 @@ public partial class GameScr
 						}
 
 						// Cột 2
-						int col2Max = (r == 3 && isAutoPK) ? (col2X + 58) : (col2X + 84);
-						if (r < 6 && GameCanvas.px >= col2X && GameCanvas.px <= col2Max)
+						int col2Max = (r == 0 && isAutoPK) ? (col2X + 58) : (col2X + 84);
+						if (r < 3 && GameCanvas.px >= col2X && GameCanvas.px <= col2Max)
 						{
-							if (r == 0) isVoicePrivate = !isVoicePrivate;
-							else if (r == 1) isVoicePublic = !isVoicePublic;
-							else if (r == 2) isVoiceWorld = !isVoiceWorld;
-							else if (r == 3)
+							if (r == 0)
 							{
 								isAutoPK = !isAutoPK;
 								RMS.saveRMSInt("isAutoPK", isAutoPK ? 1 : 0);
@@ -588,8 +582,8 @@ public partial class GameScr
 									_autoPkSyncedOnce = false;
 								}
 							}
-							else if (r == 4) nhanvat = !nhanvat;
-							else if (r == 5)
+							else if (r == 1) nhanvat = !nhanvat;
+							else if (r == 2)
 							{
 								GameCanvas.inputDlg.show("Tốc độ NextMap (milisecond)", new Command("Đặt", 1100075), TField.INPUT_TYPE_NUMERIC);
 								GameCanvas.isPointerDown = GameCanvas.isPointerJustRelease = GameCanvas.isPointerClick = false;

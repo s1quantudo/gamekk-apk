@@ -575,7 +575,7 @@ PlayerSettings:
   enableCrashReportAPI: 0
   cameraUsageDescription: GameKK khong su dung camera trong gameplay.
   locationUsageDescription: GameKK su dung thong tin thiet bi co ban khi choi game.
-  microphoneUsageDescription: GameKK su dung micro cho tinh nang chat giong noi trong game.
+  microphoneUsageDescription: 
   bluetoothUsageDescription: 
   macOSTargetOSVersion: 10.13.0
   switchNMETAOverride: 

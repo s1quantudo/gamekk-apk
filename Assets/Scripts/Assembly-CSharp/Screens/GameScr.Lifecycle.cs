@@ -92,14 +92,6 @@ public partial class GameScr
 		}
 		TinNhan.imgClose       = GameCanvas.loadImage("/hd/close-btn");
 		TinNhan.imgCloseFocus  = GameCanvas.loadImage("/hd/close-btn-f");
-		VoiceChat.imgVoice       = GameCanvas.loadImage("/hd/voice");
-		VoiceChat.imgVoicef      = GameCanvas.loadImage("/hd/voicef");
-		VoiceChat.imgKeyBoard    = GameCanvas.loadImage("/hd/keyboard");
-		VoiceChat.imgKeyBoardf   = GameCanvas.loadImage("/hd/keyboard-f");
-		for (int i = 0; i < VoiceChat.imgVoiceLevels.Length; i++)
-		{
-			VoiceChat.imgVoiceLevels[i] = GameCanvas.loadImage("/hd/mic-" + i);
-		}
 		TinNhan.imgKhungAvatar = GameCanvas.loadImage("/hd/khung");
 		TinNhan.imgChatBubble  = GameCanvas.loadImage("/hd/tf_chat_9slice");
 	}
@@ -390,7 +382,6 @@ public partial class GameScr
 		AutoUpgrade.Update();
 		updateLocalAutoUseAndSell();
 		updateTime();
-		VoiceChat.UpdateAutoPlay();
 		bool tabVisible = IsTabVisible();
 		if (tabVisible)
 		{

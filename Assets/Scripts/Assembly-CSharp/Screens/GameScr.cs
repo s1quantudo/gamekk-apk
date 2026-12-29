@@ -85,7 +85,6 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         public int _autoTabH;
         public int _autoTabGap;
         public int _autoTabIndex;
-        public bool isVoicePublic;
         public bool isAutoPK;
         public int autoPkMode;
         public bool _autoPkSyncedOnce;
@@ -107,15 +106,11 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         public int autoAcceptPartyMaxLevel;
         public bool autoAcceptPartySameClan;
         public bool isNightMode;
-        public bool isVoiceWorld;
         public bool isChangeMapSameUI;
         public bool isGameSpeed;
         public int gameSpeedValue;
-        public bool isVoiceClan;
         public bool isHideWeaponFashion;
         public bool isHidePlayer;
-        public bool isVoiceGroup;
-        public bool isVoicePrivate;
         public bool isHideMask;
         public bool isPaintChatSummary;
         public bool isHideNotifyBar;

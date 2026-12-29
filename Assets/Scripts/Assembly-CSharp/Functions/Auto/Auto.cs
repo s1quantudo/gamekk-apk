@@ -577,13 +577,23 @@ namespace Functions.Auto
             {
                 Service.gI().wakeUpFromDead();
                 isHoiSinh = false;
+                long waitEnd = mSystem.currentTimeMillis() + 1200L;
+                while (Handle.DkChay && Handle.T == this && mSystem.currentTimeMillis() < waitEnd)
+                {
+                    Char cur = Char.getMyChar();
+                    if (cur != null && !isDie(cur) && !Char.isLockKey)
+                    {
+                        break;
+                    }
+                    Handle.Sleep(25);
+                }
             }
             else
             {
                 Service.gI().returnTownFromDead();
+                TileMap.LockMap(5000);
+                Handle.Sleep(300);
             }
-            TileMap.LockMap(5000);
-            Handle.Sleep(300);
         }
 
         protected bool containFan()

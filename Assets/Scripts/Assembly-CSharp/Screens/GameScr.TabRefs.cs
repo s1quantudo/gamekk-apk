@@ -78,7 +78,6 @@ public partial class GameScr
     public static ref NClass[] nClasss => ref _S.nClasss;
     public static ref int indexSize => ref _S.indexSize;
     public static ref int indexTitle => ref _S.indexTitle;
-    public static ref bool isVoicePublic => ref _S.isVoicePublic;
     public static ref bool isAutoPK => ref _S.isAutoPK;
     public static ref int autoPkMode => ref _S.autoPkMode;
     public static ref bool isAutoPotential => ref _S.isAutoPotential;
@@ -99,15 +98,11 @@ public partial class GameScr
     public static ref int autoAcceptPartyMaxLevel => ref _S.autoAcceptPartyMaxLevel;
     public static ref bool autoAcceptPartySameClan => ref _S.autoAcceptPartySameClan;
     public static ref bool isNightMode => ref _S.isNightMode;
-    public static ref bool isVoiceWorld => ref _S.isVoiceWorld;
     public static ref bool isChangeMapSameUI => ref _S.isChangeMapSameUI;
     public static ref bool isGameSpeed => ref _S.isGameSpeed;
     public static ref int gameSpeedValue => ref _S.gameSpeedValue;
-    public static ref bool isVoiceClan => ref _S.isVoiceClan;
     public static ref bool isHideWeaponFashion => ref _S.isHideWeaponFashion;
     public static ref bool isHidePlayer => ref _S.isHidePlayer;
-    public static ref bool isVoiceGroup => ref _S.isVoiceGroup;
-    public static ref bool isVoicePrivate => ref _S.isVoicePrivate;
     public static ref bool isHideMask => ref _S.isHideMask;
     public static ref bool isPaintChatSummary => ref _S.isPaintChatSummary;
     public static ref bool isHideNotifyBar => ref _S.isHideNotifyBar;

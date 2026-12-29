@@ -1088,9 +1088,9 @@ public partial class TileMap
 
     public static void LockMap(int milisSeconds = 10000)
     {
-        isLockMap = true;
         lock (objLockMap)
         {
+            isLockMap = true;
             try
             {
                 Monitor.Wait(objLockMap, milisSeconds);
@@ -1098,16 +1098,20 @@ public partial class TileMap
             catch (ThreadInterruptedException)
             {
             }
+            finally
+            {
+                isLockMap = false;
+            }
         }
     }
 
     public static void HuyLockMap()
     {
-        if (isLockMap)
+        lock (objLockMap)
         {
-            isLockMap = false;
-            lock (objLockMap)
+            if (isLockMap)
             {
+                isLockMap = false;
                 Monitor.PulseAll(objLockMap);
             }
         }

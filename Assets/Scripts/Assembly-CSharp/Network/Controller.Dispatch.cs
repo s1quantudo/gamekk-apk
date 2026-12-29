@@ -240,12 +240,11 @@ public partial class Controller
 				short level;
 				short headPart;
 				Item chatItem2;
-				VoiceChatData voice2;
-				readExtendedChatPayload(msg, text4, out level, out headPart, out chatItem2, out voice2);
+				readExtendedChatPayload(msg, text4, out level, out headPart, out chatItem2);
 				TinNhan.SetCharMeta(text4, level, headPart);
 				if (MainFuctions.showktg)
 				{
-					ChatManager.gI().addChat(mResources.GLOBALCHAT[0], text4, text5, chatItem2, voice2);
+					ChatManager.gI().addChat(mResources.GLOBALCHAT[0], text4, text5, chatItem2);
 					if (!ChatManager.blockGlobalChat)
 					{
 						Info.addInfo(text4 + ": " + text5, 80, mFont.tahoma_7b_yellow);
@@ -260,10 +259,9 @@ public partial class Controller
 				short level2;
 				short headPart2;
 				Item chatItem3;
-				VoiceChatData voice3;
-				readExtendedChatPayload(msg, whoChat, out level2, out headPart2, out chatItem3, out voice3);
+				readExtendedChatPayload(msg, whoChat, out level2, out headPart2, out chatItem3);
 				TinNhan.SetCharMeta(whoChat, level2, headPart2);
-				ChatManager.gI().addChat(mResources.PARTYCHAT[0], whoChat, text14, chatItem3, voice3);
+				ChatManager.gI().addChat(mResources.PARTYCHAT[0], whoChat, text14, chatItem3);
 				if (!GameScr.isPaintTinNhan || TinNhan.selectedTabIndex != 4)
 				{
 					ChatManager.isMessagePt = true;
@@ -284,7 +282,6 @@ public partial class Controller
 				short level4 = (ch != null) ? (short)ch.clevel : (short)0;
 				short headPart4 = (ch != null) ? ch.head : (short)(-1);
 				Item chatItem = null;
-				VoiceChatData voice = null;
 
 				if (msg.reader().available() > 0)
 				{
@@ -323,22 +320,12 @@ public partial class Controller
 					{
 					}
 				}
-				if (msg.reader().available() > 0)
-				{
-					try
-					{
-						voice = readChatVoice(msg);
-					}
-					catch (Exception)
-					{
-					}
-				}
 
 				if (ch != null)
 				{
 					ChatPopup.addChatPopup(text, 100, ch, (byte)type);
 					TinNhan.SetCharMeta(ch.cName, level4, headPart4);
-					ChatManager.gI().addChat(mResources.PUBLICCHAT[0], ch.cName, text, chatItem, voice);
+					ChatManager.gI().addChat(mResources.PUBLICCHAT[0], ch.cName, text, chatItem);
 				}
 				break;
 			}
@@ -349,10 +336,9 @@ public partial class Controller
 				short level3;
 				short headPart3;
 				Item chatItem4;
-				VoiceChatData voice4;
-				readExtendedChatPayload(msg, text10, out level3, out headPart3, out chatItem4, out voice4);
+				readExtendedChatPayload(msg, text10, out level3, out headPart3, out chatItem4);
 				TinNhan.SetCharMeta(text10, level3, headPart3);
-				ChatManager.gI().addChat(text10, text10, text11, chatItem4, voice4);
+				ChatManager.gI().addChat(text10, text10, text11, chatItem4);
 				if ((!GameScr.isPaintTinNhan || (TinNhan.selectedTabIndex != 6 && TinNhan.selectedTabIndex != 5) || (TinNhan.selectedTabIndex == 6 && TinNhan.activePrivateTab != null && !TinNhan.activePrivateTab.ownerName.Equals(text10))) && !ChatManager.blockPrivateChat)
 				{
 					ChatManager.gI().addWaitList(text10);
@@ -367,10 +353,9 @@ public partial class Controller
 				short level;
 				short headPart;
 				Item chatItem5;
-				VoiceChatData voice5;
-				readExtendedChatPayload(msg, whoChat2, out level, out headPart, out chatItem5, out voice5);
+				readExtendedChatPayload(msg, whoChat2, out level, out headPart, out chatItem5);
 				TinNhan.SetCharMeta(whoChat2, level, headPart);
-				ChatManager.gI().addChat(mResources.CLANCHAT[0], whoChat2, text17, chatItem5, voice5);
+				ChatManager.gI().addChat(mResources.CLANCHAT[0], whoChat2, text17, chatItem5);
 				if (!GameScr.isPaintTinNhan || TinNhan.selectedTabIndex != 3)
 				{
 					ChatManager.isMessageClan = true;
@@ -3417,7 +3402,10 @@ public partial class Controller
 					Char.getMyChar().wdx = (Char.getMyChar().wdy = 0);
 				}
 				Char.getMyChar().liveFromDead();
+				Char.getMyChar().isLockMove = false;
+				Char.getMyChar().isLockAttack = false;
 				Char.isLockKey = false;
+				TileMap.HuyLockMap();
 				break;
 
 			case 25:

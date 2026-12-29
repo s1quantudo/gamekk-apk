@@ -162,26 +162,17 @@ public class ChatManager
 
 	public void addChat(string ownerName, string whoChat, string text, Item item)
 	{
-		addChat(ownerName, whoChat, text, item, null);
-	}
-
-	public void addChat(string ownerName, string whoChat, string text, Item item, VoiceChatData voice)
-	{
 		ChatTab chatTab = findTab(ownerName);
 		if (chatTab == null)
 		{
 			chatTab = addNewTab(ownerName);
 		}
-		chatTab.addChat(whoChat, text, item, voice);
+		chatTab.addChat(whoChat, text, item);
 		sbyte colorPrefix = 4;
 		sbyte colorSender = 11;
 		sbyte colorContent = 11;
 		string prefix = string.Empty;
 		bool isSelf = whoChat.Equals(Char.getMyChar().cName);
-		if (voice != null && !isSelf)
-		{
-			VoiceChat.EnqueueAutoPlay(chatTab.type, chatTab.ownerName, whoChat, voice);
-		}
 		if (chatTab.type == 3)
 		{
 			prefix = "[TG]";

@@ -72,13 +72,12 @@ public partial class Controller
 		return null;
 	}
 
-	private void readExtendedChatPayload(Message msg, string senderName, out short level, out short headPart, out Item chatItem, out VoiceChatData voice)
+	private void readExtendedChatPayload(Message msg, string senderName, out short level, out short headPart, out Item chatItem)
 	{
 		Char mapCh = findCharByDisplayNameInMap(senderName);
 		level = (mapCh != null) ? (short)mapCh.clevel : (short)0;
 		headPart = (mapCh != null) ? mapCh.head : (short)(-1);
 		chatItem = null;
-		voice = null;
 
 		if (msg.reader().available() >= 4)
 		{
@@ -101,16 +100,6 @@ public partial class Controller
 				{
 					chatItem = readChatItem(msg);
 				}
-			}
-			catch (Exception)
-			{
-			}
-		}
-		if (msg.reader().available() > 0)
-		{
-			try
-			{
-				voice = readChatVoice(msg);
 			}
 			catch (Exception)
 			{
@@ -143,31 +132,6 @@ public partial class Controller
 			}
 		}
 		return item;
-	}
-
-	private VoiceChatData readChatVoice(Message msg)
-	{
-		try
-		{
-			if (msg.reader().available() <= 0 || msg.reader().readByte() != VoiceChatData.EXTRA_TYPE)
-			{
-				return null;
-			}
-			sbyte codec = msg.reader().readByte();
-			short durationMs = msg.reader().readShort();
-			int audioLen = msg.reader().readUnsignedShort();
-			if (audioLen <= 0 || audioLen > VoiceChatData.MAX_ENCODED_BYTES || msg.reader().available() < audioLen)
-			{
-				return null;
-			}
-			sbyte[] raw = new sbyte[audioLen];
-			msg.reader().readFully(ref raw);
-			return new VoiceChatData(codec, durationMs, myReader.convertSbyteToByte(raw));
-		}
-		catch (Exception)
-		{
-			return null;
-		}
 	}
 
 	public void viewItemAuction(Message msg)

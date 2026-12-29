@@ -84,8 +84,6 @@ public sealed partial class GameContext
     internal global::TinNhan.__TabState __S_TinNhan; // TinNhan
     internal global::TinNhanMail.__TabState __S_TinNhanMail; // TinNhanMail
     internal global::TouchScreenKeyboard.__TabState __S_TouchScreenKeyboard; // TouchScreenKeyboard
-    internal global::VoiceChat.__TabState __S_VoiceChat; // VoiceChat
-    internal global::VoiceChatData.__TabState __S_VoiceChatData; // VoiceChatData
     internal global::ipKeyboard.__TabState __S_ipKeyboard; // ipKeyboard
     internal global::mResources.__TabState __S_mResources; // mResources
     internal global::mScreen.__TabState __S_mScreen; // mScreen

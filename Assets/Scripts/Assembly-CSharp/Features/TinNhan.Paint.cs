@@ -234,7 +234,6 @@ private static bool IsCoordTextToken(string token)
             string raw   = (string)tab.contents.elementAt(i);
             string clean = StripLegacyChatPrefix(raw);
             Item lineItem = tab.getItemAt(i);
-            VoiceChatData lineVoice = tab.getVoiceAt(i);
 
             if (selectedTabIndex == 0 && clean == "@") continue;
 
@@ -257,15 +256,10 @@ private static bool IsCoordTextToken(string token)
                     cur = new Bubble { rawName = "", isMe = false, isSystemStyle = true };
                 if (lineItem != null && cur.chatItem == null)
                     cur.chatItem = lineItem.clone();
-                if (lineVoice != null && cur.voice == null)
-                    cur.voice = lineVoice;
 
                 bool noAvatar = cur.isSystemStyle || string.IsNullOrEmpty(cur.rawName);
                 int  wrapW    = noAvatar ? sysWrapW : normalWrapW;
-                if (lineVoice != null)
-                    cur.lines.addElement(clean);
-                else
-                    WrapAndAppend(cur, raw, wrapW, lineItem);
+                WrapAndAppend(cur, raw, wrapW, lineItem);
             }
             lastProcessedMsgIdx = i;
         }
@@ -506,11 +500,6 @@ private static bool IsCoordTextToken(string token)
             string line = (string)b.lines.elementAt(i);
             int    lw   = GetTextWidthWithEmoji(line, fnt, E_SCALE, true, b.chatItem);
             if (lw > maxW) maxW = lw;
-        }
-        if (b.voice != null)
-        {
-            maxW = System.Math.Max(maxW + VoiceChat.SPEAKER_GAP + VoiceChat.SPEAKER_VISUAL_W,
-                VoiceChat.BUBBLE_MIN_CONTENT_W);
         }
         bool noNameStyle = b.isSystemStyle || string.IsNullOrEmpty(b.rawName);
         b.bubW = maxW + (noNameStyle ? 0 : (PAD_X_TAIL + PAD_X_FLAT));
@@ -780,7 +769,6 @@ private static bool IsCoordTextToken(string token)
     {
         if (!GameScr.isPaintTinNhan) return;
         EnsureTf();
-        VoiceChat.UpdatePlayback();
 
         if (TryOpenPendingAvatarMenu()) return;
 
@@ -826,34 +814,19 @@ private static bool IsCoordTextToken(string token)
 
         // --- Footer buttons (always active regardless of plus menu) ---
         bool isBlock = IsInputBlocked(out _);
-        bool isSendCooldown = !VoiceChat.isMode && IsSendOnCooldown();
-        _micDown = _sendDown = _plusDown = false;
+        bool isSendCooldown = IsSendOnCooldown();
+        _sendDown = _plusDown = false;
         if (!isBlock)
         {
-            bool isVoiceInputHandled = VoiceChat.HandleHoldInput(footerLayout.sendX, footerLayout.inputY, footerLayout.sendW, footerLayout.inputH);
-            if (isVoiceInputHandled)
-            {
-                VoiceChat.UpdateRecordingState();
-                _contentScroll.updatecm();
-                UpdateBubblesIfNeeded(cpLayout);
-                return;
-            }
-
             if (GameCanvas.isPointerDown)
             {
-                if (GameCanvas.isPointerHoldIn(footerLayout.micX, footerLayout.footerTop + 6, footerLayout.micW, 26)) _micDown = true;
                 if (!isSendCooldown && GameCanvas.isPointerHoldIn(footerLayout.sendX, footerLayout.inputY, footerLayout.sendW, footerLayout.inputH)) _sendDown = true;
                 if (GameCanvas.isPointerHoldIn(footerLayout.plusX, footerLayout.inputY, footerLayout.inputH, footerLayout.inputH)) _plusDown = true;
             }
 
             if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
             {
-                if (GameCanvas.isPointerHoldIn(footerLayout.micX, footerLayout.footerTop + 6, footerLayout.micW, 26))
-                {
-                    VoiceChat.ToggleMode(_tf);
-                    ClearPointer(); return;
-                }
-                if (!VoiceChat.isMode && GameCanvas.isPointerHoldIn(footerLayout.sendX, footerLayout.inputY, footerLayout.sendW, footerLayout.inputH))
+                if (GameCanvas.isPointerHoldIn(footerLayout.sendX, footerLayout.inputY, footerLayout.sendW, footerLayout.inputH))
                 {
                     if (isSendCooldown)
                     {
@@ -863,11 +836,6 @@ private static bool IsCoordTextToken(string token)
                 }
                 if (GameCanvas.isPointerHoldIn(footerLayout.plusX, footerLayout.inputY, footerLayout.inputH, footerLayout.inputH))
                 {
-                    if (VoiceChat.isMode)
-                    {
-                        VoiceChat.ExitMode(_tf);
-                    }
-
                     if (isShowPlusMenu) ClosePlusMenu();
                     else
                     {
@@ -878,33 +846,28 @@ private static bool IsCoordTextToken(string token)
                 }
             }
 
-            if (!VoiceChat.isMode)
+            _tf.x      = GameScr.popupX + 8;
+            _tf.y      = footerLayout.inputY;
+            _tf.width  = footerLayout.plusX - 4 - _tf.x;
+            _tf.height = footerLayout.inputH;
+            if (!isShowPlusMenu) _tf.update();
+            if (Main.isPC && !isShowPlusMenu && (GameCanvas.keyPressedz[5] || GameCanvas.keyPressedz[12]))
             {
-                _tf.x      = footerLayout.micX + footerLayout.micW + 8;
-                _tf.y      = footerLayout.inputY;
-                _tf.width  = footerLayout.plusX - 4 - _tf.x;
-                _tf.height = footerLayout.inputH;
-                if (!isShowPlusMenu) _tf.update();
-                if (Main.isPC && !isShowPlusMenu && (GameCanvas.keyPressedz[5] || GameCanvas.keyPressedz[12]))
+                GameCanvas.keyPressedz[5] = false;
+                GameCanvas.keyPressedz[12] = false;
+                if (!isSendCooldown)
                 {
-                    GameCanvas.keyPressedz[5] = false;
-                    GameCanvas.keyPressedz[12] = false;
-                    if (!isSendCooldown)
-                    {
-                        TrySendMessage();
-                    }
-                    return;
+                    TrySendMessage();
                 }
-                if (GameCanvas.keyAsciiPress != 0)
-                {
-                    _tf.keyPressed(GameCanvas.keyAsciiPress);
-                    GameCanvas.keyAsciiPress = 0;
-                    return;
-                }
+                return;
+            }
+            if (GameCanvas.keyAsciiPress != 0)
+            {
+                _tf.keyPressed(GameCanvas.keyAsciiPress);
+                GameCanvas.keyAsciiPress = 0;
+                return;
             }
         }
-
-        VoiceChat.UpdateRecordingState();
 
         // --- Plus menu handling (blocks all content scroll when open) ---
         if (isShowPlusMenu)

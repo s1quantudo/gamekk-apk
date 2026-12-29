@@ -20,7 +20,6 @@ public static partial class TinNhan
         public Image imgThuEnd;
         public Image imgRedNode;
         public TField _tf;
-        public bool _micDown;
         public bool _plusDown;
         public bool _sendDown;
         public long _sendCooldownUntil;
@@ -70,7 +69,6 @@ public static partial class TinNhan
         "Gia tộc",  "Chung nhóm", "Tin nhắn riêng"
     };
         s.activePrivateTab = null;
-        s._micDown = false;
         s._plusDown = false;
         s._sendDown = false;
         s.isShowPlusMenu = false;
@@ -130,7 +128,6 @@ public static partial class TinNhan
     public static ref Image imgThuEnd => ref _S.imgThuEnd;
     public static ref Image imgRedNode => ref _S.imgRedNode;
     public static ref TField _tf => ref _S._tf;
-    public static ref bool _micDown => ref _S._micDown;
     public static ref bool _plusDown => ref _S._plusDown;
     public static ref bool _sendDown => ref _S._sendDown;
     private const int SEND_COOLDOWN_MS = 3000;
@@ -372,7 +369,6 @@ public static partial class TinNhan
         public int      level;
         public int      headPart = -1;
         public Item     chatItem;
-        public VoiceChatData voice;
         public bool     isMe;
         public bool     isSystemStyle;
         public int      yLine;
@@ -414,7 +410,6 @@ public static partial class TinNhan
     private const int   MAIL_REWARD_MAX_SLOTS = 6;
     private const int   BUTTON_BG_NORMAL = 6562304;
     private const int   BUTTON_BG_PRESSED = 4210752;
-    private const int   BUTTON_BG_VOICE_ACTIVE = 9449984;
     private const int   BUTTON_BG_DISABLED = 8421504;
     private const int   BUTTON_BORDER = 13222324;
     private const int   BUTTON_BORDER_DISABLED = 10526880;
@@ -442,8 +437,6 @@ public static partial class TinNhan
         public int sendX;
         public int sendW;
         public int plusX;
-        public int micX;
-        public int micW;
     }
 
     private struct PrivateFooterLayout
@@ -602,21 +595,9 @@ public static partial class TinNhan
         layout.footerTop = GameScr.popupY + GameScr.popupH - 40;
         layout.inputH    = 26;
         layout.inputY    = layout.footerTop + 7;
-        layout.micX      = GameScr.popupX + 8;
-        layout.micW      = 26;
-
-        if (VoiceChat.isMode)
-        {
-            layout.plusX = GameScr.popupX + GameScr.popupW - 8 - layout.inputH;
-            layout.sendW = 140;
-            layout.sendX = layout.plusX - 6 - layout.sendW;
-        }
-        else
-        {
-            layout.sendW = 52;
-            layout.sendX = GameScr.popupX + GameScr.popupW - 8 - layout.sendW;
-            layout.plusX = layout.sendX - 6 - layout.inputH;
-        }
+        layout.sendW     = 52;
+        layout.sendX     = GameScr.popupX + GameScr.popupW - 8 - layout.sendW;
+        layout.plusX     = layout.sendX - 6 - layout.inputH;
         return layout;
     }
 
@@ -692,7 +673,6 @@ public static partial class TinNhan
         layout.bubbleX      = GetBubbleX(b, contentX, contentW);
 
         int textPad = b.isMe ? PAD_X_FLAT : PAD_X_TAIL;
-        if (b.voice != null && !b.isMe) textPad = 5;
         layout.textX = layout.bubbleX + (layout.noNameStyle ? 0 : textPad);
         layout.textY = layout.bubY + (layout.noNameStyle ? 0 : PAD_Y);
         layout.hitX  = layout.noNameStyle ? layout.bubbleX : layout.bubbleX + textPad;
@@ -729,7 +709,6 @@ public static partial class TinNhan
     private static void ClosePlusMenu()
     {
         isShowPlusMenu = false;
-        VoiceChat.ResetPressState();
         RecreatePlusScrolls();
     }
 
@@ -815,7 +794,7 @@ public static partial class TinNhan
 
     public static TField GetActivePcTField()
     {
-        if (!GameScr.isPaintTinNhan || _openMail != null || GameScr.isPaintItemInfo || isShowPlusMenu || VoiceChat.isMode)
+        if (!GameScr.isPaintTinNhan || _openMail != null || GameScr.isPaintItemInfo || isShowPlusMenu)
             return null;
         if (IsInputBlocked(out _))
             return null;
@@ -1043,7 +1022,6 @@ public static partial class TinNhan
 
     public static void resetState()
     {
-        VoiceChat.ResetState();
         lastMsgCount        = -1;
         lastSelectedTab     = -1;
         lastProcessedMsgIdx = -1;

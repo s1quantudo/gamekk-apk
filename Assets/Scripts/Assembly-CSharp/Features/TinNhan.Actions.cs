@@ -121,7 +121,6 @@ public static partial class TinNhan
         PaintContent(g, cp.x, cp.y, cp.w, cp.h);
         _contentScroll.paintScrollbar(g, cp.x + 1, cp.y + 1, cp.w - 2, cp.h - 2);
         GameCanvas.resetTrans(g);
-        VoiceChat.PaintRecordingOverlay(g, cp.x, cp.y, cp.w, cp.h);
 
         // Redraw outer Obsidian bronze-gold rounded border cleanly on top + unified soft 'X' close button
         GameCanvas.paintz.paintFrameBorder(GameScr.popupX, GameScr.popupY, GameScr.popupW, GameScr.popupH, g);
@@ -287,34 +286,7 @@ public static partial class TinNhan
             if (!layout.noNameStyle)
                 Draw9Slice(g, layout.bubbleX, layout.bubY, b.bubW, b.bubH, b.isMe);
             mFont fnt = mFont.tahoma_7_blue;
-            if (b.voice != null)
-            {
-                string line = b.lines.size() > 0 ? (string)b.lines.elementAt(0) : (b.voice.DurationSeconds + "\"");
-                int frame = VoiceChat.IsPlaying(b.voice) ? ((GameCanvas.gameTick / 4) % 4) : 3;
-                Image speaker = VoiceChat.GetSpeakerImage(frame);
-                int textW = GetTextWidthWithEmoji(line, fnt, E_SCALE, true, b.chatItem);
-                if (!b.isMe && speaker != null)
-                {
-                    int iconX = layout.textX + VoiceChat.SPEAKER_VISUAL_W / 2;
-                    int iconY = layout.textY + LINE_H / 2;
-                    g.drawRegion(speaker, 0, 0, mGraphics.getImageWidth(speaker), mGraphics.getImageHeight(speaker),
-                        0, iconX, iconY, mGraphics.VCENTER | mGraphics.HCENTER);
-                    DrawTextWithEmoji(g, line, layout.textX + VoiceChat.SPEAKER_VISUAL_W + VoiceChat.SPEAKER_GAP,
-                        layout.textY, 0, fnt, E_SCALE, true, b.chatItem, b.isMe);
-                }
-                else
-                {
-                    DrawTextWithEmoji(g, line, layout.textX, layout.textY, 0, fnt, E_SCALE, true, b.chatItem, b.isMe);
-                    if (speaker != null)
-                    {
-                        int iconX = layout.textX + textW + VoiceChat.SPEAKER_GAP + VoiceChat.SPEAKER_VISUAL_W / 2;
-                        int iconY = layout.textY + LINE_H / 2;
-                        g.drawRegion(speaker, 0, 0, mGraphics.getImageWidth(speaker), mGraphics.getImageHeight(speaker),
-                            mGraphics.TRANS_MIRROR, iconX, iconY, mGraphics.VCENTER | mGraphics.HCENTER);
-                    }
-                }
-            }
-            else for (int j = 0; j < b.lines.size(); j++)
+            for (int j = 0; j < b.lines.size(); j++)
             {
                 string line = (string)b.lines.elementAt(j);
                 DrawTextWithEmoji(g, line, layout.textX, layout.textY + j * LINE_H, 0, fnt, E_SCALE, true, b.chatItem, b.isMe);
@@ -757,13 +729,7 @@ public static partial class TinNhan
     private static void PaintFooterActive(mGraphics g)
     {
         FooterLayout layout = GetFooterLayout();
-        Image micImg = VoiceChat.isMode
-            ? (_micDown ? VoiceChat.imgKeyBoardf : VoiceChat.imgKeyBoard)
-            : (_micDown ? VoiceChat.imgVoicef   : VoiceChat.imgVoice);
-        if (micImg != null)
-            g.drawImage(micImg, layout.micX + layout.micW / 2, layout.footerTop + 19,
-                mGraphics.VCENTER | mGraphics.HCENTER);
-        if (!VoiceChat.isMode) _tf?.paint(g);
+        _tf?.paint(g);
         g.setClip(0, -200, GameCanvas.w, 200 + GameCanvas.h);
 
         // "+" tactile rounded button with mathematically centered cross
@@ -792,47 +758,14 @@ public static partial class TinNhan
                 Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, plusCol, Vector4.zero, rad);
         }
 
-        bool isSendCooldown = !VoiceChat.isMode && IsSendOnCooldown();
-        string sendLabel = isSendCooldown ? GetSendCooldownRemainingSeconds() + "s" : (VoiceChat.isMode ? "Nhấn nói" : "Gửi");
-
-        bool isVoiceActive = VoiceChat.isMode && (_sendDown || VoiceChat.IsActive);
+        bool isSendCooldown = IsSendOnCooldown();
+        string sendLabel = isSendCooldown ? GetSendCooldownRemainingSeconds() + "s" : "Gửi";
 
         // "Gửi" Obsidian button with exact horizontal & vertical centering
         int sX = layout.sendX, sY = layout.inputY, sW = layout.sendW, sH = layout.inputH;
-        if (isVoiceActive)
-        {
-            g.fillRoundRectAlpha(sX, sY + 1, sW, sH, 10, 0x000000, 0.36f);
-            g.fillRoundRectAlpha(sX, sY, sW, sH, 10, 0x1D6A46, 0.98f);
-            g.setColor(Paint.OBSIDIAN_OUTER_BORDER, 0.90f);
-            g.drawRoundRectThickness(sX - 1, sY - 1, sW + 2, sH + 2, 12, 12, 1f);
-            g.setColor(0x4BE09A);
-            g.drawRoundRect(sX, sY, sW, sH, 10, 10);
-        }
-        else
-        {
-            Paint.PaintObsidianButton(g, sX, sY, sW, sH, _sendDown && !isSendCooldown, 5, !isSendCooldown);
-        }
-
-        if (VoiceChat.isMode && (isVoiceActive || VoiceChat.IsRecording))
-        {
-            string rightLabel = "Giữ";
-            if (VoiceChat.IsRecording)
-            {
-                int remainingMs = VoiceChat.VOICE_RECORD_MAX_MS - (int)(mSystem.currentTimeMillis() - VoiceChat.RecordStartMs);
-                if (remainingMs < 0) remainingMs = 0;
-                rightLabel = ((remainingMs + 999) / 1000) + "s";
-            }
-            else if (VoiceChat.IsPendingStart)
-            {
-                rightLabel = "...";
-            }
-            mFont.tahoma_7b_white.drawStringVCenter(g, rightLabel, sX + sW - 18, sY, sH, mFont.CENTER);
-        }
-        else
-        {
-            mFont lblFont = isSendCooldown ? mFont.tahoma_7_grey : mFont.tahoma_7b_yellow;
-            lblFont.drawStringVCenter(g, sendLabel, sX + sW / 2, sY, sH, mFont.CENTER);
-        }
+        Paint.PaintObsidianButton(g, sX, sY, sW, sH, _sendDown && !isSendCooldown, 5, !isSendCooldown);
+        mFont lblFont = isSendCooldown ? mFont.tahoma_7_grey : mFont.tahoma_7b_yellow;
+        lblFont.drawStringVCenter(g, sendLabel, sX + sW / 2, sY, sH, mFont.CENTER);
     }
 
     // Reuse frame drawing for plus-menu cells and right-side panels to reduce repeated UI paint code.
@@ -1294,13 +1227,6 @@ public static partial class TinNhan
                 }
                 curX += p.w;
             }
-        }
-
-        if (bubble.voice != null)
-        {
-            VoiceChat.TogglePlayback(bubble.voice);
-            ConsumeClick();
-            return true;
         }
 
         if (bubble.chatItem != null)
