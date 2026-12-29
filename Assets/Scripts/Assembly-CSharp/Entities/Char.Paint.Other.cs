@@ -128,6 +128,8 @@ public partial class Char
 		}
 	}
 
+	private int _lastOverheadExtraHeight;
+
 	public virtual void paint(mGraphics g)
 	{
 		if (!isPaint())
@@ -145,11 +147,9 @@ public partial class Char
 			}
 			return;
 		}
-		if (!isSwordFlying && statusMe != 15 && (moveFast == null || moveFast[0] <= 0))
-		{
-			FlySwordVisuals.PaintTitleOrbitBack(g, this);
-		}
-		paintBottomDataEff(g, cx, cy, -heightCharName, cdir, ch, getDyHorse());
+		getEffectiveVisualOffset(out int effRiderDx, out int effRiderDy);
+		heightCharName = ch + 5 + effRiderDy + _lastOverheadExtraHeight;
+		paintBottomDataEff(g, cx, cy, -heightCharName, cdir, ch, effRiderDy, effRiderDx);
 		if (statusMe == 15 || (moveFast != null && moveFast[0] > 0))
 		{
 			return;
@@ -237,16 +237,17 @@ public partial class Char
 				}
 				else if (effPaints[i].eChar != null)
 				{
+					effPaints[i].eChar.getEffectiveVisualOffset(out int tcDx, out int tcDy);
 					if (!effPaints[i].isFly)
 					{
 						if (effPaints[i].eChar.charID >= 0)
 						{
 							effPaints[i].eChar.doInjure();
 						}
-						GameScr.startSplash(effPaints[i].eChar.cx, effPaints[i].eChar.cy - (effPaints[i].eChar.ch >> 1), cdir);
+						GameScr.startSplash(effPaints[i].eChar.cx + tcDx, effPaints[i].eChar.cy - tcDy - (effPaints[i].eChar.ch >> 1), cdir);
 						effPaints[i].isFly = true;
 					}
-					SmallImage.drawSmallImage(g, effPaints[i].getImgId(), effPaints[i].eChar.cx, effPaints[i].eChar.cy, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
+					SmallImage.drawSmallImage(g, effPaints[i].getImgId(), effPaints[i].eChar.cx + tcDx, effPaints[i].eChar.cy - tcDy, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
 				}
 				effPaints[i].index++;
 				if (effPaints[i].index >= effPaints[i].effCharPaint.arrEfInfo.Length)
@@ -257,7 +258,7 @@ public partial class Char
 		}
 		if (indexEff >= 0 && eff != null)
 		{
-			SmallImage.drawSmallImage(g, eff.arrEfInfo[indexEff].idImg, cx + eff.arrEfInfo[indexEff].dx, cy + eff.arrEfInfo[indexEff].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+			SmallImage.drawSmallImage(g, eff.arrEfInfo[indexEff].idImg, cx + effRiderDx + eff.arrEfInfo[indexEff].dx, cy - effRiderDy + eff.arrEfInfo[indexEff].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 				if (GameCanvas.gameTick % 2 == 0)
 				{
 					indexEff++;
@@ -270,7 +271,7 @@ public partial class Char
 		}
 		if (indexEffTask >= 0 && effTask != null)
 		{
-			SmallImage.drawSmallImage(g, effTask.arrEfInfo[indexEffTask].idImg, cx + effTask.arrEfInfo[indexEffTask].dx, cy + effTask.arrEfInfo[indexEffTask].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+			SmallImage.drawSmallImage(g, effTask.arrEfInfo[indexEffTask].idImg, cx + effRiderDx + effTask.arrEfInfo[indexEffTask].dx, cy - effRiderDy + effTask.arrEfInfo[indexEffTask].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 			if (GameCanvas.gameTick % 2 == 0)
 			{
 				indexEffTask++;
@@ -285,23 +286,23 @@ public partial class Char
 		{
 			if (count < 2)
 			{
-				SmallImage.drawSmallImage(g, 1366, cx, cy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+				SmallImage.drawSmallImage(g, 1366, cx + effRiderDx, cy - effRiderDy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 			}
 			else if (count < 4)
 			{
-				SmallImage.drawSmallImage(g, 1367, cx, cy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+				SmallImage.drawSmallImage(g, 1367, cx + effRiderDx, cy - effRiderDy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 			}
 			else if (count < 8)
 			{
-				SmallImage.drawSmallImage(g, 1368, cx, cy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+				SmallImage.drawSmallImage(g, 1368, cx + effRiderDx, cy - effRiderDy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 			}
 			else if (GameCanvas.gameTick % 2 == 0)
 			{
-				SmallImage.drawSmallImage(g, 1369, cx, cy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+				SmallImage.drawSmallImage(g, 1369, cx + effRiderDx, cy - effRiderDy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 			}
 			else
 			{
-				SmallImage.drawSmallImage(g, 1370, cx, cy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+				SmallImage.drawSmallImage(g, 1370, cx + effRiderDx, cy - effRiderDy - chh, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 			}
 		}
 		if (mobMe != null)
@@ -320,11 +321,7 @@ public partial class Char
 				domsang.paint(g);
 			}
 		}
-		paintTopDataEff(g, cx, cy, -heightCharName, cdir, ch, getDyHorse());
-		if (!isSwordFlying)
-		{
-			FlySwordVisuals.PaintTitleOrbitFront(g, this);
-		}
+		paintTopDataEff(g, cx, cy, -heightCharName, cdir, ch, effRiderDy, effRiderDx);
 	}
 
 	private void paintArrowAttack(mGraphics g)
@@ -546,38 +543,29 @@ public partial class Char
 	{
 		if (isPaint())
 		{
+			getEffectiveVisualOffset(out int effDx, out int effDy);
+			int nameX = cx + effDx;
+			int nameBaseY = cy - effDy;
 			if (getMyChar().charFocus == null || !getMyChar().charFocus.Equals(this))
 			{
-				drawVipNameOrDefault(g, cName, cx, cy - (ch + 5 + mFont.tahoma_7.getHeight()), mFont.CENTER, mFont.tahoma_7_yellow);
+				drawVipNameOrDefault(g, cName, nameX, nameBaseY - (ch + 5 + mFont.tahoma_7.getHeight()), mFont.CENTER, mFont.tahoma_7_yellow);
 			}
 			else if (getMyChar().charFocus != null && getMyChar().charFocus.Equals(this))
 			{
-				drawVipNameOrDefault(g, cName, cx, cy - ch - mFont.tahoma_7_green.getHeight() - 10, mFont.CENTER, mFont.tahoma_7_yellow);
+				drawVipNameOrDefault(g, cName, nameX, nameBaseY - ch - mFont.tahoma_7_green.getHeight() - 10, mFont.CENTER, mFont.tahoma_7_yellow);
 			}
 		}
 	}
 
 	public void paintCharName_HP_MP_Overhead(mGraphics g)
 	{
-		heightCharName = ch + 5;
-		heightCharName += ((isWolf || isMoto || isNewMount) ? 15 : 0);
-		if (ID_HORSE > -1)
-		{
-			if (global::CustomVfxRenderer.HasMountPartOverride(ID_HORSE))
-			{
-				heightCharName += global::CustomVfxRenderer.GetMountDyHorse(ID_HORSE);
-			}
-			else
-			{
-				DataSkillEff partEff = getPartEff(ID_HORSE, true);
-				if (partEff != null && partEff.isLoadData)
-				{
-					heightCharName += partEff.dyHorse;
-				}
-			}
-		}
+		getEffectiveVisualOffset(out int effDx, out int effDy);
+		int nameX = cx + effDx;
+		int baseOverhead = ch + 5 + effDy;
+		heightCharName = baseOverhead;
 		if (isInvisible && !me)
 		{
+			_lastOverheadExtraHeight = 0;
 			return;
 		}
 		bool flag = false;
@@ -588,13 +576,13 @@ public partial class Char
 				if (!GameScr.gI().lockAutoMove)
 				{
 					heightCharName += mFont.tahoma_7.getHeight();
-					mFont.tahoma_7_yellow.drawString(g, mResources.AUTO_FIRE, cx, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_grey);
+					mFont.tahoma_7_yellow.drawString(g, mResources.AUTO_FIRE, nameX, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_grey);
 					heightCharName++;
 				}
 				else
 				{
 					heightCharName += mFont.tahoma_7.getHeight();
-					mFont.tahoma_7_yellow.drawString(g, mResources.UNMOVE, cx, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_grey);
+					mFont.tahoma_7_yellow.drawString(g, mResources.UNMOVE, nameX, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_grey);
 					heightCharName++;
 				}
 			}
@@ -604,11 +592,11 @@ public partial class Char
 				heightCharName += mFont.tahoma_7.getHeight();
 				if (!isHuman)
 				{
-					drawVipNameOrDefault(g, cName, cx, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue1);
+					drawVipNameOrDefault(g, cName, nameX, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue1);
 				}
 				else
 				{
-					drawVipNameOrDefault(g, cName, cx, cy - heightCharName, mFont.CENTER, color_font_name[ColorName]);
+					drawVipNameOrDefault(g, cName, nameX, cy - heightCharName, mFont.CENTER, color_font_name[ColorName]);
 				}
 				heightCharName++;
 			}
@@ -618,11 +606,11 @@ public partial class Char
 				heightCharName += mFont.tahoma_7.getHeight();
 				if (!isHuman)
 				{
-					drawVipNameOrDefault(g, cName, cx, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue1);
+					drawVipNameOrDefault(g, cName, nameX, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue1);
 				}
 				else
 				{
-					drawVipNameOrDefault(g, cName, cx, cy - heightCharName, mFont.CENTER, color_font_name[ColorName]);
+					drawVipNameOrDefault(g, cName, nameX, cy - heightCharName, mFont.CENTER, color_font_name[ColorName]);
 				}
 				heightCharName++;
 			}
@@ -631,15 +619,15 @@ public partial class Char
 		{
 			flag = true;
 			heightCharName += 5;
-			paintHp(g, cx - 13, cy - heightCharName);
+			paintHp(g, nameX - 13, cy - heightCharName);
 			heightCharName += mFont.tahoma_7.getHeight();
 			if (!isHuman)
 			{
-				drawVipNameOrDefault(g, cName, cx, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue1);
+				drawVipNameOrDefault(g, cName, nameX, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue1);
 			}
 			else
 			{
-				drawVipNameOrDefault(g, cName, cx, cy - heightCharName, mFont.CENTER, color_font_name[ColorName]);
+				drawVipNameOrDefault(g, cName, nameX, cy - heightCharName, mFont.CENTER, color_font_name[ColorName]);
 			}
 			heightCharName++;
 		}
@@ -649,18 +637,18 @@ public partial class Char
 			heightCharName += mFont.tahoma_7.getHeight();
 			if (!isHuman)
 			{
-				drawVipNameOrDefault(g, cName, cx, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue1);
+				drawVipNameOrDefault(g, cName, nameX, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue1);
 			}
 			else
 			{
-				drawVipNameOrDefault(g, cName, cx, cy - heightCharName, mFont.CENTER, color_font_name[ColorName]);
+				drawVipNameOrDefault(g, cName, nameX, cy - heightCharName, mFont.CENTER, color_font_name[ColorName]);
 			}
 			heightCharName++;
 		}
 		if (charID == -getMyChar().charID)
 		{
 			heightCharName += color_font_name[ColorName].getHeight();
-			color_font_name[ColorName].drawString(g, mResources.BY + " " + getMyChar().cName + " " + mResources.PROTECT, cx, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_grey);
+			color_font_name[ColorName].drawString(g, mResources.BY + " " + getMyChar().cName + " " + mResources.PROTECT, nameX, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_grey);
 			heightCharName++;
 		}
 		if (!cClanName.Equals(string.Empty) && flag)
@@ -671,37 +659,37 @@ public partial class Char
 			{
 				num = 5;
 			}
-			mFont.tahoma_7_white.drawString(g, cClanName, cx + num, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue);
+			mFont.tahoma_7_white.drawString(g, cClanName, nameX + num, cy - heightCharName, mFont.CENTER, mFont.tahoma_7_blue);
 			if (ctypeClan == 3)
 			{
-				SmallImage.drawSmallImage(g, 1215, cx - (mFont.tahoma_7_white.getWidth(cClanName) / 2 + (7 - num)), cy - heightCharName + 1, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1215, nameX - (mFont.tahoma_7_white.getWidth(cClanName) / 2 + (7 - num)), cy - heightCharName + 1, 0, mGraphics.HCENTER | mGraphics.TOP);
 			}
 			else if (ctypeClan == 4)
 			{
-				SmallImage.drawSmallImage(g, 1216, cx - (mFont.tahoma_7_white.getWidth(cClanName) / 2 + (7 - num)), cy - heightCharName + 1, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1216, nameX - (mFont.tahoma_7_white.getWidth(cClanName) / 2 + (7 - num)), cy - heightCharName + 1, 0, mGraphics.HCENTER | mGraphics.TOP);
 			}
 			else if (ctypeClan == 2)
 			{
-				SmallImage.drawSmallImage(g, 1217, cx - (mFont.tahoma_7_white.getWidth(cClanName) / 2 + (7 - num)), cy - heightCharName + 1, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1217, nameX - (mFont.tahoma_7_white.getWidth(cClanName) / 2 + (7 - num)), cy - heightCharName + 1, 0, mGraphics.HCENTER | mGraphics.TOP);
 			}
 			heightCharName++;
 		}
 		if (resultTest > 0 && resultTest < 30)
 		{
 			heightCharName += SmallImage.smallImg[1117][4];
-			SmallImage.drawSmallImage(g, 1117, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+			SmallImage.drawSmallImage(g, 1117, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 			heightCharName++;
 		}
 		else if (resultTest > 30 && resultTest < 60)
 		{
 			heightCharName += SmallImage.smallImg[1117][4];
-			SmallImage.drawSmallImage(g, 1126, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+			SmallImage.drawSmallImage(g, 1126, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 			heightCharName++;
 		}
 		else if (resultTest > 60 && resultTest < 90)
 		{
 			heightCharName += SmallImage.smallImg[1117][4];
-			SmallImage.drawSmallImage(g, 1118, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+			SmallImage.drawSmallImage(g, 1118, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 			heightCharName++;
 		}
 		else if (charID >= 0)
@@ -709,58 +697,59 @@ public partial class Char
 			if (killCharId >= 0)
 			{
 				heightCharName += SmallImage.smallImg[1122][4];
-				SmallImage.drawSmallImage(g, 1122, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1122, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 			else if (cTypePk == 3)
 			{
 				heightCharName += SmallImage.smallImg[1121][4];
-				SmallImage.drawSmallImage(g, 1121, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1121, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 			else if (cTypePk == 2)
 			{
 				heightCharName += SmallImage.smallImg[1124][4];
-				SmallImage.drawSmallImage(g, 1124, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1124, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 			else if (cTypePk == PK_NHOM)
 			{
 				heightCharName += SmallImage.smallImg[1123][4];
-				SmallImage.drawSmallImage(g, 1123, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1123, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 			else if (cTypePk == PK_PHE1)
 			{
 				heightCharName += SmallImage.smallImg[1240][4];
-				SmallImage.drawSmallImage(g, 1240, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1240, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 			else if (cTypePk == PK_PHE2)
 			{
 				heightCharName += SmallImage.smallImg[1241][4];
-				SmallImage.drawSmallImage(g, 1241, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1241, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 			else if (cTypePk == PK_PHE3)
 			{
 				heightCharName += SmallImage.smallImg[1241][4];
-				SmallImage.drawSmallImage(g, 1123, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1123, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 			else if (cTypePk == PK_PHE4)
 			{
 				heightCharName += SmallImage.smallImg[1241][4];
-				SmallImage.drawSmallImage(g, 3410, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 3410, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 			else if (testCharId > 0)
 			{
 				heightCharName += SmallImage.smallImg[1116][4];
-				SmallImage.drawSmallImage(g, 1116, cx, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
+				SmallImage.drawSmallImage(g, 1116, nameX, cy - heightCharName, 0, mGraphics.HCENTER | mGraphics.TOP);
 				heightCharName++;
 			}
 		}
+		_lastOverheadExtraHeight = UnityEngine.Mathf.Max(0, heightCharName - baseOverhead);
 	}
 
 	public void loadFromServer()

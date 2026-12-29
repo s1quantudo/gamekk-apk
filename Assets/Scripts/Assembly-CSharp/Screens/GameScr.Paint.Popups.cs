@@ -708,10 +708,6 @@ public partial class GameScr
 		Part part2 = parts[currentCharViewInfo.leg];
 		Part part3 = parts[currentCharViewInfo.body];
 		Part part4 = parts[currentCharViewInfo.wp];
-		if (currentCharViewInfo.arrItemBody != null && currentCharViewInfo.arrItemBody[11] != null)
-		{
-			part = parts[currentCharViewInfo.arrItemBody[11].template.part];
-		}
 		if (part.pi == null || part.pi.Length < 8)
 		{
 			part = Char.getMyChar().getDefaultHead(Char.getMyChar().cgender);

@@ -550,16 +550,55 @@ public static class CharSpineRenderer
     }
 
     /// <summary>
+    /// Returns live logical rider offset (dx, dy upward) for mounted Spine characters locked to the mount seat bone.
+    /// </summary>
+    public static bool TryGetMountedRiderOffset(Char c, int mountPartId, out int riderDx, out int riderDy)
+    {
+        riderDx = 0;
+        riderDy = 0;
+        if (c == null || !ShouldUseSpineChar(c)) return false;
+        if (mountPartId <= -1 || !CustomVfxRenderer.HasMountPartOverride(mountPartId)) return false;
+
+        MapConfigIndex cfg = EnsureMapConfigLoaded();
+        MountRideConfigDto rideCfg = (cfg != null && cfg.Map != null) ? cfg.Map.mountRide : null;
+        MountSeatOverrideEntry mountOv = null;
+        if (cfg != null && cfg.MountOverrides != null)
+        {
+            cfg.MountOverrides.TryGetValue(mountPartId, out mountOv);
+        }
+
+        string seatBoneName = (mountOv != null && !string.IsNullOrEmpty(mountOv.bone))
+            ? mountOv.bone
+            : (rideCfg != null && !string.IsNullOrEmpty(rideCfg.bone) ? rideCfg.bone : "BODY_ALL");
+        float seatOffX = (mountOv != null) ? mountOv.offsetX : (rideCfg != null ? rideCfg.offsetX : 0f);
+        float seatOffY = (mountOv != null) ? mountOv.offsetY : (rideCfg != null ? rideCfg.offsetY : 8f);
+        int dir = (c.cdir == 1) ? 1 : -1;
+
+        if (CustomVfxRenderer.TryGetMountSeatLogicalPos(mountPartId, c.cx, c.cy, c.cdir, c.charID, seatBoneName, out float seatX, out float seatY))
+        {
+            riderDx = Mathf.RoundToInt((seatX + seatOffX * dir) - c.cx);
+            riderDy = Mathf.Max(0, Mathf.RoundToInt(c.cy - (seatY + seatOffY)));
+            return true;
+        }
+
+        int baseDy = CustomVfxRenderer.GetMountDyHorse(mountPartId);
+        riderDx = c.dxnewhorse;
+        riderDy = Mathf.Max(c.dynewhhorse, Mathf.Max(baseDy, 46));
+        return true;
+    }
+
+    /// <summary>
     /// Returns adjusted overhead Y offset for mounted Spine characters so names/HP/titles sit cleanly above the rider.
     /// </summary>
     public static bool TryGetMountedOverheadDy(Char c, int mountPartId, out int dyHorse)
     {
+        if (TryGetMountedRiderOffset(c, mountPartId, out _, out int liveDy))
+        {
+            dyHorse = Mathf.Max(liveDy, 46);
+            return true;
+        }
         dyHorse = 0;
-        if (c == null || !ShouldUseSpineChar(c)) return false;
-        if (mountPartId <= -1 || !CustomVfxRenderer.HasMountPartOverride(mountPartId)) return false;
-        int baseDy = CustomVfxRenderer.GetMountDyHorse(mountPartId);
-        dyHorse = Mathf.Max(baseDy, 46);
-        return true;
+        return false;
     }
 
     /// <summary>

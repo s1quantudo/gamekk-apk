@@ -105,15 +105,19 @@ public partial class Char
 
 	public int getDyHorse()
 	{
+		if (isSwordFlying || statusMe == 14)
+		{
+			return 0;
+		}
 		if (ID_HORSE > -1)
 		{
-			if (global::CharSpineRenderer.TryGetMountedOverheadDy(this, ID_HORSE, out int spineDyHorse))
+			if (!isMoto && !isWolf && !isNewMount && global::CharSpineRenderer.TryGetMountedRiderOffset(this, ID_HORSE, out _, out int spineDyHorse))
 			{
 				return spineDyHorse;
 			}
 			if (global::CustomVfxRenderer.HasMountPartOverride(ID_HORSE))
 			{
-				return global::CustomVfxRenderer.GetMountDyHorse(ID_HORSE);
+				return (dynewhhorse > 0) ? dynewhhorse : global::CustomVfxRenderer.GetMountDyHorse(ID_HORSE);
 			}
 			DataSkillEff partEff = getPartEff(ID_HORSE, true);
 			if (partEff != null && partEff.isLoadData)
@@ -121,10 +125,72 @@ public partial class Char
 				return partEff.dyHorse + partEff.Dy_Char[getFrameHores()];
 			}
 		}
-		if (isWolf || isMoto || isNewMount)
+		if (isWolf || isNewMount)
+		{
+			return 15;
+		}
+		if (isMoto)
 		{
 			return 12;
 		}
 		return 0;
+	}
+
+	public void getRiderVisualOffset(out int riderDx, out int riderDy)
+	{
+		riderDx = 0;
+		riderDy = 0;
+		if (isSwordFlying || statusMe == 14)
+		{
+			return;
+		}
+		if (ID_HORSE > -1)
+		{
+			if (!isMoto && !isWolf && !isNewMount && global::CharSpineRenderer.TryGetMountedRiderOffset(this, ID_HORSE, out riderDx, out riderDy))
+			{
+				return;
+			}
+			if (global::CustomVfxRenderer.HasMountPartOverride(ID_HORSE))
+			{
+				riderDx = dxnewhorse;
+				riderDy = (dynewhhorse > 0) ? dynewhhorse : global::CustomVfxRenderer.GetMountDyHorse(ID_HORSE);
+				return;
+			}
+			DataSkillEff partEff = getPartEff(ID_HORSE, true);
+			if (partEff != null && partEff.isLoadData)
+			{
+				riderDx = dxnewhorse;
+				riderDy = partEff.dyHorse + partEff.Dy_Char[getFrameHores()];
+				return;
+			}
+		}
+		if (isNewMount)
+		{
+			riderDx = getxs();
+			riderDy = 18 - dyMount + getys();
+			return;
+		}
+		if (isWolf)
+		{
+			riderDx = getxs();
+			riderDy = 15;
+			return;
+		}
+		if (isMoto)
+		{
+			riderDx = getxs();
+			riderDy = 10 + getys();
+		}
+	}
+
+	public void getEffectiveVisualOffset(out int effDx, out int effDy)
+	{
+		if (isSwordFlying)
+		{
+			effDx = 0;
+			effDy = -UnityEngine.Mathf.RoundToInt(FlySwordVisuals.GetCurrentFlyHoverBob(this));
+			return;
+		}
+		getRiderVisualOffset(out effDx, out effDy);
 	}
 }

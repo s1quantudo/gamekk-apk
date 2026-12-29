@@ -44,6 +44,149 @@ public partial class GameScr
 	public static int getJumpBtnX() { return gW - 112; }
 	public static int getJumpBtnY() { return gH - 109 - getHudBottomLift(); }
 
+	public static void ensureFlySwordFlightLockLoaded()
+	{
+		if (!_flySwordFlightLockLoaded)
+		{
+			_flySwordFlightLockLoaded = true;
+			isDisableFlySwordFlight = (RMS.loadRMSInt("disableFlySwordFlight") == 1);
+		}
+	}
+
+	public static void toggleFlySwordFlightLock()
+	{
+		ensureFlySwordFlightLockLoaded();
+		isDisableFlySwordFlight = !isDisableFlySwordFlight;
+		RMS.saveRMSInt("disableFlySwordFlight", isDisableFlySwordFlight ? 1 : 0);
+		Char myChar = Char.getMyChar();
+		if (isDisableFlySwordFlight && myChar != null && myChar.isSwordFlying)
+		{
+			myChar.cancelSwordFlightToFall();
+		}
+		InfoMe.addInfo(isDisableFlySwordFlight
+			? "Đã khóa bay Phi Kiếm (ưu tiên thú cưỡi)"
+			: "Đã bật lại tính năng bay Phi Kiếm", 20, mFont.tahoma_7_yellow);
+	}
+
+	public bool shouldShowFlySwordLockBtn()
+	{
+		if (hideInterface || TileMap.wMiniMap <= 0 || TileMap.hMiniMap <= 0)
+		{
+			return false;
+		}
+		Char myChar = Char.getMyChar();
+		if (myChar == null || myChar.isCaptcha || !myChar.hasEquippedFlySword())
+		{
+			return false;
+		}
+		if (isPaintPopup() || isOpenUI() || (GameCanvas.menu != null && GameCanvas.menu.showMenu)
+			|| GameCanvas.currentDialog != null || ChatPopup.currentMultilineChatPopup != null
+			|| ChatTextField.gI().isShow || FeaturePanel.isShow || global::TouchKeyLayout.IsEditing
+			|| (GameCanvas.isPortraitUI() && isMenuCustomOpen))
+		{
+			return false;
+		}
+		return true;
+	}
+
+	public static void getFlySwordLockBtnRect(out int bx, out int by, out int bw, out int bh)
+	{
+		bool portrait = GameCanvas.isPortraitUI();
+		bw = portrait ? 19 : 21;
+		bh = portrait ? 22 : 24;
+		int safeRight = GameCanvas.getSafeInsetRight();
+		int rightAlignedX = TileMap.posMiniMapX + TileMap.wMiniMap - bw - 2;
+		bx = portrait ? rightAlignedX : System.Math.Min(rightAlignedX, GameCanvas.w - safeRight - bw - 4);
+		by = TileMap.posMiniMapY + TileMap.hMiniMap + 3;
+	}
+
+	public void paintFlySwordLockBtn(mGraphics g)
+	{
+		if (!shouldShowFlySwordLockBtn())
+		{
+			return;
+		}
+		ensureFlySwordFlightLockLoaded();
+		resetTranslate(g);
+
+		int bx, by, bw, bh;
+		getFlySwordLockBtnRect(out bx, out by, out bw, out bh);
+
+		bool locked = isDisableFlySwordFlight;
+		bool pressed = GameCanvas.isPointerHoldIn(bx - 3, by - 3, bw + 6, bh + 6) && GameCanvas.isPointerDown;
+		int inset = pressed ? 1 : 0;
+		int dx = bx + inset;
+		int dy = by + inset;
+		int dw = bw - inset * 2;
+		int dh = bh - inset * 2;
+
+		if (locked)
+		{
+			g.fillRoundRectAlpha(dx - 2, dy - 2, dw + 4, dh + 4, 6, 0x22C55E, 0.34f);
+			g.setColor(0x4ADE80, 0.85f);
+			g.drawRoundRect(dx - 1, dy - 1, dw + 2, dh + 2, 5, 5);
+		}
+
+		Texture2D iconTex = FlySwordVisuals.GetMountLockIconTex();
+		if (iconTex != null)
+		{
+			Color tint = locked ? Color.white : new Color(0.90f, 0.90f, 0.90f, 0.86f);
+			g.drawTextureTinted(iconTex, dx, dy, dw, dh, tint);
+		}
+		else
+		{
+			Paint.PaintObsidianButton(g, dx, dy, dw, dh, locked || pressed, 5);
+			mFont.tahoma_7b_yellow.drawStringVCenter(g, "Thú", dx + dw / 2, dy, dh, mFont.CENTER);
+		}
+
+		if (locked)
+		{
+			int badgeSz = 9;
+			int badgeX = dx + dw - badgeSz + 2;
+			int badgeY = dy + dh - badgeSz + 2;
+			g.fillRoundRectAlpha(badgeX - 1, badgeY - 1, badgeSz + 2, badgeSz + 2, 5, 0x052E16, 0.95f);
+			g.fillRoundRectAlpha(badgeX, badgeY, badgeSz, badgeSz, 4, 0x22C55E, 1.0f);
+
+			Texture2D tickTex = FlySwordVisuals.GetMountTickIconTex();
+			if (tickTex != null)
+			{
+				g.drawTextureTinted(tickTex, badgeX - 2, badgeY - 1, badgeSz + 4, badgeSz + 2, Color.white);
+			}
+			else
+			{
+				g.setColor(0xFFFFFF);
+				g.fillRect(badgeX + 2, badgeY + 4, 2, 2);
+				g.fillRect(badgeX + 3, badgeY + 5, 2, 2);
+				g.fillRect(badgeX + 4, badgeY + 4, 2, 2);
+				g.fillRect(badgeX + 5, badgeY + 3, 2, 2);
+				g.fillRect(badgeX + 6, badgeY + 2, 2, 2);
+			}
+		}
+	}
+
+	private bool handleFlySwordLockBtnTouch(ref bool flag)
+	{
+		if (!shouldShowFlySwordLockBtn())
+		{
+			return false;
+		}
+		int bx, by, bw, bh;
+		getFlySwordLockBtnRect(out bx, out by, out bw, out bh);
+		if (GameCanvas.isPointerHoldIn(bx - 3, by - 3, bw + 6, bh + 6))
+		{
+			flag = true;
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				Sound.play(Sound.MBClick, 0.5f);
+				toggleFlySwordFlightLock();
+				GameCanvas.isPointerClick = false;
+				GameCanvas.isPointerJustRelease = false;
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public bool isPortraitHideMapCmdBar()
 	{
 		return GameCanvas.isPortraitUI() && !isPaintPopup() && !isOpenUI()

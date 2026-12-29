@@ -33,54 +33,88 @@ public class MainObject
 		return 0;
 	}
 
+	private static bool IsGroundBoundEffect(short effectId)
+	{
+		// 123 = Hào quang thức tỉnh 5★ U Minh Chiến Hùng (vòng năng lượng dưới chân gấu, luôn bám mặt đất)
+		return effectId == 123;
+	}
+
 	public void paintTopDataEff(mGraphics g, int x, int y, int dy)
 	{
-		paintTopDataEff(g, x, y, dy, 1, 32, 0);
+		paintTopDataEff(g, x, y, dy, 1, 32, 0, 0);
 	}
 
 	public void paintTopDataEff(mGraphics g, int x, int y, int dy, int dir, int charHeight, int dyHorse)
+	{
+		paintTopDataEff(g, x, y, dy, dir, charHeight, dyHorse, 0);
+	}
+
+	public void paintTopDataEff(mGraphics g, int x, int y, int dy, int dir, int charHeight, int dyHorse, int dxHorse)
 	{
 		for (int i = 0; i < vecEFfect.size(); i++)
 		{
 			DataSkillEff dataSkillEff = (DataSkillEff)vecEFfect.elementAt(i);
 			if (dataSkillEff != null)
 			{
-				if (global::CustomVfxRenderer.TryPaintEffect(g, dataSkillEff, x, y, dy, dir, charHeight, dyHorse, true))
+				if (global::CustomVfxRenderer.TryPaintEffect(g, dataSkillEff, x, y, dy, dir, charHeight, dyHorse, true, dxHorse))
 				{
 					continue;
 				}
+				int x2 = x;
 				int y2 = y;
-				if (dataSkillEff.isHead)
+				if (!IsGroundBoundEffect(dataSkillEff.idEff))
 				{
-					y2 = y + dy + 4;
+					x2 = x + dxHorse;
+					if (dataSkillEff.isHead)
+					{
+						y2 = y + dy + 4;
+					}
+					else
+					{
+						y2 = y - dyHorse;
+					}
 				}
-				dataSkillEff.paintTopEff(g, x, y2);
+				dataSkillEff.paintTopEff(g, x2, y2);
 			}
 		}
 	}
 
 	public void paintBottomDataEff(mGraphics g, int x, int y, int dy)
 	{
-		paintBottomDataEff(g, x, y, dy, 1, 32, 0);
+		paintBottomDataEff(g, x, y, dy, 1, 32, 0, 0);
 	}
 
 	public void paintBottomDataEff(mGraphics g, int x, int y, int dy, int dir, int charHeight, int dyHorse)
+	{
+		paintBottomDataEff(g, x, y, dy, dir, charHeight, dyHorse, 0);
+	}
+
+	public void paintBottomDataEff(mGraphics g, int x, int y, int dy, int dir, int charHeight, int dyHorse, int dxHorse)
 	{
 		for (int i = 0; i < vecEFfect.size(); i++)
 		{
 			DataSkillEff dataSkillEff = (DataSkillEff)vecEFfect.elementAt(i);
 			if (dataSkillEff != null)
 			{
-				if (global::CustomVfxRenderer.TryPaintEffect(g, dataSkillEff, x, y, dy, dir, charHeight, dyHorse, false))
+				if (global::CustomVfxRenderer.TryPaintEffect(g, dataSkillEff, x, y, dy, dir, charHeight, dyHorse, false, dxHorse))
 				{
 					continue;
 				}
+				int x2 = x;
 				int y2 = y;
-				if (dataSkillEff.isHead)
+				if (!IsGroundBoundEffect(dataSkillEff.idEff))
 				{
-					y2 = y + dy + 4;
+					x2 = x + dxHorse;
+					if (dataSkillEff.isHead)
+					{
+						y2 = y + dy + 4;
+					}
+					else
+					{
+						y2 = y - dyHorse;
+					}
 				}
-				dataSkillEff.paintBottomEff(g, x, y2);
+				dataSkillEff.paintBottomEff(g, x2, y2);
 			}
 		}
 	}

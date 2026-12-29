@@ -111,6 +111,8 @@ public partial class GameScr
     public static ref bool isHideMask => ref _S.isHideMask;
     public static ref bool isPaintChatSummary => ref _S.isPaintChatSummary;
     public static ref bool isHideNotifyBar => ref _S.isHideNotifyBar;
+    public static ref bool isDisableFlySwordFlight => ref _S.isDisableFlySwordFlight;
+    public static ref bool _flySwordFlightLockLoaded => ref _S._flySwordFlightLockLoaded;
     public static ref bool isPaintGridMenu => ref _S.isPaintGridMenu;
     public static ref bool isExpandTopGrid => ref _S.isExpandTopGrid;
     public static ref bool isHideFashion => ref _S.isHideFashion;

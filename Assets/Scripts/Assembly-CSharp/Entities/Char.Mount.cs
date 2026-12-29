@@ -13,10 +13,11 @@ public partial class Char
 		}
 		if (mobVithu.getTemplate() != null && mobVithu.getTemplate().typeFly == 1)
 		{
-			if (Mob.getDistance(mobVithu.x, mobVithu.y, cx, cy) > Mob.arrMobTemplate[mobVithu.templateId].rangeMove + 100)
+			int riderDy = getDyHorse();
+			if (Mob.getDistance(mobVithu.x, mobVithu.y, cx, cy - riderDy) > Mob.arrMobTemplate[mobVithu.templateId].rangeMove + 100)
 			{
 				mobVithu.xFirst = cx + (3 - GameCanvas.gameTick % 6) * 6;
-				mobVithu.yFirst = cy - 60;
+				mobVithu.yFirst = cy - riderDy - 60;
 				int num = mobVithu.xFirst - mobVithu.x;
 				int num2 = mobVithu.yFirst - mobVithu.y;
 				if (num > 50 || num < -50)
@@ -76,7 +77,7 @@ public partial class Char
 			if (mobMe.status != 3)
 			{
 				mobMe.xFirst = cx + (3 - GameCanvas.gameTick % 6) * 6;
-				mobMe.yFirst = cy - 60;
+				mobMe.yFirst = cy - getDyHorse() - 60;
 			}
 			mobMe.update();
 			return;
@@ -127,7 +128,7 @@ public partial class Char
 			if (mobMe.status != 3)
 			{
 				mobMe.xFirst = cx + (3 - GameCanvas.gameTick % 6) * 6;
-				mobMe.yFirst = cy - 60;
+				mobMe.yFirst = cy - getDyHorse() - 60;
 				int num = mobMe.xFirst - mobMe.x;
 				int num2 = mobMe.yFirst - mobMe.y;
 				if (num > 50 || num < -50)

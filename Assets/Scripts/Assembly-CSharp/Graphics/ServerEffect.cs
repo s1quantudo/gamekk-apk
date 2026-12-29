@@ -69,8 +69,17 @@ public class ServerEffect : Effect2
 	{
 		if (c != null)
 		{
-			x = c.cx;
-			y = c.cy;
+			if (eff != null && eff.idEf == 60)
+			{
+				x = c.cx;
+				y = c.cy;
+			}
+			else
+			{
+				c.getEffectiveVisualOffset(out int effDx, out int effDy);
+				x = c.cx + effDx;
+				y = c.cy - effDy;
+			}
 		}
 		int num = x + eff.arrEfInfo[i0].dx * dir;
 		int num2 = y + eff.arrEfInfo[i0].dy;

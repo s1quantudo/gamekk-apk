@@ -155,6 +155,8 @@ public partial class GameScr
 		isHidePlayer = false;
 		isPaintChatSummary = true;
 		isHideNotifyBar = (RMS.loadRMSInt("hideNotifyBar") == 1);
+		isDisableFlySwordFlight = (RMS.loadRMSInt("disableFlySwordFlight") == 1);
+		_flySwordFlightLockLoaded = true;
 		isPaintGridMenu = true;
 		isHideWeaponFashion = false;
 		isHideMask = false;
@@ -462,6 +464,8 @@ public partial class GameScr
 			return;
 		}
 		ImportAutoSettingsBytes(data);
+		isDisableFlySwordFlight = (RMS.loadRMSInt("disableFlySwordFlight") == 1);
+		_flySwordFlightLockLoaded = true;
 		if (data.Length > 0 && data[0] < 5)
 		{
 			SaveAutoSettings();

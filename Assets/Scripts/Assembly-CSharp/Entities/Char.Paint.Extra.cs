@@ -103,11 +103,8 @@ public partial class Char
 			{
 				part4 = null;
 			}
-			if (arrItemBody != null && arrItemBody[11] != null && arrItemBody[11].template != null && arrItemBody[11].template.part >= 0 && arrItemBody[11].template.part < GameScr.parts.Length)
-			{
-				part = GameScr.parts[arrItemBody[11].template.part];
-				head = arrItemBody[11].template.part;
-			}
+			// Always respect authoritative Server `head` (TB1 mask, Hidden Disguise, or TB2 set)
+			// instead of overriding `head` locally with arrItemBody[11].
 			if (part.pi == null || part.pi.Length < 8)
 			{
 				part = getDefaultHead(cgender);
@@ -132,6 +129,7 @@ public partial class Char
 					tickCoat = 0;
 				}
 			}
+			getRiderVisualOffset(out int riderDx, out int riderDy);
 			if (statusMe == 14)
 			{
 				if (isHaveNewMount())
@@ -171,11 +169,11 @@ public partial class Char
 				{
 					if (GameCanvas.gameTick % 50 == 48 || GameCanvas.gameTick % 50 == 90)
 					{
-						SmallImage.drawSmallImage(g, 1196, cx, cy - 18, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+						SmallImage.drawSmallImage(g, 1196, cx + riderDx, cy - riderDy - 18, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 					}
 					else
 					{
-						SmallImage.drawSmallImage(g, 1195, cx, cy - 18, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+						SmallImage.drawSmallImage(g, 1195, cx + riderDx, cy - riderDy - 18, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 					}
 				}
 			}
@@ -185,7 +183,7 @@ public partial class Char
 				bool spineCharDrawn = false;
 				if (partEff4 != null)
 				{
-					partEff4.paintBottomEff_new(g, cx, cy - getDyHorse(), FrameSusan, (cdir != 1) ? 2 : 0);
+					partEff4.paintBottomEff_new(g, cx + riderDx, cy - riderDy, FrameSusan, (cdir != 1) ? 2 : 0);
 				}
 				if (partEff != null && !wantSpineChar)
 				{
@@ -193,8 +191,8 @@ public partial class Char
 				}
 				if (partEff2 != null)
 				{
-					partEff2.paintBottomEff_new(g, cx, cy, getFrameBienHinh(), (cdir != 1) ? 2 : 0);
-					partEff2.paintTopEff_new(g, cx, cy, getFrameBienHinh(), (cdir != 1) ? 2 : 0);
+					partEff2.paintBottomEff_new(g, cx + riderDx, cy - riderDy, getFrameBienHinh(), (cdir != 1) ? 2 : 0);
+					partEff2.paintTopEff_new(g, cx + riderDx, cy - riderDy, getFrameBienHinh(), (cdir != 1) ? 2 : 0);
 				}
 				if (partEff8 != null)
 				{
@@ -209,11 +207,11 @@ public partial class Char
 				}
 				if (partEff5 != null)
 				{
-					partEff5.paintBottomEff_new(g, cx, cy - getDyHorse(), FrameRank, (cdir != 1) ? 2 : 0);
+					partEff5.paintBottomEff_new(g, cx + riderDx, cy - riderDy, FrameRank, (cdir != 1) ? 2 : 0);
 				}
 				if (partEff6 != null)
 				{
-					partEff6.paintBottomEff_new(g, cx, cy - getDyHorse(), FrameName, 0);
+					partEff6.paintBottomEff_new(g, cx + riderDx, cy - riderDy, FrameName, 0);
 				}
 				if (!wantSpineChar)
 				{
@@ -1091,20 +1089,24 @@ public partial class Char
 						paintNewMount(g, part4, part, array, partEff3);
 						if (partEff4 != null)
 						{
-							partEff4.paintTopEff_new(g, cx, cy - getDyHorse(), FrameSusan, (cdir != 1) ? 2 : 0);
+							partEff4.paintTopEff_new(g, cx + riderDx, cy - riderDy, FrameSusan, (cdir != 1) ? 2 : 0);
 						}
 						paintPP_Top(g);
 						if (partEff6 != null)
 						{
-							partEff6.paintTopEff_new(g, cx, cy - getDyHorse(), FrameName, 0);
+							partEff6.paintTopEff_new(g, cx + riderDx, cy - riderDy, FrameName, 0);
 						}
 						if (partEff5 != null)
 						{
-							partEff5.paintTopEff_new(g, cx, cy - getDyHorse(), FrameRank, (cdir != 1) ? 2 : 0);
+							partEff5.paintTopEff_new(g, cx + riderDx, cy - riderDy, FrameRank, (cdir != 1) ? 2 : 0);
 						}
 						if (partEff != null)
 						{
 							paintWeaponTop(g, cx, cy, 2, partEff);
+						}
+						if (isLockAttack)
+						{
+							SmallImage.drawSmallImage(g, 290, cx + riderDx, cy - riderDy, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
 						}
 						return;
 					}
@@ -1182,7 +1184,7 @@ public partial class Char
 						}
 						if (statusMe != 2)
 						{
-							paintClanEffect(g, cx + 7 * cdir, cy - 2 - getDyHorse());
+							paintClanEffect(g, cx + riderDx + 7 * cdir, cy - 2 - riderDy);
 						}
 						if (statusMe != 1 && statusMe != 6)
 						{
@@ -1225,13 +1227,13 @@ public partial class Char
 					}
 					if (statusMe == 2)
 					{
-						paintClanEffectRun(g, cx - 14 * cdir, cy - 2 - getDyHorse());
-						paintClanEffect2(g, cx + 7 * cdir, cy - 2 - getDyHorse());
+						paintClanEffectRun(g, cx + riderDx - 14 * cdir, cy - 2 - riderDy);
+						paintClanEffect2(g, cx + riderDx + 7 * cdir, cy - 2 - riderDy);
 					}
 					else
 					{
-						paintClanEffect(g, cx - 7 * cdir, cy - 2 - getDyHorse());
-						paintClanEffect2(g, cx + 11 * cdir, cy - 2 - getDyHorse());
+						paintClanEffect(g, cx + riderDx - 7 * cdir, cy - 2 - riderDy);
+						paintClanEffect2(g, cx + riderDx + 11 * cdir, cy - 2 - riderDy);
 					}
 				}
 				if (partEff8 != null)
@@ -1247,7 +1249,7 @@ public partial class Char
 				}
 				if (partEff4 != null)
 				{
-					partEff4.paintTopEff_new(g, cx, cy - getDyHorse(), FrameSusan, (cdir != 1) ? 2 : 0);
+					partEff4.paintTopEff_new(g, cx + riderDx, cy - riderDy, FrameSusan, (cdir != 1) ? 2 : 0);
 				}
 				if (!spineCharDrawn)
 				{
@@ -1255,11 +1257,11 @@ public partial class Char
 				}
 				if (partEff6 != null)
 				{
-					partEff6.paintTopEff_new(g, cx, cy - getDyHorse(), FrameName, 0);
+					partEff6.paintTopEff_new(g, cx + riderDx, cy - riderDy, FrameName, 0);
 				}
 				if (partEff5 != null)
 				{
-					partEff5.paintTopEff_new(g, cx, cy - getDyHorse(), FrameRank, (cdir != 1) ? 2 : 0);
+					partEff5.paintTopEff_new(g, cx + riderDx, cy - riderDy, FrameRank, (cdir != 1) ? 2 : 0);
 				}
 				if (partEff != null && !spineCharDrawn)
 				{
@@ -1268,7 +1270,7 @@ public partial class Char
 			}
 			if (isLockAttack)
 			{
-				SmallImage.drawSmallImage(g, 290, cx, cy, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
+				SmallImage.drawSmallImage(g, 290, cx + riderDx, cy - riderDy, 0, mGraphics.BOTTOM | mGraphics.HCENTER);
 			}
 		}
 		catch (Exception)
@@ -1460,14 +1462,16 @@ public partial class Char
 				eff2 = GameScr.efs[array[indexSkill].effS2Id - 1];
 				i2 = (dx2 = (dy2 = 0));
 			}
+			getRiderVisualOffset(out int skillDx, out int skillDy);
+			getEffectiveVisualOffset(out int arrowDx, out int arrowDy);
 			SkillInfoPaint[] array2 = array;
 			if (array2 != null && array2[indexSkill] != null && array2[indexSkill].arrowId != 0)
 			{
 				arr = new Arrow(this, GameScr.arrs[array2[indexSkill].arrowId - 1]);
 				akVisualAttackArrow = akAttackVisualOnly ? arr : null;
 				arr.life = 10;
-				arr.ax = cx + array2[indexSkill].adx;
-				arr.ay = cy + array2[indexSkill].ady;
+				arr.ax = cx + arrowDx + array2[indexSkill].adx;
+				arr.ay = cy - arrowDy + array2[indexSkill].ady;
 			}
 			paintCharWithoutSkill(g);
 			if (cdir == 1)
@@ -1482,7 +1486,7 @@ public partial class Char
 					{
 						dy0 = array[indexSkill].e0dy;
 					}
-					SmallImage.drawSmallImage(g, eff0.arrEfInfo[i0].idImg, cx + dx0 + eff0.arrEfInfo[i0].dx, cy + dy0 + eff0.arrEfInfo[i0].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+					SmallImage.drawSmallImage(g, eff0.arrEfInfo[i0].idImg, cx + skillDx + dx0 + eff0.arrEfInfo[i0].dx, cy - skillDy + dy0 + eff0.arrEfInfo[i0].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 					i0++;
 					if (i0 >= eff0.arrEfInfo.Length)
 					{
@@ -1500,7 +1504,7 @@ public partial class Char
 					{
 						dy1 = array[indexSkill].e1dy;
 					}
-					SmallImage.drawSmallImage(g, eff1.arrEfInfo[i1].idImg, cx + dx1 + eff1.arrEfInfo[i1].dx, cy + dy1 + eff1.arrEfInfo[i1].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+					SmallImage.drawSmallImage(g, eff1.arrEfInfo[i1].idImg, cx + skillDx + dx1 + eff1.arrEfInfo[i1].dx, cy - skillDy + dy1 + eff1.arrEfInfo[i1].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 					i1++;
 					if (i1 >= eff1.arrEfInfo.Length)
 					{
@@ -1518,7 +1522,7 @@ public partial class Char
 					{
 						dy2 = array[indexSkill].e2dy;
 					}
-					SmallImage.drawSmallImage(g, eff2.arrEfInfo[i2].idImg, cx + dx2 + eff2.arrEfInfo[i2].dx, cy + dy2 + eff2.arrEfInfo[i2].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+					SmallImage.drawSmallImage(g, eff2.arrEfInfo[i2].idImg, cx + skillDx + dx2 + eff2.arrEfInfo[i2].dx, cy - skillDy + dy2 + eff2.arrEfInfo[i2].dy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 					i2++;
 					if (eff2.arrEfInfo != null && i2 >= eff2.arrEfInfo.Length)
 					{
@@ -1539,7 +1543,7 @@ public partial class Char
 					{
 						dy0 = array[indexSkill].e0dy;
 					}
-					SmallImage.drawSmallImage(g, eff0.arrEfInfo[i0].idImg, cx - dx0 - eff0.arrEfInfo[i0].dx, cy + dy0 + eff0.arrEfInfo[i0].dy, 2, mGraphics.VCENTER | mGraphics.HCENTER);
+					SmallImage.drawSmallImage(g, eff0.arrEfInfo[i0].idImg, cx + skillDx - dx0 - eff0.arrEfInfo[i0].dx, cy - skillDy + dy0 + eff0.arrEfInfo[i0].dy, 2, mGraphics.VCENTER | mGraphics.HCENTER);
 					i0++;
 					if (i0 >= eff0.arrEfInfo.Length)
 					{
@@ -1559,7 +1563,7 @@ public partial class Char
 					{
 						dy1 = array[indexSkill].e1dy;
 					}
-					SmallImage.drawSmallImage(g, eff1.arrEfInfo[i1].idImg, cx - dx1 - eff1.arrEfInfo[i1].dx, cy + dy1 + eff1.arrEfInfo[i1].dy, 2, mGraphics.VCENTER | mGraphics.HCENTER);
+					SmallImage.drawSmallImage(g, eff1.arrEfInfo[i1].idImg, cx + skillDx - dx1 - eff1.arrEfInfo[i1].dx, cy - skillDy + dy1 + eff1.arrEfInfo[i1].dy, 2, mGraphics.VCENTER | mGraphics.HCENTER);
 					i1++;
 					if (i1 >= eff1.arrEfInfo.Length)
 					{
@@ -1579,7 +1583,7 @@ public partial class Char
 					{
 						dy2 = array[indexSkill].e2dy;
 					}
-					SmallImage.drawSmallImage(g, eff2.arrEfInfo[i2].idImg, cx - dx2 - eff2.arrEfInfo[i2].dx, cy + dy2 + eff2.arrEfInfo[i2].dy, 2, mGraphics.VCENTER | mGraphics.HCENTER);
+					SmallImage.drawSmallImage(g, eff2.arrEfInfo[i2].idImg, cx + skillDx - dx2 - eff2.arrEfInfo[i2].dx, cy - skillDy + dy2 + eff2.arrEfInfo[i2].dy, 2, mGraphics.VCENTER | mGraphics.HCENTER);
 					i2++;
 					if (eff2.arrEfInfo != null && i2 >= eff2.arrEfInfo.Length)
 					{

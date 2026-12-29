@@ -28,17 +28,13 @@ public static class FlySwordVisuals
         public float BackWidth = 52f;
         public float OffsetX = -0.055f;
         public float OffsetY = 2.5f;
-        public float BackOffsetX = -7.0f;
+        public float BackOffsetX = -25.0f;
         public float BackOffsetY = -20.0f;
-        public float BackAngle = -38.0f;
-        public float BobAmp = 2.2f;
-        public float OrbitSpeed = 2.15f;
-        public float OrbitMinRadiusX = 36.0f;
-        public float OrbitPaddingX = 6.0f;
-        public float OrbitRadiusY = 4.0f;
-        public float OrbitMinScale = 0.76f;
-        public float OrbitMaxScale = 1.08f;
-        public float OrbitBackAlpha = 0.76f;
+        public float BackAngle = 0.0f;
+        public float BobAmp = 2.4f;
+        public float IdleHoldDuration = 5.0f;
+        public float IdleVanishDuration = 0.35f;
+        public float IdleAppearDuration = 0.35f;
     }
 
     private sealed class TierFrames
@@ -52,6 +48,13 @@ public static class FlySwordVisuals
     private static readonly TierConfig[] _configs = new TierConfig[FORM_COUNT];
     private static readonly TierFrames[] _frames = new TierFrames[FORM_COUNT];
     private static readonly bool[] _tierLoaded = new bool[FORM_COUNT];
+
+    private static Texture2D _vfxGlowTex;
+    private static Texture2D _vfxBeamTex;
+    private static Texture2D _vfxRingTex;
+    private static Texture2D _uiMountLockTex;
+    private static Texture2D _uiMountTickTex;
+    private static float _uiMountTexNextTryTime;
 
     public static bool IsFlySwordItemId(int id)
     {
@@ -71,6 +74,40 @@ public static class FlySwordVisuals
             _configs[i] = null;
             _frames[i] = null;
             _tierLoaded[i] = false;
+        }
+        if (_vfxGlowTex != null) { UnityEngine.Object.Destroy(_vfxGlowTex); _vfxGlowTex = null; }
+        if (_vfxBeamTex != null) { UnityEngine.Object.Destroy(_vfxBeamTex); _vfxBeamTex = null; }
+        if (_vfxRingTex != null) { UnityEngine.Object.Destroy(_vfxRingTex); _vfxRingTex = null; }
+        _uiMountLockTex = null;
+        _uiMountTickTex = null;
+        _uiMountTexNextTryTime = 0f;
+    }
+
+    public static Texture2D GetMountLockIconTex()
+    {
+        EnsureMountLockUiTextures();
+        return _uiMountLockTex;
+    }
+
+    public static Texture2D GetMountTickIconTex()
+    {
+        EnsureMountLockUiTextures();
+        return _uiMountTickTex;
+    }
+
+    private static void EnsureMountLockUiTextures()
+    {
+        if (_uiMountLockTex != null && _uiMountTickTex != null) return;
+        float now = Time.realtimeSinceStartup;
+        if (now < _uiMountTexNextTryTime) return;
+        _uiMountTexNextTryTime = now + 1.0f;
+        if (_uiMountLockTex == null)
+        {
+            _uiMountLockTex = GkkAssetPackManager.LoadCustomTexture("fly_sword/ui_mount_lock", false);
+        }
+        if (_uiMountTickTex == null)
+        {
+            _uiMountTickTex = GkkAssetPackManager.LoadCustomTexture("fly_sword/ui_mount_tick", false);
         }
     }
 
@@ -114,13 +151,9 @@ public static class FlySwordVisuals
                 BackOffsetY = defaults.BackOffsetY,
                 BackAngle = defaults.BackAngle,
                 BobAmp = defaults.BobAmp,
-                OrbitSpeed = defaults.OrbitSpeed,
-                OrbitMinRadiusX = defaults.OrbitMinRadiusX,
-                OrbitPaddingX = defaults.OrbitPaddingX,
-                OrbitRadiusY = defaults.OrbitRadiusY,
-                OrbitMinScale = defaults.OrbitMinScale,
-                OrbitMaxScale = defaults.OrbitMaxScale,
-                OrbitBackAlpha = defaults.OrbitBackAlpha
+                IdleHoldDuration = defaults.IdleHoldDuration,
+                IdleVanishDuration = defaults.IdleVanishDuration,
+                IdleAppearDuration = defaults.IdleAppearDuration
             };
             if (!string.IsNullOrEmpty(json))
             {
@@ -147,13 +180,9 @@ public static class FlySwordVisuals
         if (TryFloat(block, "backOffsetY", out v)) cfg.BackOffsetY = v;
         if (TryFloat(block, "backAngle", out v)) cfg.BackAngle = v;
         if (TryFloat(block, "bobAmp", out v)) cfg.BobAmp = Mathf.Max(0f, v);
-        if (TryFloat(block, "orbitSpeed", out v)) cfg.OrbitSpeed = Mathf.Max(0.2f, v);
-        if (TryFloat(block, "orbitMinRadiusX", out v)) cfg.OrbitMinRadiusX = Mathf.Max(16f, v);
-        if (TryFloat(block, "orbitPaddingX", out v)) cfg.OrbitPaddingX = Mathf.Max(0f, v);
-        if (TryFloat(block, "orbitRadiusY", out v)) cfg.OrbitRadiusY = Mathf.Max(2f, v);
-        if (TryFloat(block, "orbitMinScale", out v)) cfg.OrbitMinScale = Mathf.Clamp(v, 0.35f, 1.2f);
-        if (TryFloat(block, "orbitMaxScale", out v)) cfg.OrbitMaxScale = Mathf.Clamp(v, 0.5f, 1.5f);
-        if (TryFloat(block, "orbitBackAlpha", out v)) cfg.OrbitBackAlpha = Mathf.Clamp(v, 0.25f, 1.0f);
+        if (TryFloat(block, "idleHold", out v)) cfg.IdleHoldDuration = Mathf.Clamp(v, 1.0f, 30.0f);
+        if (TryFloat(block, "idleVanish", out v)) cfg.IdleVanishDuration = Mathf.Clamp(v, 0.1f, 1.5f);
+        if (TryFloat(block, "idleAppear", out v)) cfg.IdleAppearDuration = Mathf.Clamp(v, 0.1f, 1.5f);
     }
 
     private static bool TryFloat(string block, string field, out float value)
@@ -367,195 +396,208 @@ public static class FlySwordVisuals
         g.drawTextureRotated(tex, x, y + bob, w, h, 0f, false, Color.white);
     }
 
-    private static bool IsTitleEffectId(short id)
+    private static void EnsurePhaseVfxTextures()
     {
-        return (id >= 18 && id <= 20)
-            || (id >= 183 && id <= 187)
-            || (id >= 190 && id <= 197)
-            || (id >= 201 && id <= 204)
-            || (id >= 206 && id <= 218)
-            || (id >= 231 && id <= 235)
-            || id == 243
-            || id == 254;
+        if (_vfxGlowTex != null && _vfxBeamTex != null && _vfxRingTex != null)
+        {
+            return;
+        }
+        const int sz = 64;
+        float half = (sz - 1) * 0.5f;
+
+        if (_vfxGlowTex == null)
+        {
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] cols = new Color[sz * sz];
+            for (int y = 0; y < sz; y++)
+            {
+                float dy = (y - half) / half;
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - r);
+                    a = a * a * (0.45f + 0.55f * a);
+                    cols[y * sz + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(cols);
+            tex.Apply(false, true);
+            _vfxGlowTex = tex;
+        }
+
+        if (_vfxBeamTex == null)
+        {
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] cols = new Color[sz * sz];
+            for (int y = 0; y < sz; y++)
+            {
+                float ny = Mathf.Abs((y - half) / half);
+                float vy = Mathf.Pow(Mathf.Clamp01(1f - ny), 1.45f);
+                for (int x = 0; x < sz; x++)
+                {
+                    float nx = Mathf.Abs((x - half) / half);
+                    float blade = Mathf.Pow(Mathf.Clamp01(1f - nx * 4.2f), 2.0f) * vy;
+                    float starH = Mathf.Pow(Mathf.Clamp01(1f - ny * 4.8f), 2.2f) * Mathf.Pow(Mathf.Clamp01(1f - nx), 1.6f) * 0.72f;
+                    float core = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(nx * nx + ny * ny) * 1.8f), 2.0f) * 0.85f;
+                    float a = Mathf.Clamp01(blade + starH + core);
+                    cols[y * sz + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(cols);
+            tex.Apply(false, true);
+            _vfxBeamTex = tex;
+        }
+
+        if (_vfxRingTex == null)
+        {
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] cols = new Color[sz * sz];
+            for (int y = 0; y < sz; y++)
+            {
+                float dy = (y - half) / half;
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float dist = Mathf.Abs(r - 0.72f);
+                    float ring = Mathf.Pow(Mathf.Clamp01(1f - dist / 0.22f), 1.8f);
+                    float inner = Mathf.Pow(Mathf.Clamp01(1f - r / 0.72f), 2.4f) * 0.16f;
+                    float a = Mathf.Clamp01(ring + inner);
+                    cols[y * sz + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(cols);
+            tex.Apply(false, true);
+            _vfxRingTex = tex;
+        }
     }
 
-    private static bool TryGetTitleOrbitAnchor(Char c, out float centerX, out float centerY, out float titleHalfW, out float titleHalfH, out bool hasTitle)
+    private static Color GetTierVfxColor(int tier)
     {
-        centerX = 0f;
-        centerY = 0f;
-        titleHalfW = 0f;
-        titleHalfH = 0f;
-        hasTitle = false;
-        if (c == null || c.statusMe == 14 || c.isInvisible)
+        if (tier <= 3) return new Color(0.62f, 0.90f, 1.00f, 1f);
+        if (tier <= 7) return new Color(0.38f, 1.00f, 0.84f, 1f);
+        if (tier <= 11) return new Color(1.00f, 0.84f, 0.34f, 1f);
+        if (tier <= 14) return new Color(1.00f, 0.42f, 0.68f, 1f);
+        return new Color(0.95f, 0.68f, 1.00f, 1f);
+    }
+
+    private static void PaintIdleTransitionVfx(mGraphics g, float x, float y, float swordH, int tier, bool isVanish, float p, int seed)
+    {
+        EnsurePhaseVfxTextures();
+        Color baseCol = GetTierVfxColor(tier);
+        Color coreCol = Color.Lerp(baseCol, Color.white, 0.58f);
+
+        if (isVanish)
         {
-            return false;
-        }
-        // 1. Primary: Danh hiệu trang bị ở fashion[15] (đẩy qua addEffect vào c.vecEFfect, vd: 243 Hồi Sinh Ninja, 196/197 Công Thần, 231-235, 190-195, 201-218, 18-20, 183-187, 254)
-        if (c.vecEFfect != null)
-        {
-            int count = c.vecEFfect.size();
-            for (int i = count - 1; i >= 0; i--)
+            // 1. Contracting spatial spirit ring
+            float ringAlpha = Mathf.Sin(Mathf.Clamp01(p * 1.15f) * Mathf.PI) * 0.76f;
+            if (ringAlpha > 0.01f)
             {
-                DataSkillEff eff = c.vecEFfect.elementAt(i) as DataSkillEff;
-                if (eff == null || eff.wantDetroy || !IsTitleEffectId(eff.idEff))
+                float ringSize = Mathf.Lerp(34f, 8f, p);
+                g.drawTextureRegionUVRotated(_vfxRingTex, x, y, ringSize, ringSize * 0.72f, 0f, 0f, 0f, 1f, 1f, false,
+                    new Color(baseCol.r, baseCol.g, baseCol.b, ringAlpha), true);
+            }
+
+            // 2. Soft central glow pulse
+            float glowAlpha = Mathf.Sin(p * Mathf.PI) * 0.72f;
+            if (glowAlpha > 0.01f)
+            {
+                float glowSz = Mathf.Lerp(16f, 30f, Mathf.Sin(p * Mathf.PI));
+                g.drawTextureRegionUVRotated(_vfxGlowTex, x, y, glowSz, glowSz * 1.25f, 0f, 0f, 0f, 1f, 1f, false,
+                    new Color(baseCol.r, baseCol.g, baseCol.b, glowAlpha), true);
+            }
+
+            // 3. Sharp vertical sword-light flash
+            float beamT = Mathf.Sin(p * Mathf.PI);
+            float beamAlpha = Mathf.Pow(beamT, 0.75f) * 0.92f;
+            if (beamAlpha > 0.01f)
+            {
+                float bw = Mathf.Lerp(6f, 22f, beamT);
+                float bh = Mathf.Max(34f, swordH * Mathf.Lerp(0.85f, 1.45f, beamT));
+                g.drawTextureRegionUVRotated(_vfxBeamTex, x, y, bw, bh, 0f, 0f, 0f, 1f, 1f, false,
+                    new Color(coreCol.r, coreCol.g, coreCol.b, beamAlpha), true);
+            }
+
+            // 4. Spirit motes dispersing outward & upward
+            float moteAlpha = (1f - p) * Mathf.Clamp01(p * 3.5f) * 0.85f;
+            if (moteAlpha > 0.01f)
+            {
+                for (int i = 0; i < 6; i++)
                 {
-                    continue;
+                    float ang = (i * 1.0472f) + (seed & 7) * 0.37f;
+                    float dist = Mathf.Lerp(3f, 16f, p);
+                    float mx = x + Mathf.Cos(ang) * dist;
+                    float my = y + Mathf.Sin(ang) * (dist * 0.65f) - p * 8f;
+                    float msz = Mathf.Lerp(6.5f, 2.2f, p);
+                    Color mc = ((i & 1) == 0) ? coreCol : baseCol;
+                    g.drawTextureRegionUVRotated(_vfxGlowTex, mx, my, msz, msz, 0f, 0f, 0f, 1f, 1f, false,
+                        new Color(mc.r, mc.g, mc.b, moteAlpha), true);
                 }
-                hasTitle = true;
-                int anchorY = eff.isHead ? (c.cy - c.heightCharName + 4) : c.cy;
-                float minX, maxX, minY, maxY;
-                if (eff.TryGetVisualBounds(out minX, out maxX, out minY, out maxY))
-                {
-                    centerX = c.cx + (minX + maxX) * 0.5f;
-                    centerY = anchorY + (minY + maxY) * 0.5f;
-                    titleHalfW = Mathf.Max(22f, (maxX - minX) * 0.5f);
-                    titleHalfH = Mathf.Max(8f, (maxY - minY) * 0.5f);
-                    return true;
-                }
-                // Fallback while DataSkillEff finishes async load on first frames
-                centerX = c.cx;
-                centerY = c.cy - 92f;
-                titleHalfW = 46f;
-                titleHalfH = 15f;
-                return true;
             }
         }
-        // 2. Legacy fallback: Danh hiệu dạng PartEff ở ID_NAME
-        if (c.ID_NAME > -1)
+        else
         {
-            DataSkillEff titleEff = Char.getPartEff(c.ID_NAME, false);
-            if (titleEff != null)
+            // Appear phase: expanding spirit ring + igniting sword flash + converging motes
+            float ringT = Mathf.Clamp01(p / 0.85f);
+            float ringAlpha = Mathf.Sin(ringT * Mathf.PI) * 0.82f;
+            if (ringAlpha > 0.01f)
             {
-                hasTitle = true;
-                int anchorY = c.cy - c.getDyHorse();
-                float minX, maxX, minY, maxY;
-                if (titleEff.TryGetVisualBounds(out minX, out maxX, out minY, out maxY))
+                float ringSize = Mathf.Lerp(7f, 38f, 1f - (1f - ringT) * (1f - ringT));
+                g.drawTextureRegionUVRotated(_vfxRingTex, x, y, ringSize, ringSize * 0.72f, 0f, 0f, 0f, 1f, 1f, false,
+                    new Color(baseCol.r, baseCol.g, baseCol.b, ringAlpha), true);
+            }
+
+            float glowT = Mathf.Sin(p * Mathf.PI);
+            float glowAlpha = glowT * 0.75f;
+            if (glowAlpha > 0.01f)
+            {
+                float glowSz = Mathf.Lerp(14f, 32f, glowT);
+                g.drawTextureRegionUVRotated(_vfxGlowTex, x, y, glowSz, glowSz * 1.25f, 0f, 0f, 0f, 1f, 1f, false,
+                    new Color(baseCol.r, baseCol.g, baseCol.b, glowAlpha), true);
+            }
+
+            float beamPhase = Mathf.Clamp01(p / 0.78f);
+            float beamT = Mathf.Sin(beamPhase * Mathf.PI);
+            float beamAlpha = Mathf.Pow(beamT, 0.7f) * 0.95f;
+            if (beamAlpha > 0.01f)
+            {
+                float bw = Mathf.Lerp(5f, 24f, beamT);
+                float bh = Mathf.Max(34f, swordH * Mathf.Lerp(1.45f, 0.9f, beamPhase));
+                g.drawTextureRegionUVRotated(_vfxBeamTex, x, y, bw, bh, 0f, 0f, 0f, 1f, 1f, false,
+                    new Color(coreCol.r, coreCol.g, coreCol.b, beamAlpha), true);
+            }
+
+            float conv = Mathf.Clamp01(p / 0.75f);
+            float moteAlpha = Mathf.Sin(conv * Mathf.PI) * 0.85f;
+            if (moteAlpha > 0.01f)
+            {
+                for (int i = 0; i < 6; i++)
                 {
-                    centerX = c.cx + (minX + maxX) * 0.5f;
-                    centerY = anchorY + (minY + maxY) * 0.5f;
-                    titleHalfW = Mathf.Max(20f, (maxX - minX) * 0.5f);
-                    titleHalfH = Mathf.Max(8f, (maxY - minY) * 0.5f);
-                    return true;
+                    float ang = (i * 1.0472f) + 0.52f + (seed & 7) * 0.37f;
+                    float dist = Mathf.Lerp(18f, 2f, conv * conv);
+                    float mx = x + Mathf.Cos(ang) * dist;
+                    float my = y + Mathf.Sin(ang) * (dist * 0.7f);
+                    float msz = Mathf.Lerp(2.8f, 6.2f, 1f - conv);
+                    Color mc = ((i & 1) == 0) ? coreCol : baseCol;
+                    g.drawTextureRegionUVRotated(_vfxGlowTex, mx, my, msz, msz, 0f, 0f, 0f, 1f, 1f, false,
+                        new Color(mc.r, mc.g, mc.b, moteAlpha), true);
                 }
-                centerX = c.cx;
-                centerY = anchorY - 58f;
-                titleHalfW = 36f;
-                titleHalfH = 12f;
-                return true;
             }
         }
-        // 3. No Danh hiệu: still perform a clean compact 3D upright orbit around upper character/head halo
-        hasTitle = false;
-        centerX = c.cx;
-        centerY = c.cy - c.getDyHorse() - 40f;
-        titleHalfW = 14f;
-        titleHalfH = 8f;
-        return true;
-    }
-
-    private static void PaintTitleOrbitPass(mGraphics g, Char c, TierConfig cfg, TierFrames tf, bool isFrontPass,
-                                            float centerX, float centerY, float titleHalfW, float titleHalfH, bool hasTitle)
-    {
-        float t = Time.realtimeSinceStartup;
-        float phase = (c.charID & 7) * 0.85f;
-        float theta = t * cfg.OrbitSpeed + phase;
-        float z = Mathf.Sin(theta); // < 0: behind (back pass), >= 0: in front (front pass)
-        if (isFrontPass ? (z < 0f) : (z >= 0f))
-        {
-            return;
-        }
-
-        Texture2D tex = (tf.Back != null && tf.Back.Length > 0)
-            ? PickFrame(tf.Back, cfg.BackFps, t, c.charID)
-            : PickFrame(tf.Fly, cfg.BackFps, t, c.charID);
-        if (tex == null || tex.width <= 0) return;
-
-        // Keep strictly upright pointing straight up to the sky regardless of facing direction
-        float uprightAngle = (Mathf.Abs(Mathf.Abs(cfg.BackAngle) - 90f) < 15f) ? -90f : 0f;
-        float baseW = cfg.BackWidth;
-        float baseH = baseW * ((float)tex.height / (float)tex.width);
-        float uprightHalfW = (Mathf.Abs(uprightAngle) > 45f) ? (baseH * 0.5f) : (baseW * 0.5f);
-
-        float depthT = (z + 1f) * 0.5f;
-        float scale = Mathf.Lerp(cfg.OrbitMinScale, cfg.OrbitMaxScale, depthT);
-        float alpha = Mathf.Lerp(cfg.OrbitBackAlpha, 1.0f, depthT);
-        float shade = Mathf.Lerp(0.84f, 1.0f, depthT);
-
-        // With title: orbit diameter strictly encloses full title width + sword half-width + padding (never cuts through title)
-        // Without title: compact 3D orbit ring around the character
-        float radiusX = hasTitle
-            ? Mathf.Max(cfg.OrbitMinRadiusX, titleHalfW + uprightHalfW * cfg.OrbitMaxScale + cfg.OrbitPaddingX)
-            : Mathf.Max(26f, titleHalfW + uprightHalfW * cfg.OrbitMaxScale + 4f);
-        float radiusY = hasTitle
-            ? Mathf.Clamp(titleHalfH * 0.55f + cfg.OrbitRadiusY, 6f, 18f)
-            : 8f;
-        float bob = Mathf.Sin(t * 3.0f + phase) * cfg.BobAmp;
-
-        float sx = centerX + Mathf.Cos(theta) * radiusX;
-        float sy = centerY + z * radiusY + bob;
-
-        g.drawTextureRotated(tex, sx, sy, baseW * scale, baseH * scale, uprightAngle, false, new Color(shade, shade, shade, alpha));
-    }
-
-    /// <summary>
-    /// Back pass (behind danh hiệu & character) of 3D upright orbit.
-    /// Called in Char.paint BEFORE paintBottomDataEff so z &lt; 0 passes strictly behind all danh hiệu and character.
-    /// </summary>
-    public static void PaintTitleOrbitBack(mGraphics g, Char c)
-    {
-        if (c == null || c.isSwordFlying) return;
-        int tier = c.getEffectiveFlySwordDisplayTier();
-        if (tier < 0) return;
-
-        float centerX, centerY, titleHalfW, titleHalfH;
-        bool hasTitle;
-        if (!TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH, out hasTitle))
-        {
-            return;
-        }
-        EnsureConfigLoaded();
-        TierFrames tf = GetTierFrames(tier);
-        if (tf == null) return;
-        TierConfig cfg = _configs[tier];
-        PaintTitleOrbitPass(g, c, cfg, tf, false, centerX, centerY, titleHalfW, titleHalfH, hasTitle);
-    }
-
-    /// <summary>
-    /// Front pass (in front of danh hiệu & character) of 3D upright orbit.
-    /// Called in Char.paint AFTER paintTopDataEff so z &gt;= 0 passes strictly in front of all danh hiệu and character.
-    /// </summary>
-    public static void PaintTitleOrbitFront(mGraphics g, Char c)
-    {
-        if (c == null || c.isSwordFlying) return;
-        int tier = c.getEffectiveFlySwordDisplayTier();
-        if (tier < 0) return;
-
-        float centerX, centerY, titleHalfW, titleHalfH;
-        bool hasTitle;
-        if (!TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH, out hasTitle))
-        {
-            return;
-        }
-        EnsureConfigLoaded();
-        TierFrames tf = GetTierFrames(tier);
-        if (tf == null) return;
-        TierConfig cfg = _configs[tier];
-        PaintTitleOrbitPass(g, c, cfg, tf, true, centerX, centerY, titleHalfW, titleHalfH, hasTitle);
     }
 
     public static void PaintOnBack(mGraphics g, Char c)
     {
-        if (c == null || c.isSwordFlying) return;
+        if (c == null || c.isSwordFlying || c.statusMe == 14 || c.isInvisible) return;
         int tier = c.getEffectiveFlySwordDisplayTier();
         if (tier < 0) return;
-
-        float centerX, centerY, titleHalfW, titleHalfH;
-        bool hasTitle;
-        if (TryGetTitleOrbitAnchor(c, out centerX, out centerY, out titleHalfW, out titleHalfH, out hasTitle))
-        {
-            // Handled cleanly by PaintTitleOrbitBack (before paintBottomDataEff) and PaintTitleOrbitFront (after paintTopDataEff)
-            return;
-        }
 
         EnsureConfigLoaded();
         TierFrames tf = GetTierFrames(tier);
@@ -568,15 +610,89 @@ public static class FlySwordVisuals
             : PickFrame(tf.Fly, cfg.BackFps, t, c.charID);
         if (tex == null || tex.width <= 0) return;
 
-        float bob = Mathf.Sin(t * 3.2f + (c.charID & 7)) * cfg.BobAmp;
-        float w = cfg.BackWidth;
-        float h = w * ((float)tex.height / (float)tex.width);
-        float bx = c.cx + c.cdir * cfg.BackOffsetX;
-        float by = c.cy + cfg.BackOffsetY + bob;
-        float angle = (c.cdir == 1) ? cfg.BackAngle : -cfg.BackAngle;
-        bool flipX = (c.cdir != 1);
+        // 3-phase cycle per side: Appear -> Hold (5s) -> Vanish -> switch to opposite screen side
+        float appearDur = Mathf.Max(0.1f, cfg.IdleAppearDuration);
+        float holdDur = Mathf.Max(1.0f, cfg.IdleHoldDuration);
+        float vanishDur = Mathf.Max(0.1f, cfg.IdleVanishDuration);
+        float halfCycle = appearDur + holdDur + vanishDur;
+        float fullCycle = halfCycle * 2f;
+        float phaseOffset = (c.charID & 7) * 0.73f;
+        float cyc = Mathf.Repeat(t + phaseOffset, fullCycle);
 
-        g.drawTextureRotated(tex, bx, by, w, h, angle, flipX, new Color(1f, 1f, 1f, 0.96f));
+        // Fixed screen Left (-1) / Right (+1) so character turning never causes sudden jumps
+        int side = (cyc < halfCycle) ? -1 : 1;
+        float localT = (cyc < halfCycle) ? cyc : (cyc - halfCycle);
+
+        c.getRiderVisualOffset(out int riderDx, out int riderDy);
+        float bob = Mathf.Sin(t * 3.2f + (c.charID & 7)) * cfg.BobAmp;
+        float offsetXAbs = Mathf.Max(14f, Mathf.Abs(cfg.BackOffsetX));
+        float bx = c.cx + riderDx + side * offsetXAbs;
+        float by = c.cy - riderDy + cfg.BackOffsetY + bob;
+
+        // Keep strictly upright pointing straight up to the sky (tier 0 back sprite is horizontal -> -90 deg)
+        float uprightAngle = (Mathf.Abs(Mathf.Abs(cfg.BackAngle) - 90f) < 15f) ? -90f : 0f;
+        bool isRotated90 = Mathf.Abs(uprightAngle) > 45f;
+        float baseW = cfg.BackWidth;
+        float baseH = baseW * ((float)tex.height / (float)tex.width);
+        float visualSwordH = isRotated90 ? baseW : baseH;
+
+        float scaleScreenX = 1f;
+        float scaleScreenY = 1f;
+        float alpha = 0.96f;
+        float yShift = 0f;
+        Color tint = Color.white;
+        bool drawVfx = false;
+        bool isVanishVfx = false;
+        float vfxP = 0f;
+
+        if (localT < appearDur)
+        {
+            // Appear phase on new side
+            vfxP = Mathf.Clamp01(localT / appearDur);
+            drawVfx = true;
+            isVanishVfx = false;
+
+            float q = Mathf.Clamp01((vfxP - 0.12f) / 0.88f);
+            if (q <= 0.001f)
+            {
+                alpha = 0f;
+            }
+            else
+            {
+                scaleScreenX = (q < 0.72f)
+                    ? Mathf.Lerp(0.08f, 1.12f, q / 0.72f)
+                    : Mathf.Lerp(1.12f, 1.0f, (q - 0.72f) / 0.28f);
+                scaleScreenY = Mathf.Lerp(1.24f, 1.0f, q);
+                alpha = Mathf.Clamp01(q * 1.25f) * 0.96f;
+                yShift = (1f - q) * 3.5f;
+                tint = Color.Lerp(GetTierVfxColor(tier), Color.white, q);
+            }
+        }
+        else if (localT >= appearDur + holdDur)
+        {
+            // Vanish phase before switching to opposite side
+            vfxP = Mathf.Clamp01((localT - (appearDur + holdDur)) / vanishDur);
+            drawVfx = true;
+            isVanishVfx = true;
+
+            scaleScreenX = Mathf.Lerp(1.0f, 0.06f, vfxP * vfxP);
+            scaleScreenY = Mathf.Lerp(1.0f, 1.32f, vfxP);
+            alpha = Mathf.Clamp01(1f - vfxP * 1.12f) * 0.96f;
+            yShift = -vfxP * 4.5f;
+            tint = Color.Lerp(Color.white, GetTierVfxColor(tier), vfxP * 0.75f);
+        }
+
+        if (alpha > 0.01f)
+        {
+            float drawW = isRotated90 ? (baseW * scaleScreenY) : (baseW * scaleScreenX);
+            float drawH = isRotated90 ? (baseH * scaleScreenX) : (baseH * scaleScreenY);
+            g.drawTextureRotated(tex, bx, by + yShift, drawW, drawH, uprightAngle, false, new Color(tint.r, tint.g, tint.b, alpha));
+        }
+
+        if (drawVfx)
+        {
+            PaintIdleTransitionVfx(g, bx, by + yShift, visualSwordH, tier, isVanishVfx, vfxP, c.charID ^ side);
+        }
     }
 
     private static void ComputeRotatedSwordCenter(Char c, TierConfig cfg, float sw, float bobY, out float sx, out float sy)

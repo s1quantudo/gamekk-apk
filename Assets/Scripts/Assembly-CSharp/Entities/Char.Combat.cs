@@ -425,10 +425,6 @@ public partial class Char
 		Part part = GameScr.parts[head];
 		Part part2 = GameScr.parts[leg];
 		Part part3 = GameScr.parts[body];
-		if (arrItemBody != null && arrItemBody[11] != null && arrItemBody[11].template != null && arrItemBody[11].template.part >= 0 && arrItemBody[11].template.part < GameScr.parts.Length)
-		{
-			part = GameScr.parts[arrItemBody[11].template.part];
-		}
 		if (cdir == 1)
 		{
 			SmallImage.drawSmallImage(g, part.pi[CharInfo[cf][0][0]].id, xStart + CharInfo[cf][0][1] + part.pi[CharInfo[cf][0][0]].dx, yStart - CharInfo[cf][0][2] + part.pi[CharInfo[cf][0][0]].dy, 0, 0);

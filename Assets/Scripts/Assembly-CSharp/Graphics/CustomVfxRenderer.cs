@@ -820,6 +820,21 @@ public static class CustomVfxRenderer
         int dyHorse,
         bool isTopPass)
     {
+        return TryPaintEffect(g, eff, cx, cy, dyOverhead, dir, charHeight, dyHorse, isTopPass, 0);
+    }
+
+    public static bool TryPaintEffect(
+        mGraphics g,
+        DataSkillEff eff,
+        int cx,
+        int cy,
+        int dyOverhead,
+        int dir,
+        int charHeight,
+        int dyHorse,
+        bool isTopPass,
+        int dxHorse)
+    {
         if (eff == null) return false;
         EnsureIndexBuilt();
         if (!_effFolders.TryGetValue(eff.idEff, out string prefix)) return false;
@@ -837,7 +852,7 @@ public static class CustomVfxRenderer
         if (asset.HasSpine)
         {
             asset.LastUsedTime = now;
-            float sax = cx;
+            float sax = ResolveAnchorX(asset.Anchor, cx, dxHorse, eff.isHead);
             float say = ResolveAnchorY(asset.Anchor, cy, dyOverhead, charHeight, dyHorse, eff.isHead);
             int snormDir = (dir == 1) ? 1 : -1;
             int sseed = eff.GetHashCode();
@@ -856,7 +871,7 @@ public static class CustomVfxRenderer
 
         if (!EnsureTexturesReady(asset, now)) return true;
 
-        float ax = cx;
+        float ax = ResolveAnchorX(asset.Anchor, cx, dxHorse, eff.isHead);
         float ay = ResolveAnchorY(asset.Anchor, cy, dyOverhead, charHeight, dyHorse, eff.isHead);
         int normDir = (dir == 1) ? 1 : -1;
         bool flipX = asset.Manifest.mirrorWithChar && (normDir != 1);
@@ -1043,15 +1058,29 @@ public static class CustomVfxRenderer
         return isTopPass ? (layer == LayerMode.Top) : (layer == LayerMode.Bottom);
     }
 
+    private static float ResolveAnchorX(AnchorMode mode, int cx, int dxHorse, bool serverIsHead)
+    {
+        switch (mode)
+        {
+            case AnchorMode.Head:
+            case AnchorMode.Overhead:
+            case AnchorMode.Mount:
+                return cx + dxHorse;
+            case AnchorMode.Feet:
+            default:
+                return serverIsHead ? (cx + dxHorse) : cx;
+        }
+    }
+
     private static float ResolveAnchorY(AnchorMode mode, int cy, int dyOverhead, int charHeight, int dyHorse, bool serverIsHead)
     {
         switch (mode)
         {
             case AnchorMode.Head:
-                return cy - (charHeight > 0 ? charHeight : 32);
+                return cy - dyHorse - (charHeight > 0 ? charHeight : 32);
             case AnchorMode.Overhead:
             {
-                int oh = (dyOverhead < 0) ? dyOverhead : -(charHeight > 0 ? (charHeight + 16) : 48);
+                int oh = (dyOverhead < 0) ? dyOverhead : -(charHeight > 0 ? (charHeight + 16 + dyHorse) : (48 + dyHorse));
                 return cy + oh;
             }
             case AnchorMode.Mount:

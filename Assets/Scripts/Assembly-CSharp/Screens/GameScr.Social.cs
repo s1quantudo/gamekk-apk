@@ -908,6 +908,16 @@ public partial class GameScr
 			int targetTopY = (yTG > 0) ? yTG : (GameCanvas.h - 133);
 			maxBottom = targetTopY - 6;
 		}
+		if (shouldShowFlySwordLockBtn())
+		{
+			int fbx, fby, fbw, fbh;
+			getFlySwordLockBtnRect(out fbx, out fby, out fbw, out fbh);
+			int minCardY = fby + fbh + 4;
+			if (cardY < minCardY)
+			{
+				cardY = minCardY;
+			}
+		}
 
 		int count = (filtered != null) ? filtered.size() : 0;
 		int availListH = maxBottom - (cardY + headerH + pad + 1);

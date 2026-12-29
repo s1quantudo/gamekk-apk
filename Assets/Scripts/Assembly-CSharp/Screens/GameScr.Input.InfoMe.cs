@@ -27,6 +27,10 @@ public partial class GameScr
 				GameCanvas.isPointerJustRelease = false;
 			}
 		}
+		if (handleFlySwordLockBtnTouch(ref flag))
+		{
+			return;
+		}
 		if (!GameCanvas.isTouch || (GameCanvas.menu.showMenu && GameCanvas.isTouchControlSmallScreen) || GameCanvas.currentDialog != null || ChatPopup.currentMultilineChatPopup != null || GameCanvas.menu.showMenu || isPaintPopup())
 		{
 			return;

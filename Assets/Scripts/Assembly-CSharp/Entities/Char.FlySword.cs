@@ -115,7 +115,8 @@ public partial class Char
     /// </summary>
     public bool tryHandleSwordFlightInput()
     {
-        if (!me || !hasEquippedFlySword())
+        GameScr.ensureFlySwordFlightLockLoaded();
+        if (!me || !hasEquippedFlySword() || GameScr.isDisableFlySwordFlight)
         {
             if (isSwordFlying) cancelSwordFlightToFall();
             return false;

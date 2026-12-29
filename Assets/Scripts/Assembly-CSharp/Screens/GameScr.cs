@@ -119,6 +119,8 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         public bool isHideMask;
         public bool isPaintChatSummary;
         public bool isHideNotifyBar;
+        public bool isDisableFlySwordFlight;
+        public bool _flySwordFlightLockLoaded;
         public bool isPaintGridMenu;
         public bool isExpandTopGrid;
         public bool isHideFashion;
@@ -540,6 +542,8 @@ public partial class GameScr : mScreen, IChatable, IActionListener
         s.gameSpeedValue = 8;
         s.isPaintChatSummary = true;
         s.isHideNotifyBar = false;
+        s.isDisableFlySwordFlight = false;
+        s._flySwordFlightLockLoaded = false;
         s.isPaintGridMenu = true;
         s.isExpandTopGrid = false;
         s.spNextMap = 200;

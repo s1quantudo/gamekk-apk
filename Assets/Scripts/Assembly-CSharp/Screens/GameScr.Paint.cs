@@ -235,6 +235,7 @@ public partial class GameScr
 			GameCanvas.debug("PA21", 1);
 			g.translate(-g.getTranslateX(), -g.getTranslateY());
 			TileMap.paintMiniMap(g);
+			paintFlySwordLockBtn(g);
 			GameCanvas.debug("PA18", 1);
 			g.translate(-g.getTranslateX(), -g.getTranslateY());
 			if (GameCanvas.isTouch)

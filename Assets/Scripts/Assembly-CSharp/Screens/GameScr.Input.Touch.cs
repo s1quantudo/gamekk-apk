@@ -817,6 +817,10 @@ public partial class GameScr
 				return;
 			}
 		}
+		if (handleFlySwordLockBtnTouch(ref flag))
+		{
+			return;
+		}
 
 		// 2. Cụm 4 icon góc dưới-trái: Hàng trên [10 Tab][Auto] | Hàng dưới đáy [Menu][Túi đồ] + Góc dưới-phải [Mod]
 		int btnSz, xTray, yTray, xAuto, yAuto, xMenu, yMenu, xBag, yBag, xMod, yMod, modW, modH;
