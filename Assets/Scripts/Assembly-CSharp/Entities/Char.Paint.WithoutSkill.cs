@@ -107,7 +107,7 @@ public partial class Char
 	{
 		if (ID_HORSE > -1)
 		{
-			if (global::CharSpineRenderer.TryGetMountedOverheadDy(ID_HORSE, out int spineDyHorse))
+			if (global::CharSpineRenderer.TryGetMountedOverheadDy(this, ID_HORSE, out int spineDyHorse))
 			{
 				return spineDyHorse;
 			}

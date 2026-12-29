@@ -29,7 +29,7 @@ public partial class Char
 				}
 				FrameBienHinh = (byte)((FrameBienHinh + 1) % num2);
 			}
-			DataSkillEff partEff3 = GameScr.isHideMask ? null : getPartEff(ID_MAT_NA, false);
+			DataSkillEff partEff3 = (GameScr.isHideMask || global::CharSpineRenderer.IsSpineMaskFashion(ID_MAT_NA)) ? null : getPartEff(ID_MAT_NA, false);
 			if (partEff3 != null && GameCanvas.gameTick % 6 == 0)
 			{
 				int num3 = partEff3.listFrame.size() / 30;
@@ -181,11 +181,7 @@ public partial class Char
 			}
 			else
 			{
-				if (global::CharSpineRenderer.IsEnabled && !global::CharSpineRenderer.IsReady)
-				{
-					global::CharSpineRenderer.PrewarmAsync();
-				}
-				bool wantSpineChar = !isMoto && !isWolf && !isNewMount && partEff2 == null && global::CharSpineRenderer.IsEnabled && global::CharSpineRenderer.IsReady;
+				bool wantSpineChar = !isMoto && !isWolf && !isNewMount && partEff2 == null && global::CharSpineRenderer.ShouldUseSpineChar(this);
 				bool spineCharDrawn = false;
 				if (partEff4 != null)
 				{

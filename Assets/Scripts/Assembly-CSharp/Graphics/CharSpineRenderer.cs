@@ -7,19 +7,22 @@ using Spine;
 using UnityEngine;
 
 /// <summary>
-/// Step 1 Data-Driven Spine Character Renderer for GameKK (Android APK / PC / iOS).
+/// Data-Driven Spine Character Renderer for GameKK (Android APK / PC / iOS).
 ///
 /// Key guarantees:
-///   - Loads 100% of equipment, disguise, skill, and mount-seat mapping from hot-updatable
-///     custom_vfx/char_spine/char_map.json inside custom-vfx.gkkpak.
-///   - Parses heavy 9+ MB SkeletonJson on a background ThreadPool worker so booting/entering
-///     the map NEVER freezes the UI (characters gracefully render 2D until GPU upload finishes).
-///   - Composes multi-layer skins (HEAD + ARMOR + LEG + WEAPON + CLOAK / DISGUISE) ONLY when
-///     a character's appearance signature changes (O(1) per-frame equality check, zero GC).
-///   - Locks mounted characters directly onto the live mount bone (default "BODY_ALL") via
-///     CustomVfxRenderer.TryGetMountSeatLogicalPos for exact X/Y saddle riding motion.
-///   - Respects the user Settings toggle ("Nhân vật Spine", persisted via RMS "useSpineChar")
-///     and automatically caps simultaneous on-screen Spine characters on crowded maps.
+///   - Loads char_map.json (tiny < 10 KB config) immediately from custom-vfx.gkkpak so
+///     mask-switch checks and weapon/skill lookups are O(1) without blocking the UI.
+///   - Supports multiple character Spine packages (e.g. char_base + char_ext) loaded ON-DEMAND
+///     on a background ThreadPool worker ONLY when at least one character in the map wears a
+///     mask belonging to that package (saves RAM & boot time).
+///   - Mask-only switch mode (maskOnlyMode = true): characters without an active Spine mask
+///     stay 100% classic NSO (body + original weapon); wearing a Spine mask activates Spine
+///     body + mapped TB1 weapon + class skill animations.
+///   - Self-only nostalgia toggle ("NV Spine (mình)", RMS "useSpineChar"): turning it OFF
+///     reverts ONLY the local player (c.me) to classic NSO; other players' Spine masks in the
+///     map remain fully visible.
+///   - Frustum culling skips off-screen characters completely (0 CPU/GPU cost), and a crowded-map
+///     cap keeps World Boss fights (40-50 players) smooth while always prioritizing the local player.
 /// </summary>
 public static class CharSpineRenderer
 {
@@ -53,7 +56,17 @@ public static class CharSpineRenderer
     private sealed class DisguiseMapEntry
     {
         public int k;
+        public string pkg;
         public string[] skins;
+    }
+
+    [Serializable]
+    private sealed class PackageSpecDto
+    {
+        public string id;
+        public string package;
+        public string skeleton;
+        public string atlas;
     }
 
     [Serializable]
@@ -87,9 +100,9 @@ public static class CharSpineRenderer
         public string femaleArmor = "F_ARMOR_5";
         public string maleLeg = "M_LEG_5";
         public string femaleLeg = "F_LEG_5";
-        public string defaultWeapon = "WEAPON_SWORD_5";
+        public string defaultWeapon = "";
         public string defaultAttackAnim = "attack_sword";
-        public string defaultCloak = "BACK_CLOAK_5";
+        public string defaultCloak = "";
         public string standAnim = "stand";
         public string moveAnim = "move";
         public string jumpAnim = "jump";
@@ -101,17 +114,19 @@ public static class CharSpineRenderer
     [Serializable]
     private sealed class CharSpineMapDto
     {
-        public int version = 1;
+        public int version = 2;
+        public bool maskOnlyMode = true;
         public string package = "custom_vfx/spine/char_base/";
         public string skeleton = "char_base.json";
         public string atlas = "char_base.atlas";
+        public PackageSpecDto[] packages;
         public float scale = 0.36f;
         public float offsetX = 0f;
         public float offsetY = 0f;
         public int defaultFacing = 1;
         public float mixDuration = 0.12f;
         public float timeScale = 1.0f;
-        public int maxVisibleSpineChars = 28;
+        public int maxVisibleSpineChars = 38;
         public MountRideConfigDto mountRide;
         public CharDefaultsDto defaults;
         public IntStringEntry[] armorByPart;
@@ -131,11 +146,6 @@ public static class CharSpineRenderer
         public string PackKey;
     }
 
-    /// <summary>
-    /// Thread-safe TextureLoader used on the background ThreadPool worker.
-    /// Atlas.Load already parses size: W,H from the .atlas file and computes UVs before calling Load(),
-    /// so we defer actual UnityEngine.Texture2D creation to the Main Thread.
-    /// </summary>
     private sealed class DeferredAtlasTextureLoader : TextureLoader
     {
         private readonly string _pkgPrefix;
@@ -190,7 +200,6 @@ public static class CharSpineRenderer
                         ? FilterMode.Point
                         : FilterMode.Bilinear;
                     pref.Page.rendererObject = tex;
-                    // Preserve declared .atlas dimensions when present (auto-fixes atlas/PNG size mismatches)
                     if (pref.Page.width <= 0 || pref.Page.height <= 0)
                     {
                         pref.Page.width = tex.width;
@@ -221,23 +230,29 @@ public static class CharSpineRenderer
         }
     }
 
-    private sealed class CharSpinePackage
+    private sealed class MapConfigIndex
     {
         public CharSpineMapDto Map;
-        public Atlas Atlas;
-        public SkeletonData SkeletonData;
-        public DeferredAtlasTextureLoader TexLoader;
-
+        public string DefaultPackageId;
+        public Dictionary<string, PackageSpecDto> PackageSpecs;
         public Dictionary<int, string> ArmorByPart;
         public Dictionary<int, string> LegByPart;
         public Dictionary<int, WeaponMapEntry> WeaponByItem;
         public Dictionary<int, WeaponMapEntry> WeaponByFashion;
         public Dictionary<int, WeaponMapEntry> WeaponByPart;
         public Dictionary<int, string> CloakByFashion;
-        public Dictionary<int, string[]> DisguiseByHeadPart;
-        public Dictionary<int, string[]> DisguiseByFashion;
+        public Dictionary<int, DisguiseMapEntry> DisguiseByHeadPart;
+        public Dictionary<int, DisguiseMapEntry> DisguiseByFashion;
         public Dictionary<int, string> SkillAnim;
         public Dictionary<int, MountSeatOverrideEntry> MountOverrides;
+    }
+
+    private sealed class SpinePackageAsset
+    {
+        public string Id;
+        public Atlas Atlas;
+        public SkeletonData SkeletonData;
+        public DeferredAtlasTextureLoader TexLoader;
 
         public void Dispose()
         {
@@ -252,6 +267,32 @@ public static class CharSpineRenderer
                 TexLoader = null;
             }
             SkeletonData = null;
+        }
+    }
+
+    private sealed class SpinePackageSlot
+    {
+        public string Id;
+        public PackageSpecDto Spec;
+        public volatile int State = LOAD_IDLE;
+        public SpinePackageAsset Pending;
+        public SpinePackageAsset Ready;
+        public float NextAttemptTime;
+
+        public void Dispose()
+        {
+            if (Pending != null)
+            {
+                Pending.Dispose();
+                Pending = null;
+            }
+            if (Ready != null)
+            {
+                Ready.Dispose();
+                Ready = null;
+            }
+            State = LOAD_IDLE;
+            NextAttemptTime = 0f;
         }
     }
 
@@ -342,7 +383,7 @@ public static class CharSpineRenderer
 
     private sealed class CharSpineRuntime
     {
-        public CharSpinePackage Package;
+        public SpinePackageAsset Package;
         public Skeleton Skeleton;
         public Spine.AnimationState AnimState;
         public CharAppearanceKey Appearance;
@@ -358,11 +399,13 @@ public static class CharSpineRenderer
     }
 
     private static readonly object _loadLock = new object();
-    private static volatile int _loadState = LOAD_IDLE;
     private static int _loadGeneration = 0;
-    private static CharSpinePackage _readyPackage = null;
-    private static CharSpinePackage _pendingPackage = null;
 
+    private static MapConfigIndex _mapIndex = null;
+    private static float _nextMapAttemptTime = 0f;
+    private static bool _mapFailedPermanently = false;
+
+    private static readonly Dictionary<string, SpinePackageSlot> _pkgSlots = new Dictionary<string, SpinePackageSlot>(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<CharRuntimeKey, CharSpineRuntime> _runtimes = new Dictionary<CharRuntimeKey, CharSpineRuntime>(64);
     private static readonly List<CharRuntimeKey> _evictList = new List<CharRuntimeKey>(32);
     private static readonly List<string> _scratchSkins = new List<string>(8);
@@ -372,10 +415,11 @@ public static class CharSpineRenderer
 
     private static int _lastDrawFrame = -1;
     private static int _drawnThisFrame = 0;
-    private static float _nextLoadAttemptTime = 0f;
 
     /// <summary>
-    /// Global user setting toggle ("Nhân vật Spine"). Defaults to ON when never explicitly disabled.
+    /// Self-only nostalgia setting toggle ("NV Spine (mình)").
+    /// When false, ONLY the local player (c.me) falls back to classic NSO;
+    /// other players wearing Spine masks in the map remain visible in Spine.
     /// </summary>
     public static bool IsEnabled
     {
@@ -407,16 +451,12 @@ public static class CharSpineRenderer
             catch
             {
             }
-            if (value)
-            {
-                PrewarmAsync();
-            }
         }
     }
 
     public static bool IsReady
     {
-        get { return _loadState == LOAD_READY && _readyPackage != null && _readyPackage.SkeletonData != null; }
+        get { return _mapIndex != null; }
     }
 
     public static void ClearCache()
@@ -424,20 +464,16 @@ public static class CharSpineRenderer
         lock (_loadLock)
         {
             _loadGeneration++;
-            _loadState = LOAD_IDLE;
-            if (_pendingPackage != null)
+            foreach (var kv in _pkgSlots)
             {
-                _pendingPackage.Dispose();
-                _pendingPackage = null;
+                if (kv.Value != null) kv.Value.Dispose();
             }
+            _pkgSlots.Clear();
         }
         _runtimes.Clear();
-        if (_readyPackage != null)
-        {
-            _readyPackage.Dispose();
-            _readyPackage = null;
-        }
-        _nextLoadAttemptTime = 0f;
+        _mapIndex = null;
+        _nextMapAttemptTime = 0f;
+        _mapFailedPermanently = false;
     }
 
     public static void TickEviction(float now)
@@ -459,27 +495,64 @@ public static class CharSpineRenderer
 
     public static void PrewarmAsync()
     {
-        if (!IsEnabled) return;
-        if (_loadState == LOAD_READY || _loadState == LOAD_BG_PARSING || _loadState == LOAD_FAILED)
+        EnsureMapConfigLoaded();
+    }
+
+    /// <summary>
+    /// Returns true if the given fashion/ID_MAT_NA ID belongs to a Spine mask (or reserved range >= 500),
+    /// so the client skips requesting nonexistent legacy 2D DataSkillEff frames from the server.
+    /// </summary>
+    public static bool IsSpineMaskFashion(int fashionId)
+    {
+        if (fashionId < 0 || fashionId == 999) return false;
+        if (fashionId >= 500) return true;
+        MapConfigIndex cfg = EnsureMapConfigLoaded();
+        if (cfg != null && cfg.DisguiseByFashion != null && cfg.DisguiseByFashion.ContainsKey(fashionId))
         {
-            return;
+            return true;
         }
-        if (_loadState == LOAD_NEEDS_GPU_UPLOAD)
+        return false;
+    }
+
+    /// <summary>
+    /// Checks whether this character should be rendered with Spine right now.
+    /// Triggers on-demand async loading of only the required package (char_base or char_ext).
+    /// Self-only nostalgia setting (!IsEnabled) ONLY suppresses c.me, never other players.
+    /// </summary>
+    public static bool ShouldUseSpineChar(Char c)
+    {
+        if (c == null) return false;
+        if (c.me && !IsEnabled) return false;
+
+        MapConfigIndex cfg = EnsureMapConfigLoaded();
+        if (cfg == null || cfg.Map == null) return false;
+
+        string pkgId;
+        DisguiseMapEntry disguise = ResolveDisguiseForChar(cfg, c);
+        if (cfg.Map.maskOnlyMode)
         {
-            FinishGpuUploadOnMainThread();
-            return;
+            if (disguise == null || disguise.skins == null || disguise.skins.Length == 0)
+            {
+                return false;
+            }
+            pkgId = !string.IsNullOrEmpty(disguise.pkg) ? disguise.pkg : cfg.DefaultPackageId;
+        }
+        else
+        {
+            pkgId = (disguise != null && !string.IsNullOrEmpty(disguise.pkg)) ? disguise.pkg : cfg.DefaultPackageId;
         }
 
-        StartBackgroundLoad();
+        SpinePackageAsset asset = EnsurePackageReadyOrKickLoad(cfg, pkgId);
+        return asset != null && asset.SkeletonData != null;
     }
 
     /// <summary>
     /// Returns adjusted overhead Y offset for mounted Spine characters so names/HP/titles sit cleanly above the rider.
     /// </summary>
-    public static bool TryGetMountedOverheadDy(int mountPartId, out int dyHorse)
+    public static bool TryGetMountedOverheadDy(Char c, int mountPartId, out int dyHorse)
     {
         dyHorse = 0;
-        if (!IsEnabled || !IsReady) return false;
+        if (c == null || !ShouldUseSpineChar(c)) return false;
         if (mountPartId <= -1 || !CustomVfxRenderer.HasMountPartOverride(mountPartId)) return false;
         int baseDy = CustomVfxRenderer.GetMountDyHorse(mountPartId);
         dyHorse = Mathf.Max(baseDy, 46);
@@ -487,7 +560,7 @@ public static class CharSpineRenderer
     }
 
     /// <summary>
-    /// Attempts to render a character using the Step 1 Spine skeleton (on-foot or riding a mount).
+    /// Attempts to render a character using the Spine skeleton (on-foot or riding a mount).
     /// Returns true when drawn by Spine; returns false to fall back seamlessly to classic 2D rendering.
     /// </summary>
     public static bool TryPaintChar(
@@ -499,30 +572,32 @@ public static class CharSpineRenderer
         int legacyMountDx,
         int legacyMountDy)
     {
-        if (g == null || c == null || !IsEnabled) return false;
+        if (g == null || c == null) return false;
+        if (c.me && !IsEnabled) return false;
         if (!GkkQuadBatcher.IsActive) return false;
 
-        // Kick off or finish async load without blocking the frame
-        if (_loadState == LOAD_IDLE)
-        {
-            StartBackgroundLoad();
-            return false;
-        }
-        if (_loadState == LOAD_NEEDS_GPU_UPLOAD)
-        {
-            if (!FinishGpuUploadOnMainThread()) return false;
-        }
-        if (_loadState != LOAD_READY || _readyPackage == null || _readyPackage.SkeletonData == null)
+        MapConfigIndex cfg = EnsureMapConfigLoaded();
+        if (cfg == null || cfg.Map == null) return false;
+
+        DisguiseMapEntry disguise = ResolveDisguiseForChar(cfg, c);
+        if (cfg.Map.maskOnlyMode && (disguise == null || disguise.skins == null || disguise.skins.Length == 0))
         {
             return false;
         }
 
-        // Frustum culling (skip Spine CPU update/draw when off-screen)
+        // Frustum culling (skip Spine CPU update/draw & even package load when off-screen)
         int camX0 = GameScr.cmx - 80;
         int camX1 = GameScr.cmx + GameCanvas.w + 80;
         int camY0 = GameScr.cmy - 100;
         int camY1 = GameScr.cmy + GameScr.gH + 100;
         if (c.cx < camX0 || c.cx > camX1 || c.cy < camY0 || c.cy > camY1)
+        {
+            return false;
+        }
+
+        string pkgId = (disguise != null && !string.IsNullOrEmpty(disguise.pkg)) ? disguise.pkg : cfg.DefaultPackageId;
+        SpinePackageAsset pkgAsset = EnsurePackageReadyOrKickLoad(cfg, pkgId);
+        if (pkgAsset == null || pkgAsset.SkeletonData == null)
         {
             return false;
         }
@@ -534,26 +609,23 @@ public static class CharSpineRenderer
             _lastDrawFrame = frame;
             _drawnThisFrame = 0;
         }
-        int maxVisible = (_readyPackage.Map != null && _readyPackage.Map.maxVisibleSpineChars > 0)
-            ? _readyPackage.Map.maxVisibleSpineChars
-            : 28;
+        int maxVisible = (cfg.Map.maxVisibleSpineChars > 0) ? cfg.Map.maxVisibleSpineChars : 38;
         if (!c.me && _drawnThisFrame >= maxVisible)
         {
             return false;
         }
 
-        CharSpinePackage pkg = _readyPackage;
-        CharSpineMapDto map = pkg.Map;
+        CharSpineMapDto map = cfg.Map;
         float now = Time.realtimeSinceStartup;
 
-        CharSpineRuntime rt = GetOrCreateRuntime(pkg, c.charID, now);
+        CharSpineRuntime rt = GetOrCreateRuntime(pkgAsset, map, c.charID, now);
         if (rt == null || rt.Skeleton == null) return false;
 
         // 1. Update composite skin ONLY when appearance changed (O(1) struct equality)
         CharAppearanceKey appKey = BuildAppearanceKey(c);
         if (!rt.AppearanceInitialized || !rt.Appearance.Equals(appKey))
         {
-            ApplyCompositeAppearance(rt, pkg, appKey);
+            ApplyCompositeAppearance(rt, pkgAsset, cfg, disguise, appKey);
             rt.Appearance = appKey;
             rt.AppearanceInitialized = true;
         }
@@ -561,12 +633,12 @@ public static class CharSpineRenderer
         // 2. Resolve mount seat config & animation
         MountRideConfigDto rideCfg = map.mountRide;
         MountSeatOverrideEntry mountOv = null;
-        if (isMountedOnHorse && c.ID_HORSE > -1 && pkg.MountOverrides != null)
+        if (isMountedOnHorse && c.ID_HORSE > -1 && cfg.MountOverrides != null)
         {
-            pkg.MountOverrides.TryGetValue(c.ID_HORSE, out mountOv);
+            cfg.MountOverrides.TryGetValue(c.ID_HORSE, out mountOv);
         }
 
-        string targetAnim = ResolveCharAnimation(rt, pkg, c, isMountedOnHorse, isAttacking, skillTemplateId, mountOv, out bool shouldLoop, out bool forceRestart);
+        string targetAnim = ResolveCharAnimation(rt, pkgAsset, cfg, c, isMountedOnHorse, isAttacking, skillTemplateId, mountOv, out bool shouldLoop, out bool forceRestart);
         StepCharRuntime(rt, map, targetAnim, shouldLoop, forceRestart, now);
 
         // 3. Compute exact logical position (locked to live mount BODY_ALL bone when mounted on Spine mount)
@@ -597,7 +669,6 @@ public static class CharSpineRenderer
             }
             else
             {
-                // Legacy 2D ID_HORSE mount (non-Spine)
                 scale = seatScale;
                 logicalX = c.cx + legacyMountDx + seatOffX * dir;
                 logicalY = c.cy - legacyMountDy + seatOffY;
@@ -632,20 +703,19 @@ public static class CharSpineRenderer
         return true;
     }
 
-    private static void StartBackgroundLoad()
+    private static MapConfigIndex EnsureMapConfigLoaded()
     {
+        if (_mapIndex != null) return _mapIndex;
+        if (_mapFailedPermanently) return null;
+
         float now = Time.realtimeSinceStartup;
-        if (now < _nextLoadAttemptTime)
-        {
-            return;
-        }
-        _nextLoadAttemptTime = now + 2f;
+        if (now < _nextMapAttemptTime) return null;
+        _nextMapAttemptTime = now + 1.5f;
 
         byte[] mapBytes = GkkAssetPackManager.LoadVfxBytes(MAP_JSON_KEY);
         if (mapBytes == null || mapBytes.Length == 0)
         {
-            // Keep LOAD_IDLE so we automatically retry once custom-vfx.gkkpak finishes mounting
-            return;
+            return null;
         }
 
         CharSpineMapDto map;
@@ -656,19 +726,121 @@ public static class CharSpineRenderer
         catch (Exception e)
         {
             Debug.LogWarning("[CharSpine] Invalid char_map.json: " + e.Message);
-            _loadState = LOAD_FAILED;
-            return;
+            _mapFailedPermanently = true;
+            return null;
         }
 
-        if (map == null || string.IsNullOrEmpty(map.skeleton) || string.IsNullOrEmpty(map.atlas))
+        if (map == null)
         {
-            _loadState = LOAD_FAILED;
-            return;
+            _mapFailedPermanently = true;
+            return null;
         }
 
-        string pkgPrefix = NormalizePrefix(map.package);
-        string atlasKey = ResolvePackPath(pkgPrefix, map.atlas);
-        string skelKey = ResolvePackPath(pkgPrefix, map.skeleton);
+        MapConfigIndex idx = new MapConfigIndex
+        {
+            Map = map,
+            DefaultPackageId = "char_base",
+            PackageSpecs = new Dictionary<string, PackageSpecDto>(StringComparer.OrdinalIgnoreCase),
+            ArmorByPart = ToIntStringDict(map.armorByPart),
+            LegByPart = ToIntStringDict(map.legByPart),
+            CloakByFashion = ToIntStringDict(map.cloakByFashion),
+            SkillAnim = ToIntStringDict(map.skillAnim),
+            WeaponByItem = ToWeaponDict(map.weaponByItem),
+            WeaponByFashion = ToWeaponDict(map.weaponByFashion),
+            WeaponByPart = ToWeaponDict(map.weaponByPart),
+            DisguiseByHeadPart = ToDisguiseDict(map.disguiseByHeadPart),
+            DisguiseByFashion = ToDisguiseDict(map.disguiseByFashion),
+            MountOverrides = new Dictionary<int, MountSeatOverrideEntry>()
+        };
+
+        if (map.packages != null && map.packages.Length > 0)
+        {
+            for (int i = 0; i < map.packages.Length; i++)
+            {
+                PackageSpecDto ps = map.packages[i];
+                if (ps != null && !string.IsNullOrEmpty(ps.id) && !string.IsNullOrEmpty(ps.skeleton) && !string.IsNullOrEmpty(ps.atlas))
+                {
+                    idx.PackageSpecs[ps.id] = ps;
+                    if (i == 0) idx.DefaultPackageId = ps.id;
+                }
+            }
+        }
+        if (idx.PackageSpecs.Count == 0 && !string.IsNullOrEmpty(map.skeleton) && !string.IsNullOrEmpty(map.atlas))
+        {
+            idx.PackageSpecs["char_base"] = new PackageSpecDto
+            {
+                id = "char_base",
+                package = map.package,
+                skeleton = map.skeleton,
+                atlas = map.atlas
+            };
+            idx.DefaultPackageId = "char_base";
+        }
+
+        if (map.mountRide != null && map.mountRide.perMount != null)
+        {
+            for (int i = 0; i < map.mountRide.perMount.Length; i++)
+            {
+                MountSeatOverrideEntry e = map.mountRide.perMount[i];
+                if (e != null) idx.MountOverrides[e.mountPartId] = e;
+            }
+        }
+
+        _mapIndex = idx;
+        return _mapIndex;
+    }
+
+    private static SpinePackageAsset EnsurePackageReadyOrKickLoad(MapConfigIndex cfg, string pkgId)
+    {
+        if (cfg == null || cfg.PackageSpecs == null || cfg.PackageSpecs.Count == 0) return null;
+        if (string.IsNullOrEmpty(pkgId) || !cfg.PackageSpecs.TryGetValue(pkgId, out PackageSpecDto spec))
+        {
+            if (!cfg.PackageSpecs.TryGetValue(cfg.DefaultPackageId, out spec))
+            {
+                return null;
+            }
+            pkgId = spec.id;
+        }
+
+        SpinePackageSlot slot;
+        lock (_loadLock)
+        {
+            if (!_pkgSlots.TryGetValue(pkgId, out slot) || slot == null)
+            {
+                slot = new SpinePackageSlot { Id = pkgId, Spec = spec };
+                _pkgSlots[pkgId] = slot;
+            }
+        }
+
+        if (slot.State == LOAD_READY)
+        {
+            return slot.Ready;
+        }
+        if (slot.State == LOAD_NEEDS_GPU_UPLOAD)
+        {
+            if (FinishPackageGpuUploadOnMainThread(slot))
+            {
+                return slot.Ready;
+            }
+            return null;
+        }
+        if (slot.State == LOAD_IDLE)
+        {
+            StartPackageBackgroundLoad(slot);
+        }
+        return null;
+    }
+
+    private static void StartPackageBackgroundLoad(SpinePackageSlot slot)
+    {
+        if (slot == null || slot.Spec == null) return;
+        float now = Time.realtimeSinceStartup;
+        if (now < slot.NextAttemptTime) return;
+        slot.NextAttemptTime = now + 2f;
+
+        string pkgPrefix = NormalizePrefix(slot.Spec.package);
+        string atlasKey = ResolvePackPath(pkgPrefix, slot.Spec.atlas);
+        string skelKey = ResolvePackPath(pkgPrefix, slot.Spec.skeleton);
 
         byte[] atlasBytes = GkkAssetPackManager.LoadVfxBytes(atlasKey);
         byte[] skelBytes = GkkAssetPackManager.LoadVfxBytes(skelKey);
@@ -681,15 +853,16 @@ public static class CharSpineRenderer
         int gen;
         lock (_loadLock)
         {
-            if (_loadState != LOAD_IDLE) return;
-            _loadState = LOAD_BG_PARSING;
+            if (slot.State != LOAD_IDLE) return;
+            slot.State = LOAD_BG_PARSING;
             gen = _loadGeneration;
         }
 
+        string slotId = slot.Id;
         bool isBinary = skelKey.EndsWith(".skel", StringComparison.OrdinalIgnoreCase);
         ThreadPool.QueueUserWorkItem(_ =>
         {
-            CharSpinePackage built = null;
+            SpinePackageAsset built = null;
             try
             {
                 DeferredAtlasTextureLoader texLoader = new DeferredAtlasTextureLoader(pkgPrefix);
@@ -718,18 +891,17 @@ public static class CharSpineRenderer
                     }
                 }
 
-                built = new CharSpinePackage
+                built = new SpinePackageAsset
                 {
-                    Map = map,
+                    Id = slotId,
                     Atlas = atlas,
                     SkeletonData = skelData,
                     TexLoader = texLoader
                 };
-                BuildLookupDictionaries(built, map);
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[CharSpine] Background Spine parse failed: " + e.Message);
+                Debug.LogWarning("[CharSpine] Background Spine parse failed (" + slotId + "): " + e.Message);
                 built = null;
             }
 
@@ -741,72 +913,71 @@ public static class CharSpineRenderer
                 }
                 if (built != null)
                 {
-                    _pendingPackage = built;
-                    _loadState = LOAD_NEEDS_GPU_UPLOAD;
+                    slot.Pending = built;
+                    slot.State = LOAD_NEEDS_GPU_UPLOAD;
                 }
                 else
                 {
-                    _loadState = LOAD_FAILED;
+                    slot.State = LOAD_FAILED;
                 }
             }
         });
     }
 
-    private static bool FinishGpuUploadOnMainThread()
+    private static bool FinishPackageGpuUploadOnMainThread(SpinePackageSlot slot)
     {
-        CharSpinePackage pending = null;
+        SpinePackageAsset pending = null;
         lock (_loadLock)
         {
-            if (_loadState != LOAD_NEEDS_GPU_UPLOAD || _pendingPackage == null)
+            if (slot.State != LOAD_NEEDS_GPU_UPLOAD || slot.Pending == null)
             {
-                return _loadState == LOAD_READY;
+                return slot.State == LOAD_READY;
             }
-            pending = _pendingPackage;
-            _pendingPackage = null;
+            pending = slot.Pending;
+            slot.Pending = null;
         }
 
         try
         {
             if (pending.TexLoader != null && pending.TexLoader.UploadAllOnMainThread())
             {
-                _readyPackage = pending;
-                _loadState = LOAD_READY;
+                slot.Ready = pending;
+                slot.State = LOAD_READY;
                 return true;
             }
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[CharSpine] GPU texture upload failed: " + e.Message);
+            Debug.LogWarning("[CharSpine] GPU texture upload failed (" + slot.Id + "): " + e.Message);
         }
 
         pending.Dispose();
-        _loadState = LOAD_FAILED;
+        slot.State = LOAD_FAILED;
         return false;
     }
 
-    private static void BuildLookupDictionaries(CharSpinePackage pkg, CharSpineMapDto map)
+    private static DisguiseMapEntry ResolveDisguiseForChar(MapConfigIndex cfg, Char c)
     {
-        pkg.ArmorByPart = ToIntStringDict(map.armorByPart);
-        pkg.LegByPart = ToIntStringDict(map.legByPart);
-        pkg.CloakByFashion = ToIntStringDict(map.cloakByFashion);
-        pkg.SkillAnim = ToIntStringDict(map.skillAnim);
+        if (cfg == null || c == null) return null;
+        DisguiseMapEntry entry = null;
 
-        pkg.WeaponByItem = ToWeaponDict(map.weaponByItem);
-        pkg.WeaponByFashion = ToWeaponDict(map.weaponByFashion);
-        pkg.WeaponByPart = ToWeaponDict(map.weaponByPart);
-
-        pkg.DisguiseByHeadPart = ToDisguiseDict(map.disguiseByHeadPart);
-        pkg.DisguiseByFashion = ToDisguiseDict(map.disguiseByFashion);
-
-        pkg.MountOverrides = new Dictionary<int, MountSeatOverrideEntry>();
-        if (map.mountRide != null && map.mountRide.perMount != null)
+        if (!GameScr.isHideMask)
         {
-            for (int i = 0; i < map.mountRide.perMount.Length; i++)
+            if (c.ID_MAT_NA > -1 && cfg.DisguiseByFashion != null)
             {
-                MountSeatOverrideEntry e = map.mountRide.perMount[i];
-                if (e != null) pkg.MountOverrides[e.mountPartId] = e;
+                cfg.DisguiseByFashion.TryGetValue(c.ID_MAT_NA, out entry);
+            }
+            if (entry == null && cfg.DisguiseByHeadPart != null && cfg.DisguiseByHeadPart.Count > 0)
+            {
+                cfg.DisguiseByHeadPart.TryGetValue(c.head, out entry);
             }
         }
+        if (entry == null && !GameScr.isHideFashion && cfg.DisguiseByFashion != null)
+        {
+            if (c.ID_Body > -1) cfg.DisguiseByFashion.TryGetValue(c.ID_Body, out entry);
+            if (entry == null && c.ID_HAIR > -1) cfg.DisguiseByFashion.TryGetValue(c.ID_HAIR, out entry);
+        }
+        return entry;
     }
 
     private static Dictionary<int, string> ToIntStringDict(IntStringEntry[] arr)
@@ -841,23 +1012,23 @@ public static class CharSpineRenderer
         return d;
     }
 
-    private static Dictionary<int, string[]> ToDisguiseDict(DisguiseMapEntry[] arr)
+    private static Dictionary<int, DisguiseMapEntry> ToDisguiseDict(DisguiseMapEntry[] arr)
     {
-        Dictionary<int, string[]> d = new Dictionary<int, string[]>(arr != null ? arr.Length : 4);
+        Dictionary<int, DisguiseMapEntry> d = new Dictionary<int, DisguiseMapEntry>(arr != null ? arr.Length : 4);
         if (arr != null)
         {
             for (int i = 0; i < arr.Length; i++)
             {
                 if (arr[i] != null && arr[i].skins != null && arr[i].skins.Length > 0)
                 {
-                    d[arr[i].k] = arr[i].skins;
+                    d[arr[i].k] = arr[i];
                 }
             }
         }
         return d;
     }
 
-    private static CharSpineRuntime GetOrCreateRuntime(CharSpinePackage pkg, int charId, float now)
+    private static CharSpineRuntime GetOrCreateRuntime(SpinePackageAsset pkg, CharSpineMapDto map, int charId, float now)
     {
         int tabId = GameContext.Current != null ? GameContext.Current.TabId : 0;
         CharRuntimeKey key = new CharRuntimeKey { TabId = tabId, CharId = charId };
@@ -869,7 +1040,7 @@ public static class CharSpineRenderer
 
         Skeleton sk = new Skeleton(pkg.SkeletonData);
         AnimationStateData stateData = new AnimationStateData(pkg.SkeletonData);
-        stateData.DefaultMix = (pkg.Map != null && pkg.Map.mixDuration >= 0f) ? pkg.Map.mixDuration : 0.12f;
+        stateData.DefaultMix = (map != null && map.mixDuration >= 0f) ? map.mixDuration : 0.12f;
         Spine.AnimationState state = new Spine.AnimationState(stateData);
 
         rt = new CharSpineRuntime
@@ -877,8 +1048,8 @@ public static class CharSpineRenderer
             Package = pkg,
             Skeleton = sk,
             AnimState = state,
-            AttackAnimName = (pkg.Map != null && pkg.Map.defaults != null && !string.IsNullOrEmpty(pkg.Map.defaults.defaultAttackAnim))
-                ? pkg.Map.defaults.defaultAttackAnim
+            AttackAnimName = (map != null && map.defaults != null && !string.IsNullOrEmpty(map.defaults.defaultAttackAnim))
+                ? map.defaults.defaultAttackAnim
                 : "attack_sword",
             LastTickTime = now,
             LastSeenTime = now
@@ -917,35 +1088,28 @@ public static class CharSpineRenderer
         };
     }
 
-    private static void ApplyCompositeAppearance(CharSpineRuntime rt, CharSpinePackage pkg, CharAppearanceKey app)
+    private static void ApplyCompositeAppearance(
+        CharSpineRuntime rt,
+        SpinePackageAsset pkgAsset,
+        MapConfigIndex cfg,
+        DisguiseMapEntry disguise,
+        CharAppearanceKey app)
     {
         _scratchSkins.Clear();
-        CharDefaultsDto def = pkg.Map != null ? pkg.Map.defaults : null;
+        CharDefaultsDto def = cfg.Map != null ? cfg.Map.defaults : null;
         bool isMale = (app.Gender == 1);
 
-        // 1. Check full-body disguise overrides (fashion IDs first, then head/mask part)
-        string[] disguise = null;
-        if (!app.HideFashion)
+        // 1. Full-body Spine mask / disguise skins
+        if (disguise != null && disguise.skins != null && disguise.skins.Length > 0)
         {
-            if (app.IdBody > -1) pkg.DisguiseByFashion.TryGetValue(app.IdBody, out disguise);
-            if (disguise == null && app.IdHair > -1) pkg.DisguiseByFashion.TryGetValue(app.IdHair, out disguise);
-        }
-        if (disguise == null && !app.HideMask)
-        {
-            if (app.IdMatNa > -1) pkg.DisguiseByFashion.TryGetValue(app.IdMatNa, out disguise);
-            if (disguise == null) pkg.DisguiseByHeadPart.TryGetValue(app.Head, out disguise);
-        }
-
-        if (disguise != null && disguise.Length > 0)
-        {
-            for (int i = 0; i < disguise.Length; i++)
+            for (int i = 0; i < disguise.skins.Length; i++)
             {
-                if (!string.IsNullOrEmpty(disguise[i])) _scratchSkins.Add(disguise[i]);
+                if (!string.IsNullOrEmpty(disguise.skins[i])) _scratchSkins.Add(disguise.skins[i]);
             }
         }
         else
         {
-            // 2. Standard modular Head + Armor + Leg assembly
+            // Fallback modular assembly when maskOnlyMode is disabled
             string[] headPool = isMale
                 ? (def != null && def.maleHead != null && def.maleHead.Length > 0 ? def.maleHead : null)
                 : (def != null && def.femaleHead != null && def.femaleHead.Length > 0 ? def.femaleHead : null);
@@ -959,7 +1123,7 @@ public static class CharSpineRenderer
                 _scratchSkins.Add(isMale ? "M_HEAD_1" : "F_HEAD_1");
             }
 
-            if (pkg.ArmorByPart.TryGetValue(app.Body, out string armorSkin))
+            if (cfg.ArmorByPart.TryGetValue(app.Body, out string armorSkin))
             {
                 _scratchSkins.Add(armorSkin);
             }
@@ -970,7 +1134,7 @@ public static class CharSpineRenderer
                     : (def != null && !string.IsNullOrEmpty(def.femaleArmor) ? def.femaleArmor : "F_ARMOR_5"));
             }
 
-            if (pkg.LegByPart.TryGetValue(app.Leg, out string legSkin))
+            if (cfg.LegByPart.TryGetValue(app.Leg, out string legSkin))
             {
                 _scratchSkins.Add(legSkin);
             }
@@ -982,19 +1146,24 @@ public static class CharSpineRenderer
             }
         }
 
-        // 3. Weapon skin & attack animation (fashion > equipped item > part fallback > default)
+        // 2. Weapon skin & attack animation (TB1 standard weapons only)
         WeaponMapEntry wpEntry = null;
-        if (!app.HideWeapon && app.IdWeapon > -1)
+        if (app.WpItemId > 0)
         {
-            pkg.WeaponByFashion.TryGetValue(app.IdWeapon, out wpEntry);
+            // Local player has exact TB1 item ID: map strictly by weaponByItem (skips excluded event weapons)
+            cfg.WeaponByItem.TryGetValue(app.WpItemId, out wpEntry);
         }
-        if (wpEntry == null && app.WpItemId > 0)
+        else
         {
-            pkg.WeaponByItem.TryGetValue(app.WpItemId, out wpEntry);
-        }
-        if (wpEntry == null && app.Wp > 0)
-        {
-            pkg.WeaponByPart.TryGetValue(app.Wp, out wpEntry);
+            // Remote player in map: resolve from weapon fashion (Lv.100/110) then standard class part
+            if (!app.HideWeapon && app.IdWeapon > -1)
+            {
+                cfg.WeaponByFashion.TryGetValue(app.IdWeapon, out wpEntry);
+            }
+            if (wpEntry == null && app.Wp > 0)
+            {
+                cfg.WeaponByPart.TryGetValue(app.Wp, out wpEntry);
+            }
         }
 
         if (wpEntry != null)
@@ -1010,21 +1179,14 @@ public static class CharSpineRenderer
             rt.AttackAnimName = (def != null && !string.IsNullOrEmpty(def.defaultAttackAnim)) ? def.defaultAttackAnim : "attack_sword";
         }
 
-        // 4. Cloak (Phi phong / ID_PP)
-        if (app.IdPp > -1)
+        // 3. Optional Cloak (only when explicitly configured in cloakByFashion)
+        if (app.IdPp > -1 && cfg.CloakByFashion.TryGetValue(app.IdPp, out string cloakSkin))
         {
-            if (pkg.CloakByFashion.TryGetValue(app.IdPp, out string cloakSkin))
-            {
-                _scratchSkins.Add(cloakSkin);
-            }
-            else if (def != null && !string.IsNullOrEmpty(def.defaultCloak))
-            {
-                _scratchSkins.Add(def.defaultCloak);
-            }
+            _scratchSkins.Add(cloakSkin);
         }
 
-        // 5. Build combined Spine.Skin
-        SkeletonData data = pkg.SkeletonData;
+        // 4. Build combined Spine.Skin
+        SkeletonData data = pkgAsset.SkeletonData;
         Skin combined = new Skin("gkk_char_skin");
         if (data.DefaultSkin != null)
         {
@@ -1045,7 +1207,8 @@ public static class CharSpineRenderer
 
     private static string ResolveCharAnimation(
         CharSpineRuntime rt,
-        CharSpinePackage pkg,
+        SpinePackageAsset pkgAsset,
+        MapConfigIndex cfg,
         Char c,
         bool isMountedOnHorse,
         bool isAttacking,
@@ -1056,14 +1219,14 @@ public static class CharSpineRenderer
     {
         loop = true;
         forceRestart = false;
-        CharDefaultsDto def = pkg.Map != null ? pkg.Map.defaults : null;
-        SkeletonData data = pkg.SkeletonData;
+        CharDefaultsDto def = cfg.Map != null ? cfg.Map.defaults : null;
+        SkeletonData data = pkgAsset.SkeletonData;
 
         // 1. Active skill / attack cast
         if (isAttacking)
         {
             string atkAnim = null;
-            if (skillTemplateId >= 0 && pkg.SkillAnim != null && pkg.SkillAnim.TryGetValue(skillTemplateId, out string mapped))
+            if (skillTemplateId >= 0 && cfg.SkillAnim != null && cfg.SkillAnim.TryGetValue(skillTemplateId, out string mapped))
             {
                 atkAnim = mapped;
             }
@@ -1074,7 +1237,6 @@ public static class CharSpineRenderer
             if (!string.IsNullOrEmpty(atkAnim) && data.FindAnimation(atkAnim) != null)
             {
                 loop = false;
-                // Re-trigger animation cleanly at start of each new skill cast
                 if (!rt.WasAttacking || c.indexSkill < rt.LastSkillIndex)
                 {
                     forceRestart = true;
@@ -1092,8 +1254,8 @@ public static class CharSpineRenderer
         {
             string rideAnim = (mountOv != null && !string.IsNullOrEmpty(mountOv.rideAnim))
                 ? mountOv.rideAnim
-                : (pkg.Map != null && pkg.Map.mountRide != null && !string.IsNullOrEmpty(pkg.Map.mountRide.rideAnim)
-                    ? pkg.Map.mountRide.rideAnim
+                : (cfg.Map != null && cfg.Map.mountRide != null && !string.IsNullOrEmpty(cfg.Map.mountRide.rideAnim)
+                    ? cfg.Map.mountRide.rideAnim
                     : (def != null && !string.IsNullOrEmpty(def.rideAnim) ? def.rideAnim : "ride"));
             if (data.FindAnimation(rideAnim) != null)
             {

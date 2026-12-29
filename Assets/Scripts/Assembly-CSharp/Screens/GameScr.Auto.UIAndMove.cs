@@ -418,7 +418,7 @@ public partial class GameScr
 			paintCheckBoxAt(g, "Ẩn trang phục", isHideFashion, string.Empty, lx, y0 + 15 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
 			paintCheckBoxAt(g, "Ẩn thú cưỡi", isHideMount, string.Empty, lx, y0 + 16 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
 			paintCheckBoxAt(g, "Tắt thanh thông báo", isHideNotifyBar, string.Empty, lx, y0 + 17 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
-			paintCheckBoxAt(g, "Nhân vật Spine", global::CharSpineRenderer.IsEnabled, string.Empty, lx, y0 + 18 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
+			paintCheckBoxAt(g, "NV Spine (mình)", global::CharSpineRenderer.IsEnabled, string.Empty, lx, y0 + 18 * PORTRAIT_AUTO_ROW_STEP, hitW, 25);
 
 			int yLoad = y0 + 19 * PORTRAIT_AUTO_ROW_STEP;
 			int loadW = System.Math.Min(156, boxW - 20);
@@ -539,7 +539,7 @@ public partial class GameScr
 			{
 				paintOcdMiniBtn(g, "Chỉnh", col1X + 92, yJoy - 1, 34, 15, true);
 			}
-			paintCheckBoxAt(g, "Nhân vật Spine", global::CharSpineRenderer.IsEnabled, string.Empty, col1X, ystart + 5 * AUTO_UI_ROW_STEP, 86, 25);
+			paintCheckBoxAt(g, "NV Spine (mình)", global::CharSpineRenderer.IsEnabled, string.Empty, col1X, ystart + 5 * AUTO_UI_ROW_STEP, 86, 25);
 			int yLoad = ystart + 6 * AUTO_UI_ROW_STEP;
 			paintOcdMiniBtn(g, "LoadSetting", col1X + 2, yLoad - 2, 96, 18, true);
 

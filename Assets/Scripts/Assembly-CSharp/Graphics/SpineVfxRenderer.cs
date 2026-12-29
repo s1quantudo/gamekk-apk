@@ -332,9 +332,21 @@ public static class SpineVfxRenderer
             baseDy = dto.riderOffsetYFall;
         }
 
-        // Apply subtle live vertical bobbing synced to the active Spine riderBone (if stepped)
+        // Auto-seat fallback using live BODY_ALL bone for any Spine mount without manual riderOffsetX/Y
+        if (dto.riderOffsetY <= 0 && dto.riderOffsetX == 0 && entityKey != 0)
+        {
+            if (TryGetMountSeatLogicalPos(folderPrefix, dto, 0, 0, cdir, entityKey, "BODY_ALL", out float seatDx, out float seatY))
+            {
+                dx = Mathf.RoundToInt(seatDx);
+                dy = Mathf.Max(0, Mathf.RoundToInt(-seatY) - 6);
+                rideCf = isRun ? dto.riderCfRun : dto.riderCfIdle;
+                return true;
+            }
+        }
+
+        // Apply subtle live vertical bobbing synced to the active Spine riderBone (or BODY_ALL fallback)
         int bobDy = 0;
-        if (entityKey != 0 && !string.IsNullOrEmpty(dto.riderBone) && dto.riderBoneScale > 0.001f)
+        if (entityKey != 0)
         {
             int tabId = GameContext.Current != null ? GameContext.Current.TabId : 0;
             SpineRuntimeKey key = new SpineRuntimeKey
@@ -345,7 +357,15 @@ public static class SpineVfxRenderer
             };
             if (_runtimes.TryGetValue(key, out EntitySpineRuntime rt) && rt != null)
             {
-                bobDy = Mathf.RoundToInt(Mathf.Clamp(rt.CachedRiderDeltaY, -6f, 10f));
+                if (!string.IsNullOrEmpty(dto.riderBone) && dto.riderBoneScale > 0.001f)
+                {
+                    bobDy = Mathf.RoundToInt(Mathf.Clamp(rt.CachedRiderDeltaY, -6f, 10f));
+                }
+                else if (rt.SeatBone != null)
+                {
+                    float scale = (dto.scale > 0.0001f) ? dto.scale : 0.32f;
+                    bobDy = Mathf.RoundToInt(Mathf.Clamp((rt.SeatBone.WorldY - rt.RiderBoneBaseY) * scale * 0.75f, -6f, 10f));
+                }
             }
         }
 
