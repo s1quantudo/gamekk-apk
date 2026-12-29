@@ -331,6 +331,7 @@ public static class CharSpineRenderer
         public short IdBody;
         public short IdHair;
         public short IdMatNa;
+        public short Equip3MaskFashion;
         public short IdWeapon;
         public short IdPp;
         public bool HideMask;
@@ -348,6 +349,7 @@ public static class CharSpineRenderer
                 && IdBody == other.IdBody
                 && IdHair == other.IdHair
                 && IdMatNa == other.IdMatNa
+                && Equip3MaskFashion == other.Equip3MaskFashion
                 && IdWeapon == other.IdWeapon
                 && IdPp == other.IdPp
                 && HideMask == other.HideMask
@@ -373,6 +375,7 @@ public static class CharSpineRenderer
                 h = (h * 397) ^ IdBody;
                 h = (h * 397) ^ IdHair;
                 h = (h * 397) ^ IdMatNa;
+                h = (h * 397) ^ Equip3MaskFashion;
                 h = (h * 397) ^ IdWeapon;
                 h = (h * 397) ^ IdPp;
                 h = (h * 397) ^ (HideMask ? 1 : 0) ^ (HideFashion ? 2 : 0) ^ (HideWeapon ? 4 : 0);
@@ -961,6 +964,20 @@ public static class CharSpineRenderer
         if (cfg == null || c == null) return null;
         DisguiseMapEntry entry = null;
 
+        // Primary switch: Trang bị 3 - ô Mặt nạ (equip3[11], completely isolated from TB1/TB2)
+        if (c.equip3MaskFashion > -1 && cfg.DisguiseByFashion != null)
+        {
+            if (cfg.DisguiseByFashion.TryGetValue(c.equip3MaskFashion, out entry))
+            {
+                return entry;
+            }
+        }
+
+        if (cfg.Map != null && cfg.Map.maskOnlyMode)
+        {
+            return null;
+        }
+
         if (!GameScr.isHideMask)
         {
             if (c.ID_MAT_NA > -1 && cfg.DisguiseByFashion != null)
@@ -1080,6 +1097,7 @@ public static class CharSpineRenderer
             IdBody = hideFashion ? (short)-1 : c.ID_Body,
             IdHair = hideFashion ? (short)-1 : c.ID_HAIR,
             IdMatNa = hideMask ? (short)-1 : c.ID_MAT_NA,
+            Equip3MaskFashion = c.equip3MaskFashion,
             IdWeapon = hideWp ? (short)-1 : c.ID_WEA_PONE,
             IdPp = c.ID_PP,
             HideMask = hideMask,

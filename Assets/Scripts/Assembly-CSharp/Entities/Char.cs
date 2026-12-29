@@ -926,6 +926,8 @@ public partial class Char : MainObject
 
 	public short ID_SUSANO = -1;
 
+	public short equip3MaskFashion = -1;
+
 	public int FramePP;
 
 	public int fPP;

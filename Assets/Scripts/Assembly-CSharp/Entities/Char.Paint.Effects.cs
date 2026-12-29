@@ -143,7 +143,7 @@ public partial class Char
 
 	public void paintMatna(mGraphics g, int cx, int cy, int f)
 	{
-		if (ID_MAT_NA < 0 || global::CharSpineRenderer.IsSpineMaskFashion(ID_MAT_NA))
+		if (ID_MAT_NA < 0)
 		{
 			return;
 		}
@@ -353,10 +353,6 @@ public partial class Char
 
 	public void paintMatNaUI(mGraphics g, int cx, int cy, int f)
 	{
-		if (ID_MAT_NA < 0 || global::CharSpineRenderer.IsSpineMaskFashion(ID_MAT_NA))
-		{
-			return;
-		}
 		DataSkillEff partEff = getPartEff(ID_MAT_NA, false);
 		if (partEff == null)
 		{

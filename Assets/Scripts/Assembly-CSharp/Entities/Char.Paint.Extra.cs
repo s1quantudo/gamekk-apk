@@ -29,7 +29,7 @@ public partial class Char
 				}
 				FrameBienHinh = (byte)((FrameBienHinh + 1) % num2);
 			}
-			DataSkillEff partEff3 = (GameScr.isHideMask || global::CharSpineRenderer.IsSpineMaskFashion(ID_MAT_NA)) ? null : getPartEff(ID_MAT_NA, false);
+			DataSkillEff partEff3 = GameScr.isHideMask ? null : getPartEff(ID_MAT_NA, false);
 			if (partEff3 != null && GameCanvas.gameTick % 6 == 0)
 			{
 				int num3 = partEff3.listFrame.size() / 30;

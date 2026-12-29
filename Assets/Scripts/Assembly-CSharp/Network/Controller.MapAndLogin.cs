@@ -740,6 +740,28 @@ public partial class Controller
 		{
 			sbyte action = msg.reader().readByte();
 			int targetCharId = msg.reader().readInt();
+			if (action == 3)
+			{
+				short maskFashion = msg.reader().readShort();
+				Char myC = Char.getMyChar();
+				if (myC != null && myC.charID == targetCharId)
+				{
+					myC.equip3MaskFashion = maskFashion;
+				}
+				if (GameScr.vCharInMap != null)
+				{
+					for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+					{
+						Char ch = (Char)GameScr.vCharInMap.elementAt(i);
+						if (ch != null && ch.charID == targetCharId)
+						{
+							ch.equip3MaskFashion = maskFashion;
+							break;
+						}
+					}
+				}
+				return;
+			}
 			Char target = (action == 1) ? Char.getMyChar() : GameScr.currentCharViewInfo;
 			if (target == null || (action == 2 && target.charID != targetCharId))
 			{
@@ -780,6 +802,10 @@ public partial class Controller
 						target.arrItemBody[slot] = it;
 					}
 				}
+			}
+			if (action == 1 && target.arrItemBody[43] == null)
+			{
+				target.equip3MaskFashion = -1;
 			}
 		}
 		catch (Exception)
