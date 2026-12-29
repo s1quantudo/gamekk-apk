@@ -313,8 +313,12 @@ public class SelectCharScr : mScreen, IActionListener
 					}
 				}
 			}
-			int num = x + j * (w1char + padchar) + w1char / 2;
+			int cardX = x + j * (w1char + padchar);
+			int num = cardX + w1char / 2;
 			int num2 = 0;
+			int hName = System.Math.Max(11, mFont.tahoma_8b.getHeight());
+			int hLv = System.Math.Max(9, mFont.tahoma_7b_white.getHeight());
+			int hPhai = System.Math.Max(9, mFont.tahoma_7_yellow.getHeight());
 			if (!GameCanvas.isTouch)
 			{
 				num2 = y + h1char / 2 + 16;
@@ -324,27 +328,46 @@ public class SelectCharScr : mScreen, IActionListener
 				SmallImage.drawSmallImage(g, part.pi[Char.CharInfo[0][0][0]].id, num + Char.CharInfo[0][0][1] + part.pi[Char.CharInfo[0][0][0]].dx, num2 - Char.CharInfo[0][0][2] + part.pi[Char.CharInfo[0][0][0]].dy, 0, 0);
 				if (indexSelect == j)
 				{
-					mFont.tahoma_8b.drawString(g, mResources.CHARINGFO[0] + ": " + name[j], GameCanvas.hw, y - 45, mFont.CENTER);
-					mFont.tahoma_7b_white.drawString(g, mResources.CHARINGFO[1] + ": " + level[j], GameCanvas.hw, y - 28, 2, mFont.tahoma_7b_blue);
-					mFont.tahoma_7b_white.drawString(g, phai[j], GameCanvas.hw, y - 16, 2, mFont.tahoma_7b_blue);
+					int ntGap = 3;
+					int ntPhaiY = y - 10 - hPhai;
+					int ntLvY = ntPhaiY - ntGap - hLv;
+					int ntNameY = ntLvY - ntGap - hName;
+					mFont.tahoma_8b.drawString(g, mResources.CHARINGFO[0] + ": " + name[j], GameCanvas.hw, ntNameY, mFont.CENTER);
+					mFont.tahoma_7b_white.drawString(g, mResources.CHARINGFO[1] + ": " + level[j], GameCanvas.hw, ntLvY, mFont.CENTER, mFont.tahoma_7b_blue);
+					mFont.tahoma_7_yellow.drawString(g, phai[j], GameCanvas.hw, ntPhaiY, mFont.CENTER, mFont.tahoma_7b_blue);
 				}
 			}
 			else
 			{
-				int nameY = y + h1char - 43;
-				int lvY = y + h1char - 28;
-				int phaiY = y + h1char - 15;
-				num2 = nameY - 11;
+				int lineGap = (h1char >= 110) ? 4 : 2;
+				int bottomPad = (h1char >= 110) ? 14 : 8;
+				int phaiY = y + h1char - bottomPad - hPhai;
+				int lvY = phaiY - lineGap - hLv;
+				int nameY = lvY - lineGap - hName;
+				int dividerY = nameY - 5;
+				num2 = dividerY - 6;
 				SmallImage.drawSmallImage(g, part4.pi[Char.CharInfo[0][3][0]].id, num + Char.CharInfo[0][3][1] + part4.pi[Char.CharInfo[0][3][0]].dx, num2 - Char.CharInfo[0][3][2] + part4.pi[Char.CharInfo[0][3][0]].dy, 0, 0);
 				SmallImage.drawSmallImage(g, part2.pi[Char.CharInfo[0][1][0]].id, num + Char.CharInfo[0][1][1] + part2.pi[Char.CharInfo[0][1][0]].dx, num2 - Char.CharInfo[0][1][2] + part2.pi[Char.CharInfo[0][1][0]].dy, 0, 0);
 				SmallImage.drawSmallImage(g, part3.pi[Char.CharInfo[0][2][0]].id, num + Char.CharInfo[0][2][1] + part3.pi[Char.CharInfo[0][2][0]].dx, num2 - Char.CharInfo[0][2][2] + part3.pi[Char.CharInfo[0][2][0]].dy, 0, 0);
 				SmallImage.drawSmallImage(g, part.pi[Char.CharInfo[0][0][0]].id, num + Char.CharInfo[0][0][1] + part.pi[Char.CharInfo[0][0][0]].dx, num2 - Char.CharInfo[0][0][2] + part.pi[Char.CharInfo[0][0][0]].dy, 0, 0);
+				int divInset = System.Math.Min(10, w1char / 6);
+				if (indexSelect == j)
+				{
+					g.setColor(Paint.OBSIDIAN_GOLD_BRIGHT, 0.55f);
+				}
+				else
+				{
+					g.setColor(Paint.OBSIDIAN_GOLD_BORDER, 0.30f);
+				}
+				g.fillRect(cardX + divInset, dividerY, w1char - divInset * 2, 1);
+				g.setClip(cardX + 4, y + 4, w1char - 8, h1char - 8);
 				mFont.tahoma_8b.drawString(g, name[j], num, nameY, mFont.CENTER);
 				mFont.tahoma_7b_white.drawString(g, mResources.CHARINGFO[1] + ": " + level[j], num, lvY, mFont.CENTER);
-				if (GameCanvas.w > 200)
+				if (w1char >= 44 && !string.IsNullOrEmpty(phai[j]))
 				{
 					mFont.tahoma_7_yellow.drawString(g, phai[j], num, phaiY, mFont.CENTER);
 				}
+				g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
 			}
 		}
 		base.paint(g);

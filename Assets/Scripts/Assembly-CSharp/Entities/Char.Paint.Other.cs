@@ -130,6 +130,12 @@ public partial class Char
 
 	private int _lastOverheadExtraHeight;
 
+	public int getOverheadBaseHeight()
+	{
+		bool isSpine = !isMoto && !isWolf && !isNewMount && ID_Bien_Hinh < 0 && global::CharSpineRenderer.ShouldUseSpineChar(this);
+		return ch + (isSpine ? 24 : 14);
+	}
+
 	public virtual void paint(mGraphics g)
 	{
 		if (!isPaint())
@@ -148,7 +154,7 @@ public partial class Char
 			return;
 		}
 		getEffectiveVisualOffset(out int effRiderDx, out int effRiderDy);
-		heightCharName = ch + 5 + effRiderDy + _lastOverheadExtraHeight;
+		heightCharName = getOverheadBaseHeight() + effRiderDy + _lastOverheadExtraHeight;
 		paintBottomDataEff(g, cx, cy, -heightCharName, cdir, ch, effRiderDy, effRiderDx);
 		if (statusMe == 15 || (moveFast != null && moveFast[0] > 0))
 		{
@@ -546,13 +552,14 @@ public partial class Char
 			getEffectiveVisualOffset(out int effDx, out int effDy);
 			int nameX = cx + effDx;
 			int nameBaseY = cy - effDy;
+			int overheadBase = getOverheadBaseHeight();
 			if (getMyChar().charFocus == null || !getMyChar().charFocus.Equals(this))
 			{
-				drawVipNameOrDefault(g, cName, nameX, nameBaseY - (ch + 5 + mFont.tahoma_7.getHeight()), mFont.CENTER, mFont.tahoma_7_yellow);
+				drawVipNameOrDefault(g, cName, nameX, nameBaseY - (overheadBase + mFont.tahoma_7.getHeight()), mFont.CENTER, mFont.tahoma_7_yellow);
 			}
 			else if (getMyChar().charFocus != null && getMyChar().charFocus.Equals(this))
 			{
-				drawVipNameOrDefault(g, cName, nameX, nameBaseY - ch - mFont.tahoma_7_green.getHeight() - 10, mFont.CENTER, mFont.tahoma_7_yellow);
+				drawVipNameOrDefault(g, cName, nameX, nameBaseY - overheadBase - mFont.tahoma_7_green.getHeight() - 5, mFont.CENTER, mFont.tahoma_7_yellow);
 			}
 		}
 	}
@@ -561,7 +568,7 @@ public partial class Char
 	{
 		getEffectiveVisualOffset(out int effDx, out int effDy);
 		int nameX = cx + effDx;
-		int baseOverhead = ch + 5 + effDy;
+		int baseOverhead = getOverheadBaseHeight() + effDy;
 		heightCharName = baseOverhead;
 		if (isInvisible && !me)
 		{

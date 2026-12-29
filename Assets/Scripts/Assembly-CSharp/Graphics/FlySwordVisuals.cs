@@ -28,8 +28,8 @@ public static class FlySwordVisuals
         public float BackWidth = 52f;
         public float OffsetX = -0.055f;
         public float OffsetY = 2.5f;
-        public float BackOffsetX = -25.0f;
-        public float BackOffsetY = -20.0f;
+        public float BackOffsetX = -30.0f;
+        public float BackOffsetY = -25.0f;
         public float BackAngle = 0.0f;
         public float BobAmp = 2.4f;
         public float IdleHoldDuration = 5.0f;

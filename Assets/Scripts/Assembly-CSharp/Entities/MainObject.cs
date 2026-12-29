@@ -39,6 +39,12 @@ public class MainObject
 		return effectId == 123;
 	}
 
+	private static int GetExtraEffectAnchorY(short effectId)
+	{
+		// 188 = Lồng Đèn Cá Voi (ô Pet Trang bị 1 — nâng cao vị trí neo)
+		return (effectId == 188) ? -14 : 0;
+	}
+
 	public void paintTopDataEff(mGraphics g, int x, int y, int dy)
 	{
 		paintTopDataEff(g, x, y, dy, 1, 32, 0, 0);
@@ -73,6 +79,7 @@ public class MainObject
 					{
 						y2 = y - dyHorse;
 					}
+					y2 += GetExtraEffectAnchorY(dataSkillEff.idEff);
 				}
 				dataSkillEff.paintTopEff(g, x2, y2);
 			}
@@ -113,6 +120,7 @@ public class MainObject
 					{
 						y2 = y - dyHorse;
 					}
+					y2 += GetExtraEffectAnchorY(dataSkillEff.idEff);
 				}
 				dataSkillEff.paintBottomEff(g, x2, y2);
 			}

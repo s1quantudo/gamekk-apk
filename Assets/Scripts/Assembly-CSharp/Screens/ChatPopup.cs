@@ -156,7 +156,7 @@ public class ChatPopup : Effect2, IActionListener
 			c.getEffectiveVisualOffset(out int effDx, out int effDy);
 			cx = c.cx + effDx;
 			cy = c.cy;
-			ch = c.ch + effDy + 10;
+			ch = c.getOverheadBaseHeight() + effDy + 14;
 		}
 		if (delay > 0)
 		{

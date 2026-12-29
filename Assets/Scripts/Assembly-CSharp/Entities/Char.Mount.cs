@@ -72,12 +72,13 @@ public partial class Char
 		{
 			mobMe.owner = this;
 		}
+		getEffectiveVisualOffset(out _, out int petDy);
 		if (mobMe.templateId == 122 || mobMe.templateId == 70 || (mobMe.getTemplate() != null && mobMe.getTemplate().typeFly == 1))
 		{
 			if (mobMe.status != 3)
 			{
 				mobMe.xFirst = cx + (3 - GameCanvas.gameTick % 6) * 6;
-				mobMe.yFirst = cy - getDyHorse() - 60;
+				mobMe.yFirst = cy - petDy - 74;
 			}
 			mobMe.update();
 			return;
@@ -87,16 +88,16 @@ public partial class Char
 			if (cdir == -1)
 			{
 				mobMe.xFirst = cx + 20;
-				mobMe.yFirst = cy;
+				mobMe.yFirst = cy - petDy - 34;
 				mobMe.dir = cdir;
-				mobMe.y = cy - 20;
+				mobMe.y = cy - petDy - 34;
 			}
 			else
 			{
 				mobMe.xFirst = cx - 20;
-				mobMe.yFirst = cy;
+				mobMe.yFirst = cy - petDy - 34;
 				mobMe.dir = cdir;
-				mobMe.y = cy - 20;
+				mobMe.y = cy - petDy - 34;
 			}
 			int num = mobMe.xFirst - mobMe.x;
 			int num2 = mobMe.yFirst - mobMe.y;
@@ -123,12 +124,13 @@ public partial class Char
 			updateNew_NobMe();
 			return;
 		}
+		getEffectiveVisualOffset(out _, out int petDy);
 		if (mobMe.templateId == 122 || mobMe.templateId == 70 || (mobMe.getTemplate() != null && mobMe.getTemplate().typeFly == 1))
 		{
 			if (mobMe.status != 3)
 			{
 				mobMe.xFirst = cx + (3 - GameCanvas.gameTick % 6) * 6;
-				mobMe.yFirst = cy - getDyHorse() - 60;
+				mobMe.yFirst = cy - petDy - 74;
 				int num = mobMe.xFirst - mobMe.x;
 				int num2 = mobMe.yFirst - mobMe.y;
 				if (num > 50 || num < -50)
@@ -148,16 +150,16 @@ public partial class Char
 			if (cdir == -1)
 			{
 				mobMe.xFirst = cx + 20;
-				mobMe.yFirst = cy;
+				mobMe.yFirst = cy - petDy - 34;
 				mobMe.dir = cdir;
-				mobMe.y = cy - 20;
+				mobMe.y = cy - petDy - 34;
 			}
 			else
 			{
 				mobMe.xFirst = cx - 20;
-				mobMe.yFirst = cy;
+				mobMe.yFirst = cy - petDy - 34;
 				mobMe.dir = cdir;
-				mobMe.y = cy - 20;
+				mobMe.y = cy - petDy - 34;
 			}
 			int num3 = mobMe.xFirst - mobMe.x;
 			int num4 = mobMe.yFirst - mobMe.y;
