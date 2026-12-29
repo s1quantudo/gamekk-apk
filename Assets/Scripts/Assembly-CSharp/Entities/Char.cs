@@ -963,9 +963,9 @@ public partial class Char : MainObject
 
 	private byte fMatNaUI;
 
-	private int dynewhhorse;
+	public int dynewhhorse;
 
-	private int dxnewhorse;
+	public int dxnewhorse;
 
 	private sbyte frameFix = 2;
     public static ref bool isManualFocus => ref _S.isManualFocus;
