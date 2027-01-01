@@ -243,6 +243,67 @@ public partial class Service
 		finally { if (message != null) message.cleanup(); }
 	}
 
+	public void sendHoatDongClaimMilestone(int milestoneId)
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(2);
+			message.writer().writeByte(7);
+			message.writer().writeByte(milestoneId);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
+	public void sendHoatDongClaimAllMilestones()
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(2);
+			message.writer().writeByte(8);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
+	public void sendHoatDongClaimDailyQuest(int questId)
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(2);
+			message.writer().writeByte(9);
+			message.writer().writeByte(questId);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
+	public void sendHoatDongBuySeasonShop(string seasonId, string pkgCode, int quantity)
+	{
+		Message message = null;
+		try
+		{
+			message = new Message((sbyte)Cmd.SUB_COMMAND_NEW);
+			message.writer().writeByte(2);
+			message.writer().writeByte(10);
+			message.writer().writeUTF(seasonId ?? string.Empty);
+			message.writer().writeUTF(pkgCode ?? string.Empty);
+			message.writer().writeInt(quantity);
+			session.sendMessage(message);
+		}
+		catch (Exception ex) { Out.println(ex.Message + ex.StackTrace); }
+		finally { if (message != null) message.cleanup(); }
+	}
+
 	public void requestHoatDongData(int tab, int sub)
 	{
 		requestHoatDongAll();

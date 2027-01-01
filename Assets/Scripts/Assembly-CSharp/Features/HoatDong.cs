@@ -2,124 +2,135 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Hệ thống HOẠT ĐỘNG 4 mục chuẩn OCD (Khung Bảng Chuẩn 2 Cột Size L: 355 x 215 px) — Đợt 3.
+/// Hệ thống HOẠT ĐỘNG 7 mục chuẩn OCD (Khung Bảng Chuẩn 2 Cột Size L: 355 x 215 px) — Khai Niên Vạn Lộc 2027.
 /// Giao tiếp qua CMD -124 (feature = 2):
-///   0: Sự Kiện (Bài mô tả phân cấp logic, sạch đẹp, chỉ dùng tập dấu câu quy chuẩn)
-///   1: Shop Sự Kiện (3 khung: Tên SK, Điểm SK, Lưới 2 cột x 2 hàng thẻ + ô SL + nút Mua/Đóng ngoài bảng)
-///   2: Shop Đổi (1 khung full cuộn dọc đầy đủ 15 công thức NPC Hùng Võ Sư ID 36)
-///   3: Chiến Trường (2 nhóm WIN & LOSE x 5 mốc hạng, nhận thưởng trực tiếp tại mốc đạt được)
+///   0: Sự Kiện (4 mục con: Tiến Độ + 2 Thanh Server + TOP 10, Mốc Quà 1-10 + Nhận Tất Cả, NV Ngày 1-5, Thể Lệ)
+///   1: Shop SK (Shop Sự Kiện chính đang mở — 16 gói K01..K16)
+///   2: Shop SK Cũ (Shop Gia Hạn 72h tách riêng, hiện tên mùa, số dư & hạn đóng)
+///   3: Shop Đổi (10 công thức NPC Hùng Võ Sư ID 36)
+///   4: Chiến Trường (2 nhóm WIN & LOSE x 5 mốc hạng)
+///   5: Top Level (Đua Top Level)
+///   6: Top Dame (Đua Top Dame 6 Phái)
 /// </summary>
 public partial class HoatDong : IActionListener
 {
+	public sealed class __TabState
+	{
+		public HoatDong _listener;
+		public Command _cmdBuy;
+		public int _selectedTab;
+		public int _eventSubTab; // 0=Tiến Độ, 1=Mốc Quà, 2=NV Ngày, 3=Thể Lệ
+		public bool _isLoading;
+		public string _eventDocTitle;
+		public sbyte[] _rawDocLevels;
+		public string[] _rawDocTexts;
+		public WrappedDocLine[] _wrappedDocLines;
+		public int _docTotalHeight;
+		public int _lastWrappedWidth;
+		public string _eventShopTitle;
+		public int _eventShopPoint;
+		public EventShopOfferCard[] _offers;
+		public int _selectedOfferIdx;
+		public int _selectedGraceOfferIdx;
+		public int _editingQtyOfferIdx;
+		public bool _editingQtyIsGrace;
+		public ShopDoiRecipeRow[] _recipes;
+		public sbyte _warActiveGroup;
+		public sbyte _warActiveBucket;
+		public bool _warClaimed;
+		public int _warPlayerPoint;
+		public WarTierRow[] _warRows;
+		public RaceBoardState _topLevelBoard;
+		public RaceBoardState _topDameBoard;
+		public SeasonalLiveState _seasonal;
+		public int[] _tabScrollY;
+		public float[] _tabPosY;
+		public float _scrollVelY;
+		public float _scrollEmaVelY;
+		public float _scrollPreTouchVelY;
+		public int _scrollStillFramesY;
+		public bool _scrollWasRunningOnDown;
+		public float _stripPosX;
+		public float _stripVelX;
+		public float _stripEmaVelX;
+		public int _stripStillFramesX;
+		public int _inertiaStripRow;
+		public int _inertiaStripMaxX;
+		public bool _touchActive;
+		public int _downX;
+		public int _downY;
+		public int _lastX;
+		public int _lastY;
+		public int _dragAxis;
+		public int _dragStripRow;
+		public int _dragStripMaxX;
+		public bool _downInVertArea;
+	}
 
-    public sealed class __TabState
-    {
-        public HoatDong _listener;
-        public Command _cmdBuy;
-        public int _selectedTab;
-        public bool _isLoading;
-        public string _eventDocTitle;
-        public sbyte[] _rawDocLevels;
-        public string[] _rawDocTexts;
-        public WrappedDocLine[] _wrappedDocLines;
-        public int _docTotalHeight;
-        public int _lastWrappedWidth;
-        public string _eventShopTitle;
-        public int _eventShopPoint;
-        public EventShopOfferCard[] _offers;
-        public int _selectedOfferIdx;
-        public int _editingQtyOfferIdx;
-        public ShopDoiRecipeRow[] _recipes;
-        public sbyte _warActiveGroup;
-        public sbyte _warActiveBucket;
-        public bool _warClaimed;
-        public int _warPlayerPoint;
-        public WarTierRow[] _warRows;
-        public RaceBoardState _topLevelBoard;
-        public RaceBoardState _topDameBoard;
-        public int[] _tabScrollY;
-        public float[] _tabPosY;
-        public float _scrollVelY;
-        public float _scrollEmaVelY;
-        public float _scrollPreTouchVelY;
-        public int _scrollStillFramesY;
-        public bool _scrollWasRunningOnDown;
-        public float _stripPosX;
-        public float _stripVelX;
-        public float _stripEmaVelX;
-        public int _stripStillFramesX;
-        public int _inertiaStripRow;
-        public int _inertiaStripMaxX;
-        public bool _touchActive;
-        public int _downX;
-        public int _downY;
-        public int _lastX;
-        public int _lastY;
-        public int _dragAxis;
-        public int _dragStripRow;
-        public int _dragStripMaxX;
-        public bool _downInVertArea;
-    }
+	private static void _InitTabState(__TabState s)
+	{
+		s._listener = new HoatDong();
+		s._selectedTab = 0;
+		s._eventSubTab = 0;
+		s._isLoading = true;
+		s._eventDocTitle = "Khai Niên Vạn Lộc 2027";
+		s._rawDocLevels = new sbyte[0];
+		s._rawDocTexts = new string[0];
+		s._wrappedDocLines = new WrappedDocLine[0];
+		s._docTotalHeight = 0;
+		s._lastWrappedWidth = -1;
+		s._eventShopTitle = "Khai Niên Vạn Lộc 2027";
+		s._eventShopPoint = 0;
+		s._offers = new EventShopOfferCard[0];
+		s._selectedOfferIdx = 0;
+		s._selectedGraceOfferIdx = 0;
+		s._editingQtyOfferIdx = -1;
+		s._editingQtyIsGrace = false;
+		s._recipes = new ShopDoiRecipeRow[0];
+		s._warActiveGroup = -1;
+		s._warActiveBucket = -1;
+		s._warClaimed = false;
+		s._warPlayerPoint = 0;
+		s._warRows = new WarTierRow[0];
+		s._topLevelBoard = new RaceBoardState();
+		s._topDameBoard = new RaceBoardState();
+		s._seasonal = new SeasonalLiveState();
+		s._tabScrollY = new int[7];
+		s._tabPosY = new float[7];
+		s._scrollVelY = 0f;
+		s._scrollEmaVelY = 0f;
+		s._scrollPreTouchVelY = 0f;
+		s._scrollStillFramesY = 0;
+		s._scrollWasRunningOnDown = false;
+		s._stripPosX = 0f;
+		s._stripVelX = 0f;
+		s._stripEmaVelX = 0f;
+		s._stripStillFramesX = 0;
+		s._inertiaStripRow = -1;
+		s._inertiaStripMaxX = 0;
+		s._touchActive = false;
+		s._dragAxis = 0;
+		s._dragStripRow = -1;
+		s._dragStripMaxX = 0;
+		s._downInVertArea = false;
+	}
 
-    private static void _InitTabState(__TabState s)
-    {
-        s._listener = new HoatDong();
-        s._selectedTab = 0;
-        s._isLoading = true;
-        s._eventDocTitle = "Sự Kiện Hè";
-        s._rawDocLevels = new sbyte[0];
-        s._rawDocTexts = new string[0];
-        s._wrappedDocLines = new WrappedDocLine[0];
-        s._docTotalHeight = 0;
-        s._lastWrappedWidth = -1;
-        s._eventShopTitle = "Sự Kiện Hè";
-        s._eventShopPoint = 0;
-        s._offers = new EventShopOfferCard[0];
-        s._selectedOfferIdx = 0;
-        s._editingQtyOfferIdx = -1;
-        s._recipes = new ShopDoiRecipeRow[0];
-        s._warActiveGroup = -1;
-        s._warActiveBucket = -1;
-        s._warClaimed = false;
-        s._warPlayerPoint = 0;
-        s._warRows = new WarTierRow[0];
-        s._topLevelBoard = new RaceBoardState();
-        s._topDameBoard = new RaceBoardState();
-        s._tabScrollY = new int[6];
-        s._tabPosY = new float[6];
-        s._scrollVelY = 0f;
-        s._scrollEmaVelY = 0f;
-        s._scrollPreTouchVelY = 0f;
-        s._scrollStillFramesY = 0;
-        s._scrollWasRunningOnDown = false;
-        s._stripPosX = 0f;
-        s._stripVelX = 0f;
-        s._stripEmaVelX = 0f;
-        s._stripStillFramesX = 0;
-        s._inertiaStripRow = -1;
-        s._inertiaStripMaxX = 0;
-        s._touchActive = false;
-        s._dragAxis = 0;
-        s._dragStripRow = -1;
-        s._dragStripMaxX = 0;
-        s._downInVertArea = false;
-    }
+	private static __TabState _S
+	{
+		get
+		{
+			var ctx = global::GameContext.Current;
+			var s = ctx.__S_HoatDong;
+			if (s == null)
+			{
+				s = new __TabState();
+				ctx.__S_HoatDong = s;
+				_InitTabState(s);
+			}
+			return s;
+		}
+	}
 
-    private static __TabState _S
-    {
-        get
-        {
-            var ctx = global::GameContext.Current;
-            var s = ctx.__S_HoatDong;
-            if (s == null)
-            {
-                s = new __TabState();
-                ctx.__S_HoatDong = s;
-                _InitTabState(s);
-            }
-            return s;
-        }
-    }
 	public sealed class WrappedDocLine
 	{
 		public sbyte level;
@@ -131,6 +142,7 @@ public partial class HoatDong : IActionListener
 	public sealed class EventShopOfferCard
 	{
 		public int index;
+		public string pkgCode = string.Empty;
 		public string title = string.Empty;
 		public int pointPrice;
 		public Item previewItem;
@@ -176,68 +188,165 @@ public partial class HoatDong : IActionListener
 		public bool myClaimed = false;
 		public RaceTierRow[] rows = new RaceTierRow[0];
 	}
-    private static HoatDong _listener => _S._listener;
+
+	public sealed class DailyQuestRow
+	{
+		public int id;
+		public string title = string.Empty;
+		public int progress;
+		public int target;
+		public int knbReward;
+		public sbyte state; // 0=chưa đủ, 1=có thể nhận, 2=đã nhận, 3=đã đóng
+	}
+
+	public sealed class MilestoneRow
+	{
+		public int id;
+		public long serverReq;
+		public long personalGtReq;
+		public long expReward;
+		public string condText = string.Empty;
+		public sbyte state; // 0=khóa, 1=có thể nhận, 2=đã nhận, 3=đã đóng
+		public PhucLoi.RewardSlot[] slots = new PhucLoi.RewardSlot[0];
+		public int scrollX;
+	}
+
+	public sealed class SeasonalTopRow
+	{
+		public int rank;
+		public string charName = string.Empty;
+		public long topPoint;
+	}
+
+	public sealed class SeasonalLiveState
+	{
+		public bool hasSeasonal;
+		public string seasonId = string.Empty;
+		public string seasonName = string.Empty;
+		public sbyte phase; // 0=PRE_START, 1=MAIN_ACTIVE, 2=GRACE_72H, 3=CLOSED
+		public string scheduleText = string.Empty;
+		public string shopDeadlineText = string.Empty;
+		public long myTopPoint;
+		public long myShopPoint;
+		public long myKnbOwned;
+		public long myAccountKnbBurned;
+		public bool userActivated;
+		public long totalKnbSeason;
+		public long seasonGoal = 1000000L;
+		public long cycleProgress;
+		public long buffThreshold = 10000L;
+		public long bossThreshold = 50000L;
+		public long buffRemainSec;
+		public int bossQueueCount;
+		public DailyQuestRow[] dailyQuests = new DailyQuestRow[0];
+		public MilestoneRow[] milestones = new MilestoneRow[0];
+		public SeasonalTopRow[] topRows = new SeasonalTopRow[0];
+
+		public bool hasGraceShop;
+		public string graceSeasonId = string.Empty;
+		public string graceSeasonName = string.Empty;
+		public string graceDeadlineText = string.Empty;
+		public long graceShopPoint;
+		public EventShopOfferCard[] graceOffers = new EventShopOfferCard[0];
+	}
+
+	private static HoatDong _listener => _S._listener;
 
 	private const int ACT_CMD_BUY_EVENT_SHOP = 9901;
 	private const int ACT_INPUT_OFFER_QTY = 9902;
 	private const int ACT_CONFIRM_BUY_EVENT_SHOP = 9910;
 	private const int ACT_CONFIRM_SHOP_DOI = 9911;
+	private const int ACT_CONFIRM_BUY_SEASON_SHOP = 9912;
 
-	private static readonly string[] TAB_TITLES = new string[6]
+	private static readonly string[] TAB_TITLES = new string[7]
 	{
 		"Sự Kiện",
-		"Shop Sự Kiện",
+		"Shop SK",
+		"Shop SK Cũ",
 		"Shop Đổi",
 		"Chiến Trường",
 		"Top Level",
 		"Top Dame"
 	};
-    private static ref Command _cmdBuy => ref _S._cmdBuy;
-    private static ref int _selectedTab => ref _S._selectedTab;
-    private static ref bool _isLoading => ref _S._isLoading;
-    private static ref string _eventDocTitle => ref _S._eventDocTitle;
-    private static ref sbyte[] _rawDocLevels => ref _S._rawDocLevels;
-    private static ref string[] _rawDocTexts => ref _S._rawDocTexts;
-    private static ref WrappedDocLine[] _wrappedDocLines => ref _S._wrappedDocLines;
-    private static ref int _docTotalHeight => ref _S._docTotalHeight;
-    private static ref int _lastWrappedWidth => ref _S._lastWrappedWidth;
-    private static ref string _eventShopTitle => ref _S._eventShopTitle;
-    private static ref int _eventShopPoint => ref _S._eventShopPoint;
-    private static ref EventShopOfferCard[] _offers => ref _S._offers;
-    private static ref int _selectedOfferIdx => ref _S._selectedOfferIdx;
-    private static ref int _editingQtyOfferIdx => ref _S._editingQtyOfferIdx;
-    private static ref ShopDoiRecipeRow[] _recipes => ref _S._recipes;
-    private static ref sbyte _warActiveGroup => ref _S._warActiveGroup;
-    private static ref sbyte _warActiveBucket => ref _S._warActiveBucket;
-    private static ref bool _warClaimed => ref _S._warClaimed;
-    private static ref int _warPlayerPoint => ref _S._warPlayerPoint;
-    private static ref WarTierRow[] _warRows => ref _S._warRows;
-    private static ref RaceBoardState _topLevelBoard => ref _S._topLevelBoard;
-    private static ref RaceBoardState _topDameBoard => ref _S._topDameBoard;
-    private static int[] _tabScrollY => _S._tabScrollY;
-    private static float[] _tabPosY => _S._tabPosY;
-    private static ref float _scrollVelY => ref _S._scrollVelY;
-    private static ref float _scrollEmaVelY => ref _S._scrollEmaVelY;
-    private static ref float _scrollPreTouchVelY => ref _S._scrollPreTouchVelY;
-    private static ref int _scrollStillFramesY => ref _S._scrollStillFramesY;
-    private static ref bool _scrollWasRunningOnDown => ref _S._scrollWasRunningOnDown;
-    private static ref float _stripPosX => ref _S._stripPosX;
-    private static ref float _stripVelX => ref _S._stripVelX;
-    private static ref float _stripEmaVelX => ref _S._stripEmaVelX;
-    private static ref int _stripStillFramesX => ref _S._stripStillFramesX;
-    private static ref int _inertiaStripRow => ref _S._inertiaStripRow;
-    private static ref int _inertiaStripMaxX => ref _S._inertiaStripMaxX;
-    private static ref bool _touchActive => ref _S._touchActive;
-    private static ref int _downX => ref _S._downX;
-    private static ref int _downY => ref _S._downY;
-    private static ref int _lastX => ref _S._lastX;
-    private static ref int _lastY => ref _S._lastY;
-    private static ref int _dragAxis => ref _S._dragAxis;
-    private static ref int _dragStripRow => ref _S._dragStripRow;
-    private static ref int _dragStripMaxX => ref _S._dragStripMaxX;
-    private static ref bool _downInVertArea => ref _S._downInVertArea;
 
-	// Kích thước chuẩn OCD cho từng tab trong vùng phải (259 x 195 px)
+	private static readonly string[] TAB_TITLES_PORTRAIT = new string[7]
+	{
+		"Sự Kiện",
+		"Shop SK",
+		"Shop Cũ",
+		"Shop Đổi",
+		"Ch.Trường",
+		"Top Level",
+		"Top Dame"
+	};
+
+	private static readonly string[] EVENT_SUB_TITLES = new string[4]
+	{
+		"Tiến Độ",
+		"Mốc Quà",
+		"NV Ngày",
+		"Thể Lệ"
+	};
+
+	private static ref Command _cmdBuy => ref _S._cmdBuy;
+	private static ref int _selectedTab => ref _S._selectedTab;
+	private static ref int _eventSubTab => ref _S._eventSubTab;
+	private static ref bool _isLoading => ref _S._isLoading;
+	private static ref string _eventDocTitle => ref _S._eventDocTitle;
+	private static ref sbyte[] _rawDocLevels => ref _S._rawDocLevels;
+	private static ref string[] _rawDocTexts => ref _S._rawDocTexts;
+	private static ref WrappedDocLine[] _wrappedDocLines => ref _S._wrappedDocLines;
+	private static ref int _docTotalHeight => ref _S._docTotalHeight;
+	private static ref int _lastWrappedWidth => ref _S._lastWrappedWidth;
+	private static ref string _eventShopTitle => ref _S._eventShopTitle;
+	private static ref int _eventShopPoint => ref _S._eventShopPoint;
+	private static ref EventShopOfferCard[] _offers => ref _S._offers;
+	private static ref int _selectedOfferIdx => ref _S._selectedOfferIdx;
+	private static ref int _selectedGraceOfferIdx => ref _S._selectedGraceOfferIdx;
+	private static ref int _editingQtyOfferIdx => ref _S._editingQtyOfferIdx;
+	private static ref bool _editingQtyIsGrace => ref _S._editingQtyIsGrace;
+	private static ref ShopDoiRecipeRow[] _recipes => ref _S._recipes;
+	private static ref sbyte _warActiveGroup => ref _S._warActiveGroup;
+	private static ref sbyte _warActiveBucket => ref _S._warActiveBucket;
+	private static ref bool _warClaimed => ref _S._warClaimed;
+	private static ref int _warPlayerPoint => ref _S._warPlayerPoint;
+	private static ref WarTierRow[] _warRows => ref _S._warRows;
+	private static ref RaceBoardState _topLevelBoard => ref _S._topLevelBoard;
+	private static ref RaceBoardState _topDameBoard => ref _S._topDameBoard;
+	private static ref SeasonalLiveState _seasonal => ref _S._seasonal;
+	private static int[] _tabScrollY => _S._tabScrollY;
+	private static float[] _tabPosY => _S._tabPosY;
+	private static ref float _scrollVelY => ref _S._scrollVelY;
+	private static ref float _scrollEmaVelY => ref _S._scrollEmaVelY;
+	private static ref float _scrollPreTouchVelY => ref _S._scrollPreTouchVelY;
+	private static ref int _scrollStillFramesY => ref _S._scrollStillFramesY;
+	private static ref bool _scrollWasRunningOnDown => ref _S._scrollWasRunningOnDown;
+	private static ref float _stripPosX => ref _S._stripPosX;
+	private static ref float _stripVelX => ref _S._stripVelX;
+	private static ref float _stripEmaVelX => ref _S._stripEmaVelX;
+	private static ref int _stripStillFramesX => ref _S._stripStillFramesX;
+	private static ref int _inertiaStripRow => ref _S._inertiaStripRow;
+	private static ref int _inertiaStripMaxX => ref _S._inertiaStripMaxX;
+	private static ref bool _touchActive => ref _S._touchActive;
+	private static ref int _downX => ref _S._downX;
+	private static ref int _downY => ref _S._downY;
+	private static ref int _lastX => ref _S._lastX;
+	private static ref int _lastY => ref _S._lastY;
+	private static ref int _dragAxis => ref _S._dragAxis;
+	private static ref int _dragStripRow => ref _S._dragStripRow;
+	private static ref int _dragStripMaxX => ref _S._dragStripMaxX;
+	private static ref bool _downInVertArea => ref _S._downInVertArea;
+
+	// Kích thước chuẩn OCD cho từng tab trong vùng phải
+	private const int SUBTAB_H = 19;
+	private const int SUBTAB_GAP = 3;
+	private const int MILESTONE_HEADER_H = 22;
+	private const int MILESTONE_ROW_H = 62;
+	private const int MILESTONE_ROW_GAP = 4;
+	private const int DAILY_HEADER_H = 19;
+	private const int DAILY_ROW_H = 44;
+	private const int DAILY_ROW_GAP = 4;
+
 	private const int OFFER_CARD_H = 79;
 	private const int OFFER_ROW_GAP = 4;
 	private const int OFFER_ROW_STRIDE = OFFER_CARD_H + OFFER_ROW_GAP;
@@ -262,6 +371,7 @@ public partial class HoatDong : IActionListener
 			_cmdBuy = new Command("Mua", _listener, ACT_CMD_BUY_EVENT_SHOP, null);
 		}
 		_selectedTab = 0;
+		_eventSubTab = 0;
 		_isLoading = true;
 		for (int i = 0; i < _tabScrollY.Length; i++)
 		{
@@ -307,7 +417,10 @@ public partial class HoatDong : IActionListener
 		}
 		gs.right = gs.cmdCloseAll;
 		gs.center = null;
-		if (_selectedTab == 1)
+		bool canBuyMain = _selectedTab == 1 && _offers != null && _offers.Length > 0;
+		bool canBuyGrace = _selectedTab == 2 && _seasonal != null && _seasonal.hasGraceShop
+			&& _seasonal.graceOffers != null && _seasonal.graceOffers.Length > 0;
+		if (canBuyMain || canBuyGrace)
 		{
 			gs.left = _cmdBuy;
 		}
@@ -355,7 +468,7 @@ public partial class HoatDong : IActionListener
 	{
 		myReader r = msg.reader();
 
-		// 1. Sự Kiện
+		// 1. Sự Kiện (Doc)
 		_eventDocTitle = r.readUTF();
 		int docCount = r.readShort();
 		if (docCount < 0) docCount = 0;
@@ -381,14 +494,7 @@ public partial class HoatDong : IActionListener
 			c.title = r.readUTF();
 			c.pointPrice = r.readInt();
 			c.previewItem = PhucLoi.ReadPreviewItem(r);
-			c.iconSlot = new PhucLoi.RewardSlot
-			{
-				kind = PhucLoi.SLOT_ITEM,
-				item = c.previewItem,
-				amount = (c.previewItem != null) ? c.previewItem.quantity : 1,
-				iconId = (c.previewItem != null && c.previewItem.template != null) ? c.previewItem.template.iconID : 0,
-				badge = (c.previewItem != null && c.previewItem.quantity > 1) ? PhucLoi.FormatSlotCount(c.previewItem.quantity) : string.Empty
-			};
+			c.iconSlot = BuildOfferIconSlot(c.previewItem);
 			if (oldOffers != null && i < oldOffers.Length && oldOffers[i] != null && oldOffers[i].inputQty >= 1)
 			{
 				c.inputQty = oldOffers[i].inputQty;
@@ -450,7 +556,7 @@ public partial class HoatDong : IActionListener
 			}
 		}
 
-		// 5 & 6. Đua Top Level & Đua Top Dame (tương thích ngược bằng available())
+		// 5 & 6. Đua Top Level & Đua Top Dame
 		if (r.available() > 0)
 		{
 			_topLevelBoard = ReadRaceBoard(r, _topLevelBoard);
@@ -460,8 +566,152 @@ public partial class HoatDong : IActionListener
 			_topDameBoard = ReadRaceBoard(r, _topDameBoard);
 		}
 
+		// 7. Khai Niên Vạn Lộc / Multi-season live payload
+		if (r.available() > 0)
+		{
+			_seasonal = ReadSeasonalLiveState(r, _seasonal);
+		}
+		else
+		{
+			_seasonal = new SeasonalLiveState();
+		}
+
 		_isLoading = false;
 		syncCommandBar();
+	}
+
+	private static PhucLoi.RewardSlot BuildOfferIconSlot(Item previewItem)
+	{
+		return new PhucLoi.RewardSlot
+		{
+			kind = PhucLoi.SLOT_ITEM,
+			item = previewItem,
+			amount = (previewItem != null) ? previewItem.quantity : 1,
+			iconId = (previewItem != null && previewItem.template != null) ? previewItem.template.iconID : 0,
+			badge = (previewItem != null && previewItem.quantity > 1) ? PhucLoi.FormatSlotCount(previewItem.quantity) : string.Empty
+		};
+	}
+
+	private static SeasonalLiveState ReadSeasonalLiveState(myReader r, SeasonalLiveState prev)
+	{
+		SeasonalLiveState st = new SeasonalLiveState();
+		st.hasSeasonal = r.readBoolean();
+		if (!st.hasSeasonal)
+		{
+			return st;
+		}
+		st.seasonId = r.readUTF();
+		st.seasonName = r.readUTF();
+		st.phase = r.readByte();
+		st.scheduleText = r.readUTF();
+		st.shopDeadlineText = r.readUTF();
+		st.myTopPoint = r.readLong();
+		st.myShopPoint = r.readLong();
+		st.myKnbOwned = r.readLong();
+		st.myAccountKnbBurned = r.readLong();
+		st.userActivated = r.readBoolean();
+		st.totalKnbSeason = r.readLong();
+		st.seasonGoal = r.readLong();
+		st.cycleProgress = r.readLong();
+		st.buffThreshold = r.readLong();
+		st.bossThreshold = r.readLong();
+		st.buffRemainSec = r.readLong();
+		st.bossQueueCount = r.readInt();
+
+		int codeCount = r.readUnsignedByte();
+		for (int i = 0; i < codeCount; i++)
+		{
+			string code = r.readUTF();
+			if (_offers != null && i < _offers.Length && _offers[i] != null)
+			{
+				_offers[i].pkgCode = code;
+			}
+		}
+
+		int dailyCount = r.readUnsignedByte();
+		st.dailyQuests = new DailyQuestRow[dailyCount];
+		for (int i = 0; i < dailyCount; i++)
+		{
+			DailyQuestRow dq = new DailyQuestRow();
+			dq.id = r.readByte();
+			dq.title = r.readUTF();
+			dq.progress = r.readInt();
+			dq.target = r.readInt();
+			dq.knbReward = r.readInt();
+			dq.state = r.readByte();
+			st.dailyQuests[i] = dq;
+		}
+
+		int msCount = r.readUnsignedByte();
+		st.milestones = new MilestoneRow[msCount];
+		for (int i = 0; i < msCount; i++)
+		{
+			MilestoneRow mr = new MilestoneRow();
+			mr.id = r.readByte();
+			mr.serverReq = r.readLong();
+			mr.personalGtReq = r.readLong();
+			mr.expReward = r.readLong();
+			mr.condText = r.readUTF();
+			mr.state = r.readByte();
+			mr.slots = PhucLoi.ReadRewardSlots(r);
+			if (prev != null && prev.milestones != null && i < prev.milestones.Length && prev.milestones[i] != null)
+			{
+				mr.scrollX = prev.milestones[i].scrollX;
+			}
+			st.milestones[i] = mr;
+		}
+
+		int topCount = r.readUnsignedByte();
+		st.topRows = new SeasonalTopRow[topCount];
+		for (int i = 0; i < topCount; i++)
+		{
+			SeasonalTopRow tr = new SeasonalTopRow();
+			tr.rank = r.readByte();
+			tr.charName = r.readUTF();
+			tr.topPoint = r.readLong();
+			st.topRows[i] = tr;
+		}
+
+		st.hasGraceShop = r.readBoolean();
+		if (st.hasGraceShop)
+		{
+			st.graceSeasonId = r.readUTF();
+			st.graceSeasonName = r.readUTF();
+			st.graceDeadlineText = r.readUTF();
+			st.graceShopPoint = r.readLong();
+			int gCount = r.readUnsignedByte();
+			EventShopOfferCard[] oldGrace = (prev != null) ? prev.graceOffers : null;
+			st.graceOffers = new EventShopOfferCard[gCount];
+			for (int i = 0; i < gCount; i++)
+			{
+				EventShopOfferCard c = new EventShopOfferCard();
+				c.index = i;
+				c.pkgCode = r.readUTF();
+				c.title = r.readUTF();
+				c.pointPrice = r.readInt();
+				c.previewItem = PhucLoi.ReadPreviewItem(r);
+				c.iconSlot = BuildOfferIconSlot(c.previewItem);
+				if (oldGrace != null && i < oldGrace.Length && oldGrace[i] != null && oldGrace[i].inputQty >= 1)
+				{
+					c.inputQty = oldGrace[i].inputQty;
+				}
+				st.graceOffers[i] = c;
+			}
+			if (_selectedGraceOfferIdx >= st.graceOffers.Length)
+			{
+				_selectedGraceOfferIdx = (st.graceOffers.Length > 0) ? 0 : -1;
+			}
+			else if (_selectedGraceOfferIdx < 0 && st.graceOffers.Length > 0)
+			{
+				_selectedGraceOfferIdx = 0;
+			}
+		}
+		else
+		{
+			st.graceOffers = new EventShopOfferCard[0];
+			_selectedGraceOfferIdx = -1;
+		}
+		return st;
 	}
 
 	private static RaceBoardState ReadRaceBoard(myReader r, RaceBoardState prev)
@@ -505,7 +755,7 @@ public partial class HoatDong : IActionListener
 		{
 			lx = px + 6;
 			ly = py + 14;
-			tabW = System.Math.Max(60, (pw - 12 - 6) / 3);
+			tabW = System.Math.Max(50, (pw - 12 - 9) / 4);
 			sepX = ly + 42;
 			vx = px + 6;
 			vy = sepX + 4;
@@ -606,7 +856,7 @@ public partial class HoatDong : IActionListener
 			return;
 		}
 
-		if (_selectedTab == 0)
+		if (_selectedTab == 0 && (_seasonal == null || !_seasonal.hasSeasonal || _eventSubTab == 3))
 		{
 			EnsureDocWrapped(vw - 12);
 		}
@@ -807,14 +1057,14 @@ public partial class HoatDong : IActionListener
 
 	private static void HandleCleanTap(int tx, int ty, int lx, int ly, int tabW, int vx, int vy, int vw, int vh)
 	{
-		// 1. 6 mục điều hướng (lưới 2x3 phía trên ở màn dọc, cột trái ở màn ngang)
+		// 1. 7 mục điều hướng (lưới 2x4 phía trên ở màn dọc, cột trái 7 nút ở màn ngang)
 		bool port = GameCanvas.isPortraitUI();
-		int tabH = port ? 19 : 25;
-		int tabStep = port ? 21 : 28;
+		int tabH = port ? 19 : 23;
+		int tabStep = port ? 21 : 26;
 		for (int i = 0; i < TAB_TITLES.Length; i++)
 		{
-			int btnX = port ? (lx + (i % 3) * (tabW + 3)) : lx;
-			int btnY = port ? (ly + (i / 3) * tabStep) : (ly + i * tabStep);
+			int btnX = port ? (lx + (i % 4) * (tabW + 3)) : lx;
+			int btnY = port ? (ly + (i / 4) * tabStep) : (ly + i * tabStep);
 			if (PhucLoi.IsPointIn(btnX, btnY, tabW, tabH, tx, ty))
 			{
 				Sound.play(Sound.MBClick, 0.5f);
@@ -835,20 +1085,29 @@ public partial class HoatDong : IActionListener
 		// 2. Cột phải theo từng mục
 		switch (_selectedTab)
 		{
+			case 0:
+				HandleTapSuKien(tx, ty, vx, vy, vw, vh);
+				break;
 			case 1:
-				HandleTapEventShop(tx, ty, vx, vy, vw, vh);
+				HandleTapShopGrid(tx, ty, vx, vy, vw, vh, _offers, 1, false);
 				break;
 			case 2:
-				HandleTapShopDoi(tx, ty, vx, vy, vw, vh);
+				if (_seasonal != null && _seasonal.hasGraceShop)
+				{
+					HandleTapShopGrid(tx, ty, vx, vy, vw, vh, _seasonal.graceOffers, 2, true);
+				}
 				break;
 			case 3:
-				HandleTapWar(tx, ty, vx, vy, vw, vh);
+				HandleTapShopDoi(tx, ty, vx, vy, vw, vh);
 				break;
 			case 4:
-				HandleTapRace(tx, ty, vx, vy, vw, vh, _topLevelBoard, 4, true);
+				HandleTapWar(tx, ty, vx, vy, vw, vh);
 				break;
 			case 5:
-				HandleTapRace(tx, ty, vx, vy, vw, vh, _topDameBoard, 5, false);
+				HandleTapRace(tx, ty, vx, vy, vw, vh, _topLevelBoard, 5, true);
+				break;
+			case 6:
+				HandleTapRace(tx, ty, vx, vy, vw, vh, _topDameBoard, 6, false);
 				break;
 		}
 	}
